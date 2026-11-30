@@ -269,3 +269,20 @@ The playlist run also exposed an unsupported MPEG-4 VAAPI profile; software
 fallback completed playback. Format negotiation now avoids selecting unrelated
 CUDA/VDPAU formats after a VAAPI failure, with a regression test for that list.
 Hosted CI results are distinct from local checks.
+
+
+## Production audit follow-up
+
+Current input uses an owned regular-file custom AVIO stream, no filename URL,
+no secondary FFmpeg protocols, a self-contained format allowlist and cooperative
+operation deadlines/cancellation. Packet queues now hold eight entries of at
+most four MiB per stream; the decoded video queue holds three frames. Native
+plane buffers are checked before slice construction and public frame contracts
+before GPU allocation. These override the historical Phase 3/4 queue sizes above.
+
+Worker Rust panics produce persistent errors and stop the pipeline. Audio
+callbacks preserve new-generation samples during seek, clip finite output and
+silence non-finite PCM. Subtitle FFI validates sources, checks runtime libass
+>=0.17.5 and has a C/Rust layout regression. Parser process isolation, hard
+native resource budgets and cross-platform runtime verification remain open;
+see PRODUCTION_READINESS.md for evidence and the NO-GO release decision.

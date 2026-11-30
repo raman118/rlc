@@ -76,3 +76,11 @@ All generated clips, logs, timing files and caches remain under target/.
 
 The measurements precede the final format-negotiation fallback guard for
 unsupported VAAPI profiles; the measured H.264 path is unchanged by that guard.
+
+
+## Production audit comparison
+
+The later matched Intel/OpenGL comparison, failed-pass handling and raw data are
+in [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md#final-matched-playback-benchmark).
+It supersedes the uncontrolled adapter/backend baseline for that configuration;
+it does not establish a code-only speedup.

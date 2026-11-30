@@ -1,0 +1,788 @@
+{
+  "initial_score": 37,
+  "final_score": 54,
+  "verdict": "NO-GO",
+  "baseline_checks": [
+    {
+      "command": [
+        "rustc",
+        "-Vv"
+      ],
+      "exit_code": 0,
+      "seconds": 0.016,
+      "log": "00.log",
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    {
+      "command": [
+        "cargo",
+        "-V"
+      ],
+      "exit_code": 0,
+      "seconds": 0.016,
+      "log": "01.log",
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+    },
+    {
+      "command": [
+        "pkg-config",
+        "--modversion",
+        "libavcodec",
+        "libavformat",
+        "libass"
+      ],
+      "exit_code": 0,
+      "seconds": 0.002,
+      "log": "02.log",
+      "sha256": "e2d587f71bf53a4039956811bb5889b8cc2fde2440634d9e9f41e9003da65c6e"
+    },
+    {
+      "command": [
+        "ffmpeg",
+        "-version"
+      ],
+      "exit_code": 0,
+      "seconds": 0.064,
+      "log": "03.log",
+      "sha256": "68d83057b5db53316f2f08774a5289be631ffa91cf35c708a4103fca50cc34d4"
+    },
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "seconds": 0.004,
+      "log": "04.log",
+      "sha256": "beb4c84f6bd2ce6bed325eae48c9e737a2244b77ac2d106b267a0f6db8b2ee62"
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--stat"
+      ],
+      "exit_code": 0,
+      "seconds": 0.002,
+      "log": "05.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 0.115,
+      "log": "06.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 0.566,
+      "log": "07.log",
+      "sha256": "963c8da01377e97f7c371a07c257e1e98f7838a9b683a78287822396d9e78a26"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace"
+      ],
+      "exit_code": 0,
+      "seconds": 2.072,
+      "log": "08.log",
+      "sha256": "f41f9503c824054407b52f4b080100a66ec0f7dff037f9976b3930e1712c3b22"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-targets",
+        "--features",
+        "vaapi",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 0.516,
+      "log": "09.log",
+      "sha256": "7eab9e30e50123dc17d1c5918d180e493da4b6909cddd5d5fdb19b3361c518f6"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace",
+        "--features",
+        "vaapi"
+      ],
+      "exit_code": 0,
+      "seconds": 2.721,
+      "log": "10.log",
+      "sha256": "00e7b9e36e87b91df5b8f7798a965e1bf767c9bdd71b0914bfdf13007403ace3"
+    }
+  ],
+  "final_checks": [
+    {
+      "command": [
+        "rustc",
+        "-Vv"
+      ],
+      "exit_code": 0,
+      "seconds": 0.016,
+      "log": "00.log",
+      "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+    },
+    {
+      "command": [
+        "cargo",
+        "-V"
+      ],
+      "exit_code": 0,
+      "seconds": 0.016,
+      "log": "01.log",
+      "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+    },
+    {
+      "command": [
+        "pkg-config",
+        "--modversion",
+        "libavcodec",
+        "libavformat",
+        "libass"
+      ],
+      "exit_code": 0,
+      "seconds": 0.005,
+      "log": "02.log",
+      "sha256": "e2d587f71bf53a4039956811bb5889b8cc2fde2440634d9e9f41e9003da65c6e"
+    },
+    {
+      "command": [
+        "ffmpeg",
+        "-version"
+      ],
+      "exit_code": 0,
+      "seconds": 0.065,
+      "log": "03.log",
+      "sha256": "68d83057b5db53316f2f08774a5289be631ffa91cf35c708a4103fca50cc34d4"
+    },
+    {
+      "command": [
+        "git",
+        "rev-parse",
+        "HEAD"
+      ],
+      "exit_code": 0,
+      "seconds": 0.004,
+      "log": "04.log",
+      "sha256": "2632326fd3aed9201f7b3d1c2d2a5a8ba0c098e1f01a7f73be88edc419d003d6"
+    },
+    {
+      "command": [
+        "git",
+        "diff",
+        "--stat"
+      ],
+      "exit_code": 0,
+      "seconds": 0.005,
+      "log": "05.log",
+      "sha256": "c9c3087fa4b4b512a54d496568d469a71454acb05e5037162cde9574a7ebe4ec"
+    },
+    {
+      "command": [
+        "cargo",
+        "fmt",
+        "--check"
+      ],
+      "exit_code": 0,
+      "seconds": 0.165,
+      "log": "06.log",
+      "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-targets",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 0.265,
+      "log": "07.log",
+      "sha256": "896f3d311cdea75e5c40b4250cada6ba16d35521bbea10fcf5658e9fa1e8f6c9"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace"
+      ],
+      "exit_code": 0,
+      "seconds": 1.468,
+      "log": "08.log",
+      "sha256": "f8aaf7738607d07fc81ecabf572f92ae079b6ba437dc0301635f20dcbde82ac6"
+    },
+    {
+      "command": [
+        "cargo",
+        "clippy",
+        "--locked",
+        "--workspace",
+        "--all-targets",
+        "--features",
+        "vaapi",
+        "--",
+        "-D",
+        "warnings"
+      ],
+      "exit_code": 0,
+      "seconds": 0.216,
+      "log": "09.log",
+      "sha256": "f0788aa36d1c86b6ccdfb7f4042a5574102d82061c046422a2d42e008a1e4710"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "--workspace",
+        "--features",
+        "vaapi"
+      ],
+      "exit_code": 0,
+      "seconds": 2.17,
+      "log": "10.log",
+      "sha256": "e7aa66b07949af9223e42fc23873ce89e167acdb841da556dd69acb570ef3f15"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.616,
+      "log": "11.log",
+      "sha256": "ff6122a35d1516649ff0f854ab5dfa2fbd51dc398eb30c99ddd13906b5ec987f"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.617,
+      "log": "12.log",
+      "sha256": "ff6122a35d1516649ff0f854ab5dfa2fbd51dc398eb30c99ddd13906b5ec987f"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.616,
+      "log": "13.log",
+      "sha256": "2cb7982d3b8e6c9213271aee92e8e8dfee63ba00e3cd5d7c1daab2f0bd463f91"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.616,
+      "log": "14.log",
+      "sha256": "f2008099df97145fcba32affffb3ac7933087a79ee653b4ae060a6b0ec30d06e"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.617,
+      "log": "15.log",
+      "sha256": "6a6086f58feac8cccacda0a616255ddc50bfc3de6b656ce4075e6806496299ab"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.617,
+      "log": "16.log",
+      "sha256": "f2008099df97145fcba32affffb3ac7933087a79ee653b4ae060a6b0ec30d06e"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.616,
+      "log": "17.log",
+      "sha256": "ff6122a35d1516649ff0f854ab5dfa2fbd51dc398eb30c99ddd13906b5ec987f"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.617,
+      "log": "18.log",
+      "sha256": "ff6122a35d1516649ff0f854ab5dfa2fbd51dc398eb30c99ddd13906b5ec987f"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.617,
+      "log": "19.log",
+      "sha256": "6a6086f58feac8cccacda0a616255ddc50bfc3de6b656ce4075e6806496299ab"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.616,
+      "log": "20.log",
+      "sha256": "6a6086f58feac8cccacda0a616255ddc50bfc3de6b656ce4075e6806496299ab"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.617,
+      "log": "21.log",
+      "sha256": "ff6122a35d1516649ff0f854ab5dfa2fbd51dc398eb30c99ddd13906b5ec987f"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.616,
+      "log": "22.log",
+      "sha256": "6a6086f58feac8cccacda0a616255ddc50bfc3de6b656ce4075e6806496299ab"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.666,
+      "log": "23.log",
+      "sha256": "ebed2d2acfc4bdc364ee51152dfc344a797d65a83b5140db027613dc6a10308e"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.617,
+      "log": "24.log",
+      "sha256": "ff6122a35d1516649ff0f854ab5dfa2fbd51dc398eb30c99ddd13906b5ec987f"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.617,
+      "log": "25.log",
+      "sha256": "f2008099df97145fcba32affffb3ac7933087a79ee653b4ae060a6b0ec30d06e"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.667,
+      "log": "26.log",
+      "sha256": "ff6122a35d1516649ff0f854ab5dfa2fbd51dc398eb30c99ddd13906b5ec987f"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.618,
+      "log": "27.log",
+      "sha256": "2cb7982d3b8e6c9213271aee92e8e8dfee63ba00e3cd5d7c1daab2f0bd463f91"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.617,
+      "log": "28.log",
+      "sha256": "ff6122a35d1516649ff0f854ab5dfa2fbd51dc398eb30c99ddd13906b5ec987f"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "sync"
+      ],
+      "exit_code": 0,
+      "seconds": 0.616,
+      "log": "29.log",
+      "sha256": "6a6086f58feac8cccacda0a616255ddc50bfc3de6b656ce4075e6806496299ab"
+    },
+    {
+      "command": [
+        "cargo",
+        "test",
+        "--locked",
+        "-p",
+        "rlc-player",
+        "--test",
+        "playback",
+        "--",
+        "--ignored",
+        "--test-threads=1"
+      ],
+      "exit_code": 0,
+      "seconds": 6.183,
+      "log": "30.log",
+      "sha256": "bf896d630e162e2697ed5466654556598e8bae46b70f5968919f58944f6c77bb"
+    }
+  ],
+  "test_counts": {
+    "default": {
+      "passed": 28,
+      "failed": 0,
+      "ignored": 4
+    },
+    "vaapi": {
+      "passed": 29,
+      "failed": 0,
+      "ignored": 4
+    }
+  },
+  "implementation_sha256": {
+    "Cargo.lock": "80994f724511cdd228bcce471b9b476e354ac638840329c3f672b2cfa8a3f042",
+    "Cargo.toml": "2af49b5ad5ed114a6310319c426ae4fddcf1e07068c9d5fb2f173555bbd21822",
+    "apps/rlc/Cargo.toml": "8ada9bd497578153d8d8efda42b9b0ad6eff6961de3468ea08915706548f6254",
+    "apps/rlc/src/config.rs": "1a3dcfc9321cb7e3c2b4ef0b92a4e1082de8d4cf6bb7ab1ff2dc0c72d332aa20",
+    "apps/rlc/src/main.rs": "0635536b3de1e434a238725b853685b5a5fb0d63f834cce2364d95f454668987",
+    "apps/rlc/src/playlist.rs": "276f5bd0a419950965498bab8dddff9725fc33b3bd78f74a6846f70ed75bcf77",
+    "apps/rlc/src/subtitles.rs": "a3ce8dcae87f931cfd52778c30b9b39410559cb5422d4678f002117209071e5a",
+    "apps/rlc/src/ui.rs": "9fd3abb57827dbf9c9085173c07dd0527083b5d6363634ef047b3248a8a03fb6",
+    "apps/rlc/src/window.rs": "50f7d6fd2505ce6b6da1b19445c128a90382d2d981c2ada4b318a6ad8701df12",
+    "apps/rlc/tests/cli.rs": "abc95cd9c8fd074201193cc97e46cd436325b1d5ea6381cf612d5d2ff2ab5e83",
+    "crates/rlc-audio/Cargo.toml": "95b4e2559835ef3da5243d5515884705999ee293c67ac14a92dfbf5bb3e51463",
+    "crates/rlc-audio/src/lib.rs": "388854e41756431f2c06b90e94d3837fcdec3eccb5909ef5ce2d8009ec150bbd",
+    "crates/rlc-codec/Cargo.toml": "ca9bbbd9a739b802246fbe6049403c811efb6c7a4e87dbdacc9c1a4cfb4c0d5e",
+    "crates/rlc-codec/examples/audit_decode.rs": "e3446cc7bf9412e6002495270ffcca8168510718e4dc2d8d828a35ecf71ee3d2",
+    "crates/rlc-codec/src/lib.rs": "b71614466d6115c535aac189bcfddadd431ad6986e6fe64d73721e7e61e7eccf",
+    "crates/rlc-codec/src/vaapi.rs": "afe6802c5928549a80e1bec094c1404c54c37ec190dc4a2c8aac5ea72069e311",
+    "crates/rlc-codec/tests/corruption.rs": "7a4cbb24c94cf267bb62684396b5a15e930dbcc1d52bf836da7a4a42a5f9f661",
+    "crates/rlc-core/Cargo.toml": "fbb3c866a9690310facce7354aea5a70f683197ee8a6cbb925059c7fef7c9ede",
+    "crates/rlc-core/src/lib.rs": "d5ac01824a84fb14a9706e932e303203127f7c5001725d72a46177e232ea330a",
+    "crates/rlc-demux/Cargo.toml": "81fa323402570e096c4036ff656e1bf6e7be61d773c638930722c4bab8adf0de",
+    "crates/rlc-demux/src/lib.rs": "7ef6e40b419cd352023878eaa22e4746f7a2bba2c2e3ba970a8a099899be70d6",
+    "crates/rlc-demux/tests/demux.rs": "049db1e3dae2a4250bdf667db786f26cded161c972b978350441d29642ca36a8",
+    "crates/rlc-player/Cargo.toml": "d24be7bad07b448e94f2842458f99d58124aaae5f827efe2fc2ee6925ffa158c",
+    "crates/rlc-player/src/lib.rs": "d33147261186d67354a98f9794dc2ee4c1fccfd2464ad2bf2be80774b276c157",
+    "crates/rlc-player/tests/playback.rs": "c5b745febeccf3c947b1696c92edc685f46d70918dfced3664665b6af591a8d7",
+    "crates/rlc-player/tests/real_media.rs": "43689a5cb2a3d8fa19f971c90765302b5255d2c8cb57fe29f3f421c7e2d09c69",
+    "crates/rlc-player/tests/sync.rs": "23883ad8aea997c82edb80c9db8a39c7c9d9baed03870ef20412004003f3a65f",
+    "crates/rlc-subs/Cargo.toml": "69a2d70e253a3941a40909b5b1261279b313b87af17a03c220a1a2ce66966c4e",
+    "crates/rlc-subs/src/lib.rs": "5f5ea10a1ef3df4839312e74a390ebad81e58a4182d2016b6880a36db80e22e4",
+    "crates/rlc-subs/src/render.rs": "35e8ae0d656f50d4b688a714e79d69ea0de94940f3434c31a3a351cbd06f93c5",
+    "crates/rlc-subs/tests/embedded.rs": "683b9334da571d7e8f6b8251e0e4f0c57b6b50d1631d4b1fcb4d284a8461f8e4",
+    "crates/rlc-subs/tests/lifecycle.rs": "75c971c79897d4d84bc69166e06fa0602f6f8dcaa2318ac89ab31ff16e6350f0",
+    "crates/rlc-video/Cargo.toml": "e251f1337811db10804f7f044969e182cc0768e976c38eee5501e510bf15db5e",
+    "crates/rlc-video/src/lib.rs": "db00b9e6f1e417bc16eb06f1a96512b752ee96c42b622f23c1e83a316eacbef4",
+    "fuzz/Cargo.toml": "4b0e01f1ce69b1eb0611ae8e52b63bdd2990a73841430653cd581ff2b7374f51",
+    "fuzz/fuzz_targets/ass.rs": "cf971aa0080eb84c7f6ed6dcf626b6d929233e1d992eb66b7fe57a3d62453842",
+    "fuzz/fuzz_targets/text.rs": "6ae5a7e3ac6dc924131fb9373c2befa1ab2baebdae4821520380f0a3bcaeb878"
+  },
+  "dependency_health": {
+    "database": {
+      "advisory-count": 1591,
+      "last-commit": "8cfccd2c20916f01964332b40623bc7cb8e1f211",
+      "last-updated": "2026-11-30T14:01:19+01:00"
+    },
+    "lockfile": {
+      "dependency-count": 395
+    },
+    "settings": {
+      "target_arch": [],
+      "target_os": [],
+      "severity": null,
+      "ignore": [],
+      "informational_warnings": [
+        "unmaintained",
+        "unsound",
+        "notice"
+      ]
+    },
+    "vulnerabilities": {
+      "found": false,
+      "count": 0,
+      "list": []
+    },
+    "warnings": {
+      "unmaintained": [
+        {
+          "kind": "unmaintained",
+          "package": {
+            "name": "paste",
+            "version": "1.0.15",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "checksum": "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a",
+            "replace": null
+          },
+          "advisory": {
+            "id": "RUSTSEC-2024-0436",
+            "package": "paste",
+            "title": "paste - no longer maintained",
+            "description": "The creator of the crate `paste` has stated in the [`README.md`](https://github.com/dtolnay/paste/blob/master/README.md) \nthat this project is not longer maintained as well as archived the repository\n\n## Possible Alternative(s)\n\n- [`pastey`]: a fork of paste and is aimed to be a drop-in replacement with additional features for paste crate\n- [`with_builtin_macros`]: crate providing a [superset of `paste`'s functionality including general `macro_rules!` eager expansions](https://docs.rs/with_builtin_macros/0.1.0/with_builtin_macros/macro.with_eager_expansions.html)  and `concat!`/`concat_idents!` macros\n\n[`pastey`]: https://crates.io/crates/pastey\n[`with_builtin_macros`]: https://crates.io/crates/with_builtin_macros",
+            "date": "2024-10-07",
+            "aliases": [],
+            "related": [],
+            "collection": "crates",
+            "categories": [],
+            "keywords": [],
+            "cvss": null,
+            "informational": "unmaintained",
+            "references": [],
+            "source": null,
+            "url": "https://github.com/dtolnay/paste",
+            "withdrawn": null,
+            "license": "CC0-1.0",
+            "expect-deleted": false
+          },
+          "affected": null,
+          "versions": {
+            "patched": [],
+            "unaffected": []
+          },
+          "denied": true
+        },
+        {
+          "kind": "unmaintained",
+          "package": {
+            "name": "ttf-parser",
+            "version": "0.25.1",
+            "source": "registry+https://github.com/rust-lang/crates.io-index",
+            "checksum": "d2df906b07856748fa3f6e0ad0cbaa047052d4a7dd609e231c4f72cee8c36f31",
+            "replace": null
+          },
+          "advisory": {
+            "id": "RUSTSEC-2026-0192",
+            "package": "ttf-parser",
+            "title": "`ttf-parser` is unmaintained",
+            "description": "The author of `ttf-parser` has stated that the crate is unmaintained and will not receive further fixes (see the referenced issue).\n\n## Alternative(s)\n\n- [`skrifa`](https://crates.io/crates/skrifa), an actively maintained TrueType and OpenType font parsing crate, part of the Google Fonts \"oxidize\" (`fontations`) project.",
+            "date": "2026-06-28",
+            "aliases": [],
+            "related": [],
+            "collection": "crates",
+            "categories": [],
+            "keywords": [],
+            "cvss": null,
+            "informational": "unmaintained",
+            "references": [],
+            "source": null,
+            "url": "https://github.com/harfbuzz/ttf-parser/issues/217",
+            "withdrawn": null,
+            "license": "CC0-1.0",
+            "expect-deleted": false
+          },
+          "affected": null,
+          "versions": {
+            "patched": [],
+            "unaffected": []
+          },
+          "denied": true
+        }
+      ]
+    }
+  },
+  "mutation": {
+    "seed": "0x524C43",
+    "cases": 400,
+    "accepted": 378,
+    "rejected": 22,
+    "failures": [],
+    "seconds": 10.768,
+    "seed_sha256": [
+      "5efc3ebff204c9ec37bb2b6b4464008e50abda2f17825eea661af65905cd2443",
+      "7ab3c97d2cac484892d7f703feb27d00409944b99b4f413b05bd40bc786e89ad",
+      "071a1560c27c5dc95790968137565b05f14eba966e07a20d984b1e5ad415b0bd"
+    ]
+  },
+  "endurance": {
+    "duration_s": 437.802667,
+    "elapsed_s": 438.18,
+    "exit_code": 0,
+    "eof": true,
+    "peak_rss_kib": 184052,
+    "max_abs_logged_drift_us": 9970,
+    "final_metrics": [
+      "2026-11-30T19:12:28.237358Z  INFO rlc::window: playback reached EOF presented=13132 dropped=0 drift_us=3500"
+    ]
+  },
+  "subtitle_lifecycle": {
+    "iterations": 1000,
+    "passed": true,
+    "warm_rss_kib": 11168,
+    "peak_rss_kib": 11216,
+    "rss_growth_kib": 48
+  },
+  "text_campaign": {
+    "executions": 2000000,
+    "seconds": 137,
+    "reported_crashes": 0,
+    "native_libraries_instrumented": false
+  },
+  "subtitle_campaign": {
+    "passed": false,
+    "exit_code": 71,
+    "rss_limit_mib": 1024,
+    "observed_rss_mib": 1626,
+    "single_input_replay_passed": true,
+    "repeated_input_replays": 1000,
+    "root_cause": "unresolved aggregate retention"
+  },
+  "hosted_ci": {
+    "run": 46496811666,
+    "check": "success",
+    "dependencies": "failure (two unmaintained notices)"
+  }
+}
