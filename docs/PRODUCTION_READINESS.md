@@ -157,3 +157,15 @@ missing planes, negative/oversized stride encodings and copy budgets before
 calling data(), and checks scaler output too. A separate regression exercises
 usize::MAX, short strides and over-budget planes. Negative-stride inputs are
 rejected, not vertically normalized. This avoids adding new unsafe code.
+
+### Latest fuzz failure — investigation in progress
+
+The final ASS fuzz rerun **failed** with libFuzzer exit 71: observed RSS 1626 MiB
+exceeded the unchanged 1024 MiB limit. Artifact:
+`oom-2cea00927c92df5253edf6fed84fd6d0a1528b90` (ignored local fuzz/artifacts/ass).
+This supersedes the earlier 3,000-case passing ASS smoke. Root cause and
+single-input reproducibility are under investigation; do not treat this as a
+proven native leak or a passing fuzz campaign. This is an explicit NO-GO blocker.
+
+The user subsequently authorized pushing this audit branch. Local commits are
+being published for review; this does not authorize merging or a release.
