@@ -8,3 +8,12 @@ repository.workspace = true
 [dependencies]
 rlc-core.workspace = true
 ffmpeg-next.workspace = true
+
+tracing = { workspace = true, optional = true }
+
+[dev-dependencies]
+rlc-demux.workspace = true
+
+[features]
+default = []
+vaapi = ["dep:tracing"]

@@ -6,3 +6,8 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+bytemuck = "1"
+pollster = "0.4"
+wgpu = "27"
+winit = "0.30"
+rlc-core.workspace = true

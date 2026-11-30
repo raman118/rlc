@@ -1,7 +1,7 @@
 # rlc architecture
 
-Status: Phase 3 audio playback implemented and exercised on a real device.
-Video and subtitle playback remain unimplemented.
+Status: Phase 8 implementation; Linux playback, controls, subtitles and optional
+VAAPI have actual run evidence. Cross-platform playback remains unverified.
 rlc is an original Rust media player inspired by VLC architecture, not a port.
 VLC source is read-only reference; do not copy or mechanically translate it.
 Project license: LGPL-2.1-or-later (see LICENSE and workspace Cargo metadata).
@@ -134,3 +134,138 @@ AAC/ALAC/MP3/MP4 support. It would need its own packet/parameter adapter and
 seek tests; it cannot provide the required video decoder. Keep it an optional
 future backend rather than a second initial audio pipeline.
 Reference: https://docs.rs/symphonia/0.6.1/.
+
+## Phase 4 presentation
+
+A dedicated video worker decodes to an eight-frame bounded queue. The window
+thread presents due frames against audio observations; video-only files use a
+monotonic anchor. Early frames wait, late frames drop when a newer frame is
+queued, and the current GPU texture repeats between frames. Metrics expose
+signed frame drift and drops. Hardware-tail clock handoff remains Phase 5 work.
+
+The renderer uploads 8-bit YUV420 planes with original strides into R8 textures;
+WGSL converts limited/full-range BT.601/709/2020 and fits display aspect ratio.
+Other pixel formats currently use an explicit swscale-to-YUV420 fallback. HDR
+tone mapping and color-managed display output are not implemented. The initial
+wgpu 27 + winit 0.30 versions are selected to match the egui 0.33 integration
+planned next, rather than combining incompatible graphics crate generations.
+
+Actual window tests: a three-second 320x180 MPEG-4/AAC Matroska sample
+presented all 90 frames and reached EOF. A two-second video-only sample
+presented 50 frames. Both exited successfully after fixes. The first test
+exposed an audio-clock EOF stall; added continuous monotonic handoff when the
+audio ring drains. A first video-only shutdown produced SIGSEGV in Wayland
+through Mesa EGL termination while dropping renderer resources after winit's
+event loop. coredumpctl confirmed that call chain and no OOM evidence was found.
+Dropping player/renderer/window in ApplicationHandler::exiting while the native
+display is alive fixed the observed shutdown. Also restrict surface selection
+to ordinary 8-bit formats to avoid requesting an unenabled 16-bit format feature.
+These are runtime smoke checks, not subjective image-quality measurements.
+
+## Phase 5 hardening
+
+Core now provides a tested monotonic MediaClock, presentation decisions and
+player states. Audio observations use the first callback sample and device
+latency; the player interpolates between callbacks and freezes on pause. During
+audio gaps or a shorter audio track, video can continue on a monotonic timeline.
+Clock updates cannot reverse presentation time except at explicit seek.
+
+EOF markers carry generations rather than booleans, preventing an old worker's
+EOF completion from marking a new seek ended. Pause permits one seek preview
+frame. Software data is generation-filtered at consumers; the audio stream is
+closed/reopened on seek to discard submitted buffers, returning its unique ring
+consumer via a destruction-time lease. No callback locks/allocations were added.
+Hardware/driver residual latency is not loopback-measured. EOF waits for the
+observed device tail plus a safety interval. Audio track selection reconstructs
+the decoder from that stream's parameters and resets the shared seek timeline.
+
+Deterministic tests cover signed clock anchoring and presentation thresholds.
+Generated video stress tests fill queues, repeat forward/backward seeks while
+paused, assert new-generation previews and target timestamps, and reach EOF.
+Explicit real-device tests pass pause/seek and multi-rate audio track switching
+with audio shorter than video. A corrupt MPEG-4 packet test checks recovery after
+flush. Native FFmpeg invalid-data errors are recoverable; other errors remain
+visible failures. Packet queues remain bounded and decoded frame dimensions
+are limited before fallback conversion to constrain memory.
+
+## Phase 6 controls
+
+apps/rlc composites egui over the video render pass with matching wgpu 27 /
+egui 0.33 APIs. UI actions submit existing player commands; seeking commits on
+drag release. Keyboard handling respects egui input capture. File drop/path
+opening tears down the old pipeline before opening the new file, and open
+errors are displayed in the window. The window stays open at EOF for replay;
+--exit-at-eof supports timed smoke tests. Subtitle selection UI stores a track
+choice; Phase 7 attaches actual subtitle loading/rendering.
+
+Ran the egui/wgpu window, captured and inspected its output, clicked Replay,
+and inspected the two-audio-track dropdown under X11. Also ran the Wayland
+--exit-at-eof smoke path. Formatting, strict clippy and tests pass. The visual
+check found elapsed time advancing beyond EOF; known-duration position is now
+clamped. Full desktop automation coverage (including file drag) is not claimed.
+
+## Phase 7 subtitles
+
+rlc-subs parses UTF-8 SRT (including BOM, CRLF, multiline/overlapping cues),
+converts it to an ASS timeline, and delegates ASS/SSA script/style/shaping to
+libass. An isolated FFI module owns native handles and copies only valid image
+rows into premultiplied RGBA. The rest of the subtitle crate denies unsafe.
+Public ABI declarations follow libass ass.h; the small raw layer avoids the
+examined libass 0.2 safe wrapper's consuming-track render API and self-referential
+handle lifetimes. No VLC code is used.
+
+A single loader worker has bounded request/result channels and cancellation
+tokens. Selecting an embedded track scans a separate demux context without
+decoding video/audio, collecting at most 16 MiB / 50,000 text events plus fonts.
+This can take time on large files; loading stays off the UI/playback workers.
+ASS codec headers, packet timestamps/durations and font attachments are retained.
+The immutable loaded timeline is rendered against the current player position,
+so backward seeks re-evaluate cues without stale queued text. Switching sources
+clears the previous raster immediately. Sparse missing-duration embedded text
+uses a documented two-second fallback; bitmap subtitle codecs are rejected.
+
+Tests generate a Matroska file with embedded SRT and ASS, exercise those plus
+external SRT/ASS, assert no raster before/after a cue and a raster after seeking
+back into it, and test cancellation/invalid input. Native libass render tests
+and strict workspace checks pass. Ran and visually inspected an actual window
+with a visible external subtitle over video. SSA relies on libass format support;
+no dedicated legacy SSA fixture or exhaustive ASS conformance suite was run.
+
+## Phase 8 polish and real media
+
+The optional Linux vaapi feature checks FFmpeg codec hardware configurations,
+creates a device, selects VAAPI when offered, and downloads decoded frames into
+owned software frames for presentation. Device/codec initialization failures
+fall back to software. FFI is isolated in rlc-codec/vaapi.rs. NV12 chroma is
+split into planar data without CPU color conversion. The Intel renderD129 path
+actually decoded/downloaded/presented 240 H.264 frames with zero reported drops.
+This is not zero-copy and does not establish support for every VAAPI codec/GPU.
+
+Config is read from an explicit path or the platform config directory; the app
+never persists config. Validation rejects unknown fields and out-of-range values.
+M3U/M3U8 playlists are bounded to 1 MiB/5000 local paths, resolve relative paths
+against the playlist directory, and support EOF advance, manual navigation and
+repeat. Packaging stages an executable/license/docs/desktop entry under target
+and archives it without installation. See PACKAGING.md.
+
+Opt-in tests on user-provided 1920x1080p30 and 1552x840p24 H.264/AAC originals
+checked opening, a paused seek near EOF, new-generation preview timestamp bounds,
+resume and completion. These exercised short beginning/end portions, not entire
+lectures or subjective lip-sync assessment. Separate generated fixtures cover
+ordinary playback, track switches, corruption, subtitle timing and queue stress.
+The same-file comparison uses a copied 15-second lecture segment; media and
+window snapshots remain ignored under target. See BENCHMARKS.md for measurements
+and limitations. The initial VLC diagnostic run unexpectedly wrote its default
+media-library file outside the workspace; subsequent runs set XDG config/data/
+cache directories under target and disable the media library.
+
+Final local validation: cargo fmt, cargo clippy -- -D warnings, cargo test,
+feature-enabled clippy/test, explicitly invoked device tests, real original-file
+tests and a two-entry auto-advancing playlist smoke run pass. Built and ran the
+staged binary's version command, validated the desktop entry, listed the staged
+archive, and found no missing shared-library dependencies via ldd. A direct
+original-video window was captured/inspected and keyboard controls exercised.
+The playlist run also exposed an unsupported MPEG-4 VAAPI profile; software
+fallback completed playback. Format negotiation now avoids selecting unrelated
+CUDA/VDPAU formats after a VAAPI failure, with a regression test for that list.
+Hosted CI results are distinct from local checks.

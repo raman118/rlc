@@ -12,3 +12,18 @@ tracing-subscriber.workspace = true
 rlc-demux.workspace = true
 crossterm = "0.29"
 rlc-player.workspace = true
+winit = "0.30"
+rlc-video.workspace = true
+egui = "0.33"
+egui-winit = "0.33"
+egui-wgpu = "0.33"
+wgpu = "27"
+rlc-core.workspace = true
+rlc-subs.workspace = true
+crossbeam-channel = "0.5"
+serde = { version = "1.0.229", features = ["derive"] }
+toml = "1"
+
+[features]
+default = []
+vaapi = ["rlc-player/vaapi"]
