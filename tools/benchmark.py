@@ -39,7 +39,7 @@ env["LC_ALL"] = "C"
 # Use the same XWayland display for every renderer in this comparison.
 env.pop("WAYLAND_DISPLAY", None)
 players = [("rlc-software", [str(args.rlc.resolve()), "play", str(media), "--exit-at-eof", "--config", str(root / "tools/benchmark.toml")]),
-           ("mpv-software", [args.mpv, "--no-config", "--hwdec=no", "--vo=gpu-next", "--gpu-api=vulkan", "--ao=pulse", "--volume=20", "--geometry=960x540", "--keep-open=no", "--script=" + str(root / "tools/mpv-benchmark.lua"), str(media)]),
+           ("mpv-software", [args.mpv, "--no-config", "--input-terminal=no", "--input-default-bindings=no", "--input-vo-keyboard=no", "--hwdec=no", "--vo=gpu-next", "--gpu-api=vulkan", "--ao=pulse", "--volume=20", "--geometry=960x540", "--keep-open=no", "--script=" + str(root / "tools/mpv-benchmark.lua"), str(media)]),
            ("vlc-software", [args.vlc, "--ignore-config", "--no-plugins-cache", "--no-media-library", "--no-metadata-network-access", "-I", "oldrc", "--rc-fake-tty", "--play-and-exit", "--avcodec-hw=none", "--vout=opengl", "--aout=pulse", "--volume=51", "--width=960", "--height=540", str(media)])]
 if args.rlc_vaapi:
     players.append(("rlc-vaapi", [str(args.rlc_vaapi.resolve()), "play", str(media), "--exit-at-eof", "--config", str(root / "tools/benchmark.toml")]))
