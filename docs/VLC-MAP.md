@@ -32,3 +32,7 @@ The original generation/cancellation design is exercised by the device test.
 Phase 4: rlc-codec now also owns video decode and frame extraction. rlc-video
 owns YUV GPU conversion/presentation; rlc-player schedules with a bounded frame
 queue, and apps/rlc owns the winit event loop and keyboard commands.
+
+Phase 5: clock scheduling/state types reside in rlc-core; discontinuity, EOF
+generations and audio track routing reside in rlc-player. Device stream reset
+belongs to rlc-audio, distinct from codec flush in rlc-codec.

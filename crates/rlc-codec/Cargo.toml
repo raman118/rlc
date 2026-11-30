@@ -8,3 +8,6 @@ repository.workspace = true
 [dependencies]
 rlc-core.workspace = true
 ffmpeg-next.workspace = true
+
+[dev-dependencies]
+rlc-demux.workspace = true

@@ -3,6 +3,8 @@
 
 #[derive(Debug, thiserror::Error)]
 pub enum MediaError {
+    #[error("corrupt media packet: {0}")]
+    Corrupt(String),
     #[error("media backend: {0}")]
     Backend(String),
     #[error("invalid argument: {0}")]
@@ -138,4 +140,87 @@ pub struct VideoFrame {
     pub full_range: bool,
     pub matrix: ColorMatrix,
     pub aspect: f64,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlayerState {
+    Playing,
+    Paused,
+    Draining,
+    Ended,
+    Error,
+}
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum Presentation {
+    Wait,
+    Present,
+    Drop,
+}
+pub fn presentation(drift_us: i64, newer_available: bool) -> Presentation {
+    if drift_us > 10_000 {
+        Presentation::Wait
+    } else if drift_us < -80_000 && newer_available {
+        Presentation::Drop
+    } else {
+        Presentation::Present
+    }
+}
+#[cfg(test)]
+mod scheduling_tests {
+    use super::*;
+    #[test]
+    fn early_hold_late_drop_and_last_frame() {
+        assert_eq!(presentation(20_000, true), Presentation::Wait);
+        assert_eq!(presentation(-100_000, true), Presentation::Drop);
+        assert_eq!(presentation(-100_000, false), Presentation::Present);
+        assert_eq!(presentation(0, true), Presentation::Present);
+    }
+}
+
+/// Signed media time anchored to a monotonic instant, usable with synthetic time.
+#[derive(Clone, Copy, Debug)]
+pub struct MediaClock {
+    anchor: std::time::Instant,
+    position: i64,
+    paused: bool,
+}
+impl MediaClock {
+    pub fn at(anchor: std::time::Instant, position: i64, paused: bool) -> Self {
+        Self {
+            anchor,
+            position,
+            paused,
+        }
+    }
+    pub fn position_us(self, now: std::time::Instant) -> i64 {
+        if self.paused {
+            return self.position;
+        }
+        let elapsed = now
+            .saturating_duration_since(self.anchor)
+            .as_micros()
+            .min(i64::MAX as u128) as i64;
+        self.position.saturating_add(elapsed)
+    }
+}
+#[cfg(test)]
+mod clock_tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+    #[test]
+    fn monotonic_anchor_pause_and_seek() {
+        let now = Instant::now();
+        assert_eq!(
+            MediaClock::at(now, -500_000, false).position_us(now + Duration::from_secs(1)),
+            500_000
+        );
+        assert_eq!(
+            MediaClock::at(now, 42, true).position_us(now + Duration::from_secs(99)),
+            42
+        );
+        assert_eq!(
+            MediaClock::at(now, 2_000_000, false).position_us(now + Duration::from_millis(20)),
+            2_020_000
+        );
+    }
 }
