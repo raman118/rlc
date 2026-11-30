@@ -8,7 +8,10 @@ use rlc_demux::{Demuxer, FfmpegDemuxer};
 use std::{
     io::Read,
     path::Path,
-    sync::atomic::{AtomicU64, Ordering::Acquire},
+    sync::{
+        atomic::{AtomicU64, Ordering::Acquire},
+        Arc,
+    },
 };
 const MAX_BYTES: usize = 16 * 1024 * 1024;
 
@@ -59,6 +62,9 @@ fn timestamp(text: &str) -> Result<i64> {
         .ok_or_else(|| invalid("subtitle timestamp overflow"))
 }
 pub fn parse_srt(input: &str) -> Result<Vec<Cue>> {
+    if input.len() > MAX_BYTES {
+        return Err(invalid("SRT exceeds 16 MiB"));
+    }
     let normalized = input
         .trim_start_matches('\u{feff}')
         .replace("\r\n", "\n")
@@ -138,6 +144,12 @@ pub fn srt_document(cues: &[Cue]) -> Vec<u8> {
     text.into_bytes()
 }
 pub fn load_external(path: &Path) -> Result<SubtitleSource> {
+    if !std::fs::metadata(path)
+        .map_err(|e| invalid(e.to_string()))?
+        .is_file()
+    {
+        return Err(invalid("subtitles must be a regular file"));
+    }
     let mut data = Vec::new();
     std::fs::File::open(path)
         .map_err(|e| invalid(e.to_string()))?
@@ -165,10 +177,12 @@ pub fn load_external(path: &Path) -> Result<SubtitleSource> {
 pub fn load_embedded(
     path: &Path,
     index: usize,
-    token: &AtomicU64,
+    token: &Arc<AtomicU64>,
     expected: u64,
 ) -> Result<SubtitleSource> {
-    let mut demux = FfmpegDemuxer::open(path)?;
+    let cancellation = token.clone();
+    let mut demux =
+        FfmpegDemuxer::open_with_interrupt(path, move || cancellation.load(Acquire) != expected)?;
     let stream = demux
         .info()
         .streams
@@ -237,7 +251,7 @@ pub fn load_embedded(
         } else {
             cues.push(Cue {
                 start_us,
-                end_us: start_us + duration,
+                end_us: start_us.saturating_add(duration),
                 text: String::from_utf8_lossy(data).into_owned(),
             });
         }

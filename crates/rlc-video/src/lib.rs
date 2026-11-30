@@ -172,12 +172,14 @@ impl Renderer {
     }
     pub fn resize(&mut self, width: u32, height: u32) {
         if width > 0 && height > 0 {
-            self.config.width = width;
-            self.config.height = height;
+            let limit = self.device.limits().max_texture_dimension_2d;
+            self.config.width = width.min(limit);
+            self.config.height = height.min(limit);
             self.surface.configure(&self.device, &self.config);
         }
     }
     pub fn upload(&mut self, frame: &VideoFrame) -> Result<()> {
+        frame.validate(self.device.limits().max_texture_dimension_2d)?;
         if self.dimensions != (frame.width, frame.height) {
             let textures = std::array::from_fn(|i| {
                 let (width, height) = plane_size(frame.width, frame.height, i);
@@ -236,11 +238,6 @@ impl Renderer {
             .enumerate()
         {
             let (width, height) = plane_size(frame.width, frame.height, i);
-            if frame.strides[i] < width as usize
-                || frame.planes[i].len() < frame.strides[i] * height as usize
-            {
-                return Err(backend("truncated video plane"));
-            }
             self.queue.write_texture(
                 texture.as_image_copy(),
                 &frame.planes[i],

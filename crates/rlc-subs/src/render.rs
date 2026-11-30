@@ -44,6 +44,7 @@ extern "C" {
         duration: i64,
     );
     fn ass_add_font(library: *mut c_void, name: *const c_char, data: *const c_char, len: c_int);
+    fn ass_set_cache_limits(renderer: *mut c_void, glyph_max: c_int, bitmap_max_mb: c_int);
     fn ass_set_frame_size(renderer: *mut c_void, width: c_int, height: c_int);
     fn ass_set_storage_size(renderer: *mut c_void, width: c_int, height: c_int);
     fn ass_set_fonts(
@@ -91,6 +92,7 @@ impl AssRenderer {
                 ass_library_done(library.as_ptr());
                 return Err(invalid("libass renderer initialization failed"));
             };
+            ass_set_cache_limits(renderer.as_ptr(), 2048, 32);
             let mut owner = Self {
                 library,
                 renderer,
@@ -224,8 +226,8 @@ impl AssRenderer {
                 ];
                 let opacity = 255 - (node.color & 255);
                 for row in 0..node.h {
-                    let y = node.dst_y + row;
-                    if y < top || y >= bottom {
+                    let y = i64::from(node.dst_y) + i64::from(row);
+                    if y < i64::from(top) || y >= i64::from(bottom) {
                         continue;
                     }
                     let source = std::slice::from_raw_parts(
@@ -233,13 +235,14 @@ impl AssRenderer {
                         node.w as usize,
                     );
                     for (col, &mask) in source.iter().enumerate() {
-                        let x = node.dst_x + col as i32;
-                        if x < left || x >= right {
+                        let x = i64::from(node.dst_x) + col as i64;
+                        if x < i64::from(left) || x >= i64::from(right) {
                             continue;
                         }
                         let alpha = u32::from(mask) * opacity / 255;
-                        let dst =
-                            &mut rgba[((y - top) as usize * w + (x - left) as usize) * 4..][..4];
+                        let dst = &mut rgba[((y - i64::from(top)) as usize * w
+                            + (x - i64::from(left)) as usize)
+                            * 4..][..4];
                         for c in 0..3 {
                             dst[c] = (rgb[c] * alpha / 255
                                 + u32::from(dst[c]) * (255 - alpha) / 255)

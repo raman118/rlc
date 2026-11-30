@@ -37,7 +37,18 @@ impl FfmpegAudioDecoder {
     pub fn new(parameters: ffmpeg::codec::Parameters) -> Result<Self> {
         let context =
             ffmpeg::codec::context::Context::from_parameters(parameters).map_err(backend)?;
-        Ok(Self(context.decoder().audio().map_err(backend)?))
+        let codec = ffmpeg::decoder::find(context.id())
+            .ok_or_else(|| MediaError::Backend("audio decoder unavailable".into()))?;
+        let mut options = ffmpeg::Dictionary::new();
+        options.set("max_samples", "1048576");
+        options.set("threads", "1");
+        Ok(Self(
+            context
+                .decoder()
+                .open_as_with(codec, options)
+                .and_then(|d| d.audio())
+                .map_err(backend)?,
+        ))
     }
 }
 impl Decoder for FfmpegAudioDecoder {
@@ -72,7 +83,15 @@ impl FfmpegVideoDecoder {
         }
         let context =
             ffmpeg::codec::context::Context::from_parameters(parameters).map_err(backend)?;
-        Ok(Self(context.decoder().video().map_err(backend)?))
+        let codec = ffmpeg::decoder::find(context.id())
+            .ok_or_else(|| MediaError::Backend("video decoder unavailable".into()))?;
+        Ok(Self(
+            context
+                .decoder()
+                .open_as_with(codec, video_options())
+                .and_then(|d| d.video())
+                .map_err(backend)?,
+        ))
     }
 }
 impl Decoder for FfmpegVideoDecoder {
@@ -192,4 +211,12 @@ pub fn video_frame(
         },
         aspect: f64::from(frame.width()) / f64::from(frame.height()) * pixel_aspect,
     })
+}
+
+/// Bound native decode dimensions before frame allocation (not just GPU upload).
+fn video_options() -> ffmpeg::Dictionary<'static> {
+    let mut options = ffmpeg::Dictionary::new();
+    options.set("max_pixels", "17000000");
+    options.set("threads", "1");
+    options
 }

@@ -12,13 +12,14 @@ fn main() -> Result<()> {
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
     let mut args = std::env::args_os().skip(1);
-    match args.next().as_deref().and_then(|s| s.to_str()) {
+    let command = args.next();
+    match command.as_deref().and_then(|s| s.to_str()) {
         None | Some("--help" | "-h") => {
             println!("rlc — a Rust media player\n\nUsage: rlc play <file> [--sub <file>] [--config <file>] [--exit-at-eof]\n       rlc audio <file>\n       rlc playlist <list.m3u> [options]\n       rlc info <file>\n       rlc --version")
         }
         Some("--version" | "-V") => println!("rlc {}", env!("CARGO_PKG_VERSION")),
         Some("play" | "audio" | "playlist") => {
-            let terminal_audio = std::env::args().nth(1).as_deref() == Some("audio");
+            let terminal_audio = command.as_deref().is_some_and(|s| s == "audio");
             let path = args.next().context("usage: rlc play <file>")?;
             let mut exit_at_eof = false;
             let mut subtitle = None;
@@ -46,7 +47,7 @@ fn main() -> Result<()> {
                 }
                 play(Path::new(&path))?;
             } else {
-                let queue = if std::env::args().nth(1).as_deref() == Some("playlist") {
+                let queue = if command.as_deref().is_some_and(|s| s == "playlist") {
                     playlist::Playlist::load(Path::new(&path), config.repeat)?
                 } else {
                     playlist::Playlist::single(path.into(), config.repeat)

@@ -54,3 +54,37 @@ fn probe_packets_seek_and_errors() {
     std::fs::write(&invalid, b"not a media file").unwrap();
     assert!(FfmpegDemuxer::open(&invalid).is_err());
 }
+
+#[test]
+fn reject_special_files_and_secondary_resources() {
+    let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/test-media/security");
+    std::fs::create_dir_all(&dir).unwrap();
+    let nested = dir.join("nested.ffconcat");
+    std::fs::write(
+        &nested,
+        "ffconcat version 1.0\nfile 'http://127.0.0.1:9/not-allowed'\n",
+    )
+    .unwrap();
+    assert!(FfmpegDemuxer::open(&nested).is_err());
+    assert!(FfmpegDemuxer::open(&dir).is_err());
+    #[cfg(unix)]
+    {
+        let null = std::path::Path::new("/dev/zero");
+        // Opening this as media could otherwise read indefinitely.
+        assert!(FfmpegDemuxer::open(null).is_err());
+    }
+}
+
+#[test]
+fn cancellation_is_checked_during_open() {
+    let path = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/test-media/cancel.wav");
+    std::fs::create_dir_all(path.parent().unwrap()).unwrap();
+    // PCM WAV header followed by a bounded sample payload.
+    assert!(Command::new("ffmpeg")
+        .args(["-v", "error", "-y", "-f", "lavfi", "-i", "anullsrc", "-t", "0.1"])
+        .arg(&path)
+        .status()
+        .unwrap()
+        .success());
+    assert!(FfmpegDemuxer::open_with_interrupt(&path, || true).is_err());
+}

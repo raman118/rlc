@@ -2319,6 +2319,7 @@ dependencies = [
  "rlc-codec",
  "rlc-core",
  "rlc-demux",
+ "rtrb",
  "tracing",
 ]
 

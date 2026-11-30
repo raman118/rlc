@@ -208,6 +208,20 @@ impl Resampler {
         out
     }
     pub fn convert(&mut self, frame: &mut ffmpeg::frame::Audio) -> Result<Vec<f32>> {
+        if frame.rate() == 0
+            || frame.rate() > 768_000
+            || self.rate == 0
+            || self.rate > 768_000
+            || frame.channels() == 0
+            || frame.channels() > 64
+            || self.channels == 0
+            || self.channels > 64
+            || frame.samples() > 1_048_576
+        {
+            return Err(MediaError::Invalid(
+                "audio metadata exceeds resampling limits".into(),
+            ));
+        }
         let mut layout = frame.channel_layout();
         if layout.is_empty() {
             layout = ffmpeg::ChannelLayout::default(i32::from(frame.channels()));
@@ -233,6 +247,9 @@ impl Resampler {
         let capacity = ((frame.samples() as u64 * u64::from(self.rate))
             .div_ceil(u64::from(frame.rate()))
             + 256) as usize;
+        if capacity.saturating_mul(usize::from(self.channels)) > 4_194_304 {
+            return Err(MediaError::Invalid("resampled audio exceeds 16 MiB".into()));
+        }
         let mut out = self.output(capacity);
         self.context
             .as_mut()
@@ -269,6 +286,14 @@ fn samples(frame: &ffmpeg::frame::Audio) -> Vec<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn invalid_audio_metadata_is_rejected_before_resampling() {
+        let mut input = ffmpeg::frame::Audio::empty();
+        assert!(Resampler::new(48000, 2).convert(&mut input).is_err());
+        input.set_rate(48000);
+        assert!(Resampler::new(0, 2).convert(&mut input).is_err());
+        assert!(Resampler::new(48000, 0).convert(&mut input).is_err());
+    }
     #[test]
     fn resample_and_drain_preserve_duration() {
         let mut input = ffmpeg::frame::Audio::new(

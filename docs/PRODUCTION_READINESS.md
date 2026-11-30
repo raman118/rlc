@@ -54,12 +54,12 @@ No speculative issue is labeled a demonstrated exploit.
 
 | ID | Severity | Finding | Status/evidence |
 | --- | --- | --- | --- |
-| SEC-01 | High | Canonicalizing the top-level path does not restrict FFmpeg nested protocols/resources. Local media can reference other inputs. | Source-confirmed; remediation pending. |
+| SEC-01 | High | Canonicalizing the top-level path does not restrict FFmpeg nested protocols/resources. Local media can reference other inputs. | Implemented; validation in progress. |
 | SEC-02 | High | Native FFmpeg/libass/font parsing occurs in-process without an OS sandbox or process memory/time isolation. Rust cannot contain a native vulnerability. | Open release blocker. |
-| REL-01 | High | Native open/read/seek can hold the UI or prevent worker joins; no interrupt/deadline policy. Special files are accepted. | Source-confirmed; remediation pending. |
-| REL-02 | Medium | Unchecked PTS arithmetic and zero-rate resampler division can panic in debug or wrap in release. | Source-confirmed; regression pending. |
-| REL-03 | Medium | Worker panics are ignored at join and can silently leave remaining workers running. | Source-confirmed; remediation pending. |
-| MEM-01 | Medium | GPU upload allocates textures before validating public frame dimensions/strides; device limits not checked. | Source-confirmed; remediation pending. |
+| REL-01 | High | Native open/read/seek can hold the UI or prevent worker joins; no interrupt/deadline policy. Special files are accepted. | Partially mitigated; kernel reads/native CPU still not preemptible. |
+| REL-02 | Medium | Unchecked PTS arithmetic and zero-rate resampler division can panic in debug or wrap in release. | Saturating PTS arithmetic and audio metadata limits added. |
+| REL-03 | Medium | Worker panics are ignored at join and can silently leave remaining workers running. | Worker unwind supervision and persistent failure added. |
+| MEM-01 | Medium | GPU upload allocates textures before validating public frame dimensions/strides; device limits not checked. | Public frame validation runs before texture allocation; device limits enforced. |
 | QA-01 | High | No Windows/macOS runtime validation, sanitizer campaign, measured A/V loopback or prolonged soak. | Open release blockers. |
 | PERF-01 | Medium | Previous same-file measurements show substantially higher CPU than mpv/VLC. GPU adapter/backend not controlled. | Rebenchmark and investigate. |
 | RELEASE-01 | Medium | Floating CI image/toolchain/actions; no dependency vulnerability/license gate or reproducible package artifact. | Remediation pending. |
@@ -82,3 +82,43 @@ Frame/subtitle budgets similarly do not constitute a process memory bound.
 - Read all crate implementations, app lifecycle/control paths, existing tests,
   CI, packaging, benchmark methodology and architecture documentation.
 - Added a fail-closed local validation harness. Baseline checks are next.
+
+### Hardening evidence and scope
+
+Baseline `target/validation/baseline/results.json`: all 11 commands passed,
+including both feature variants. The new custom AVIO input owns a regular-file
+handle, supplies no filename hint, restricts demuxers to self-contained formats,
+and sets `protocol_whitelist=NONE`. Regression tests reject concat/HTTP manifests,
+directories and /dev/zero and cancel during open. Native I/O polls a cancellation
+closure and a ten-second per-operation deadline; player stop and subtitle loader
+cancellation reach that closure. This is cooperative, not a hard CPU/kernel I/O
+bound. FIFOs/devices are rejected before open, but concurrent hostile filesystem
+replacement is not contained. Native parsing still needs an OS sandbox.
+
+Decoded video is checked against device dimensions, finite aspect, checked stride
+arithmetic and buffer length before GPU operations. Native decoder `max_pixels`
+and `max_samples` options limit ordinary decoder allocations; audio conversion
+also validates rates/channels/output capacity. Libass caches now have explicit
+limits; raster clipping uses wide coordinate arithmetic. These do not bound all
+native allocations or complex ASS rendering time.
+
+Queue budgets were reduced to eight packets per stream, four MiB per packet and
+three decoded frames (roughly 64 MiB queued packet payload plus at most about
+77 MiB ordinary YUV420 frames). Codec internal buffers/side data are additional.
+Rust worker panics trigger stop/error propagation; error state remains observable
+on repeated checks. A failed audio stream reset is terminal rather than leaving
+an uncommitted seek. Non-UTF8 CLI media paths no longer pass through env::args.
+
+An attempted four-thread decoder configuration broke the existing corruption
+regression because error delivery became asynchronous. Restored single-thread
+native decoding; retained the strict test and resource-limit options. An early
+locked validation also correctly rejected a changed workspace dependency edge
+until Cargo.lock was regenerated offline. Neither failure was waived.
+
+RustSec cargo-audit 0.23.0, database revision
+`8cfccd2c20916f01964332b40623bc7cb8e1f211` (2026-11-30): zero known vulnerabilities
+among 395 lockfile packages, two unmaintained warnings: paste 1.0.15
+(RUSTSEC-2024-0436, target-specific graphics dependency) and ttf-parser 0.25.1
+(RUSTSEC-2026-0192 via ab_glyph/egui and winit decorations). No advisory is ignored.
+No fixed compatible version is indicated by these notices; upstream migration
+needs tracking. This scan does not cover installed FFmpeg, libass or GPU drivers.

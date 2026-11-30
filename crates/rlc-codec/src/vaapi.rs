@@ -76,7 +76,7 @@ pub fn open(parameters: ffmpeg::codec::Parameters) -> Result<ffmpeg::decoder::Vi
     }
     context
         .decoder()
-        .open_as(codec)
+        .open_as_with(codec, super::video_options())
         .and_then(|decoder| decoder.video())
         .map_err(backend)
 }
