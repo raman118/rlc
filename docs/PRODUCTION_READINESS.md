@@ -60,6 +60,8 @@ No speculative issue is labeled a demonstrated exploit.
 | REL-02 | Medium | Unchecked PTS arithmetic and zero-rate resampler division can panic in debug or wrap in release. | Saturating PTS arithmetic and audio metadata limits added. |
 | REL-03 | Medium | Worker panics are ignored at join and can silently leave remaining workers running. | Worker unwind supervision and persistent failure added. |
 | MEM-01 | Medium | GPU upload allocates textures before validating public frame dimensions/strides; device limits not checked. | Public frame validation runs before texture allocation; device limits enforced. |
+| REL-04 | Medium | An old callback could retire newly queued seek-generation audio. | Fixed; deterministic generation-preservation regression. |
+| SEC-03 | High | Older libass runtimes can contain known ASS memory-safety defects; no minimum version was enforced. | Fixed runtime floor >= 0.17.5; local version is 0.17.5. |
 | QA-01 | High | No Windows/macOS runtime validation, sanitizer campaign, measured A/V loopback or prolonged soak. | Open release blockers. |
 | PERF-01 | Medium | Previous same-file measurements show substantially higher CPU than mpv/VLC. GPU adapter/backend not controlled. | Rebenchmark and investigate. |
 | RELEASE-01 | Medium | Floating CI image/toolchain/actions; no dependency vulnerability/license gate or reproducible package artifact. | Remediation pending. |
@@ -122,3 +124,25 @@ among 395 lockfile packages, two unmaintained warnings: paste 1.0.15
 (RUSTSEC-2026-0192 via ab_glyph/egui and winit decorations). No advisory is ignored.
 No fixed compatible version is indicated by these notices; upstream migration
 needs tracking. This scan does not cover installed FFmpeg, libass or GPU drivers.
+
+### Audio generation and native ABI follow-up
+
+Source review found a concrete generation-ordering problem: the old callback
+compared ring entries against a cached generation, so a sample published after a
+seek could be discarded as obsolete. The callback now observes the head before
+loading the active generation and preserves new-generation samples for the new
+stream. A deterministic test covers an old callback, stale data, newly published
+data, pause and exact queue accounting. PCM output clamps finite amplified values
+and converts NaN/infinity to silence. No callback allocation/lock was introduced.
+
+Upstream libass advisories [GHSA-5gf7-wjfm-vmvm](https://github.com/libass/libass/security/advisories/GHSA-5gf7-wjfm-vmvm)
+and [GHSA-pjjp-65r7-ppgm](https://github.com/libass/libass/security/advisories/GHSA-pjjp-65r7-ppgm)
+identify 0.17.5 as patched. RLC now rejects older runtime versions before parsing
+subtitles and validates public SubtitleSource budgets/timestamp sums before FFI.
+No exploit in the installed 0.17.5 library was demonstrated. A test compiles a C
+layout probe against the actual ASS_Image header and compares size, alignment and
+all used field offsets with Rust. This validates the local ABI, not Windows ABI.
+
+Config and playlist readers also reject non-regular inputs before opening them.
+Cooperative deadlines still cannot preempt kernel filesystem stalls, decoder CPU
+loops or font-provider stalls; full process isolation remains necessary.

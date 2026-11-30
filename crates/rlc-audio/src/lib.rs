@@ -126,34 +126,19 @@ where
                 let paused = shared.paused.load(Acquire);
                 let generation = shared.generation.load(Acquire);
                 let volume = f32::from_bits(shared.volume_bits.load(Acquire));
-                // Retire old generations even while paused, without consuming new media.
-                while consumer.peek().is_ok_and(|s| s.generation != generation) {
-                    let _ = consumer.pop();
-                    shared
-                        .queued_samples
-                        .fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
-                }
+                // Retire only obsolete data. A callback from before a seek must
+                // leave samples of the newly active generation for the new stream.
+                let _ = next_sample(&mut consumer, &shared, generation, false);
                 let mut first = None;
                 let mut missing = false;
                 for value in output {
-                    let mut sample = None;
-                    if !paused && shared.generation.load(Acquire) == generation {
-                        while let Ok(candidate) = consumer.pop() {
-                            shared
-                                .queued_samples
-                                .fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
-                            if candidate.generation == generation {
-                                sample = Some(candidate);
-                                break;
-                            }
-                        }
-                    }
+                    let sample = next_sample(&mut consumer, &shared, generation, !paused);
                     *value = T::from_sample(match sample {
                         Some(sample) => {
                             if first.is_none() {
                                 first = Some(sample.position_us);
                             }
-                            sample.value * volume
+                            output_sample(sample.value, volume)
                         }
                         None => {
                             missing |= !paused;
@@ -180,6 +165,42 @@ where
             None,
         )
         .map_err(backend)
+}
+
+fn next_sample(
+    consumer: &mut Consumer,
+    shared: &PlaybackShared,
+    callback_generation: u64,
+    consume: bool,
+) -> Option<Sample> {
+    while let Ok(candidate) = consumer.peek() {
+        // Load after observing the head: publication of a new-generation sample
+        // follows the seek's generation store. Only this thread can remove head.
+        let active = shared.generation.load(Acquire);
+        if candidate.generation == active {
+            if active != callback_generation || !consume {
+                return None;
+            }
+            let sample = consumer.pop().ok()?;
+            shared
+                .queued_samples
+                .fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+            return Some(sample);
+        }
+        let _ = consumer.pop();
+        shared
+            .queued_samples
+            .fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+    }
+    None
+}
+fn output_sample(value: f32, volume: f32) -> f32 {
+    let value = value * volume;
+    if value.is_finite() {
+        value.clamp(-1.0, 1.0)
+    } else {
+        0.0
+    }
 }
 
 pub struct Resampler {
@@ -286,6 +307,42 @@ fn samples(frame: &ffmpeg::frame::Audio) -> Vec<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn old_callback_preserves_new_seek_generation_even_when_paused() {
+        let shared = PlaybackShared::default();
+        let (mut producer, mut consumer) = rtrb::RingBuffer::new(4);
+        for generation in [0, 1] {
+            producer
+                .push(Sample {
+                    generation,
+                    value: 0.5,
+                    position_us: 0,
+                })
+                .unwrap();
+        }
+        shared.queued_samples.store(2, Release);
+        shared.generation.store(1, Release);
+        assert!(next_sample(&mut consumer, &shared, 0, true).is_none());
+        assert_eq!(shared.queued_samples.load(Acquire), 1);
+        assert_eq!(consumer.peek().unwrap().generation, 1);
+        assert!(next_sample(&mut consumer, &shared, 1, false).is_none());
+        assert_eq!(
+            next_sample(&mut consumer, &shared, 1, true)
+                .unwrap()
+                .generation,
+            1
+        );
+        assert_eq!(shared.queued_samples.load(Acquire), 0);
+    }
+    #[test]
+    fn nonfinite_and_amplified_pcm_is_safe_for_output() {
+        for sample in [f32::NAN, f32::INFINITY, f32::NEG_INFINITY] {
+            assert_eq!(output_sample(sample, 1.0), 0.0);
+        }
+        assert_eq!(output_sample(0.25, 2.0), 0.5);
+        assert_eq!(output_sample(0.75, 2.0), 1.0);
+        assert_eq!(output_sample(-0.75, 2.0), -1.0);
+    }
     #[test]
     fn invalid_audio_metadata_is_rejected_before_resampling() {
         let mut input = ffmpeg::frame::Audio::empty();

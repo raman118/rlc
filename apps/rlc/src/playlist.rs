@@ -47,6 +47,12 @@ impl Playlist {
         })
     }
     pub fn load(path: &Path, repeat: bool) -> Result<Self> {
+        if !std::fs::metadata(path)
+            .context("cannot inspect playlist")?
+            .is_file()
+        {
+            bail!("playlist must be a regular file");
+        }
         let mut text = String::new();
         std::fs::File::open(path)
             .with_context(|| format!("cannot read playlist {}", path.display()))?
@@ -85,6 +91,12 @@ impl Playlist {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn special_files_are_not_playlists() {
+        #[cfg(unix)]
+        assert!(Playlist::load(Path::new("/dev/zero"), false).is_err());
+        assert!(Playlist::load(Path::new(env!("CARGO_MANIFEST_DIR")), false).is_err());
+    }
     #[test]
     fn relative_paths_order_boundaries_and_repeat() {
         let mut list = Playlist::parse(
