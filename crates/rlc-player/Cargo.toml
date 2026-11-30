@@ -6,3 +6,10 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+crossbeam-channel = "0.5"
+rlc-core.workspace = true
+rlc-demux.workspace = true
+rlc-codec.workspace = true
+rlc-audio.workspace = true
+ffmpeg-next.workspace = true
+tracing.workspace = true

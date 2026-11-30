@@ -6,3 +6,5 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
+ffmpeg-next = { version = "9.1.0", default-features = false, features = ["format", "codec", "software-resampling"] }
+rlc-core.workspace = true

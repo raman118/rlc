@@ -1,15 +1,94 @@
-use anyhow::{bail, Result};
+use anyhow::{bail, Context, Result};
+use rlc_demux::{Demuxer, FfmpegDemuxer};
+use std::path::Path;
 
 fn main() -> Result<()> {
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
-    match std::env::args().nth(1).as_deref() {
+    let mut args = std::env::args_os().skip(1);
+    match args.next().as_deref().and_then(|s| s.to_str()) {
         None | Some("--help" | "-h") => {
-            println!("rlc — a Rust media player\n\nUsage: rlc [--help | --version]\nPlayback is not implemented yet.");
+            println!("rlc — a Rust media player\n\nUsage: rlc play <file>\n       rlc info <file>\n       rlc --version")
         }
         Some("--version" | "-V") => println!("rlc {}", env!("CARGO_PKG_VERSION")),
+        Some("play") => {
+            let path = args.next().context("usage: rlc play <file>")?;
+            if args.next().is_some() {
+                bail!("usage: rlc play <file>");
+            }
+            play(Path::new(&path))?;
+        }
+        Some("info") => {
+            let path = args.next().context("usage: rlc info <file>")?;
+            if args.next().is_some() {
+                bail!("usage: rlc info <file>");
+            }
+            let demux = FfmpegDemuxer::open(Path::new(&path))?;
+            let info = demux.info();
+            println!("Container: {}", info.container);
+            match info.duration_us {
+                Some(us) => println!("Duration: {:.3} s", us as f64 / 1_000_000.0),
+                None => println!("Duration: unknown"),
+            }
+            for stream in &info.streams {
+                println!(
+                    "Stream #{}: {:?}, codec={}, time_base={}/{}",
+                    stream.index,
+                    stream.kind,
+                    stream.codec,
+                    stream.time_base.numerator,
+                    stream.time_base.denominator
+                );
+            }
+        }
         Some(arg) => bail!("unknown argument: {arg}; see --help"),
     }
+    Ok(())
+}
+
+struct TerminalGuard;
+impl Drop for TerminalGuard {
+    fn drop(&mut self) {
+        let _ = crossterm::terminal::disable_raw_mode();
+    }
+}
+fn play(path: &Path) -> Result<()> {
+    use crossterm::event::{self, Event, KeyCode, KeyEventKind, KeyModifiers};
+    use std::{sync::atomic::Ordering::Acquire, time::Duration};
+    let player = rlc_player::Player::open(path)?;
+    crossterm::terminal::enable_raw_mode()?;
+    let _guard = TerminalGuard;
+    println!("Space: pause | Left/Right: seek 5s | Up/Down: volume | q: quit\r");
+    while !player.finished() {
+        player.check_error()?;
+        if !event::poll(Duration::from_millis(50))? {
+            continue;
+        }
+        let Event::Key(key) = event::read()? else {
+            continue;
+        };
+        if key.kind != KeyEventKind::Press {
+            continue;
+        }
+        match key.code {
+            KeyCode::Char('q') | KeyCode::Esc => break,
+            KeyCode::Char('c') if key.modifiers.contains(KeyModifiers::CONTROL) => break,
+            KeyCode::Char(' ') => player.set_paused(!player.shared().paused.load(Acquire)),
+            KeyCode::Left => player.seek(player.position_us().saturating_sub(5_000_000))?,
+            KeyCode::Right => player.seek(player.position_us().saturating_add(5_000_000))?,
+            KeyCode::Up | KeyCode::Down => {
+                let volume = f32::from_bits(player.shared().volume_bits.load(Acquire));
+                player.set_volume(volume + if key.code == KeyCode::Up { 0.05 } else { -0.05 });
+            }
+            _ => {}
+        }
+    }
+    player.check_error()?;
+    println!(
+        "\r\nPlayback stopped at {:.3}s; underrun callbacks={}\r",
+        player.position_us() as f64 / 1_000_000.0,
+        player.shared().underruns.load(Acquire)
+    );
     Ok(())
 }

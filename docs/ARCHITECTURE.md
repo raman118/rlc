@@ -1,6 +1,7 @@
 # rlc architecture
 
-Status: Phase 1 workspace skeleton; no playback implementation or verification yet.
+Status: Phase 3 audio playback implemented and exercised on a real device.
+Video and subtitle playback remain unimplemented.
 rlc is an original Rust media player inspired by VLC architecture, not a port.
 VLC source is read-only reference; do not copy or mechanically translate it.
 Project license: LGPL-2.1-or-later (see LICENSE and workspace Cargo metadata).
@@ -108,3 +109,28 @@ Test pause/resume, repeated seeks while full/paused, EOF, missing PTS, nonzero
 start times, audio-only/video-only media, unequal track lengths, device underrun,
 and corrupt input. Keep automated assertions distinct from manual observation.
 See PHASE-PLAN.md for delivery gates and RECON.md for this machine's evidence.
+
+## Phase 3 implementation and evidence
+
+The demux worker feeds a 32-packet queue with a 16 MiB per-packet ceiling. The
+audio worker decodes and resamples into a half-second single-producer/consumer
+ring (rtrb). cpal 0.16 supplies portable device output, with f32/i16/u16 device
+formats. Controls use a separate bounded channel; blocking sends and ring writes
+check cancellation. The callback discards old generations, applies volume,
+outputs silence on underrun, and observes device timestamp latency with atomics.
+Clock position is currently updated once per callback; finer audible-time
+interpolation and hardware-tail EOF/seek handling belong to Phase 5.
+
+The generated-device smoke test ran successfully: position advances, stays
+frozen on pause, seeks while paused, resumes and reaches EOF. It initially
+found an unspecified WAV channel layout causing swresample Input changed; the
+resampler now supplies the default layout on the input frame as well as context.
+A deterministic 44.1-to-48k stereo conversion/drain test checks sample duration.
+No claim is made about subjective listening or zero residual hardware latency.
+
+Evaluated symphonia 0.6.1 metadata via cargo info: pure Rust, MPL-2.0, Rust 1.85
+minimum, with PCM/FLAC/Vorbis/ADPCM and WAV/Ogg/Matroska defaults, optional
+AAC/ALAC/MP3/MP4 support. It would need its own packet/parameter adapter and
+seek tests; it cannot provide the required video decoder. Keep it an optional
+future backend rather than a second initial audio pipeline.
+Reference: https://docs.rs/symphonia/0.6.1/.

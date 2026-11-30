@@ -9,3 +9,6 @@ repository.workspace = true
 anyhow.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+rlc-demux.workspace = true
+crossterm = "0.29"
+rlc-player.workspace = true
