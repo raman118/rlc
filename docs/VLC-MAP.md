@@ -28,3 +28,7 @@ seeks and the Rust state machine are rlc design decisions.
 Phase 3: decoder send/receive/drain/flush adapters now live in rlc-codec;
 rlc-audio owns swresample and cpal, while rlc-player owns workers and controls.
 The original generation/cancellation design is exercised by the device test.
+
+Phase 4: rlc-codec now also owns video decode and frame extraction. rlc-video
+owns YUV GPU conversion/presentation; rlc-player schedules with a bounded frame
+queue, and apps/rlc owns the winit event loop and keyboard commands.

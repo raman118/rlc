@@ -1,3 +1,4 @@
+mod window;
 use anyhow::{bail, Context, Result};
 use rlc_demux::{Demuxer, FfmpegDemuxer};
 use std::path::Path;
@@ -12,12 +13,17 @@ fn main() -> Result<()> {
             println!("rlc — a Rust media player\n\nUsage: rlc play <file>\n       rlc info <file>\n       rlc --version")
         }
         Some("--version" | "-V") => println!("rlc {}", env!("CARGO_PKG_VERSION")),
-        Some("play") => {
+        Some("play" | "audio") => {
+            let terminal_audio = std::env::args().nth(1).as_deref() == Some("audio");
             let path = args.next().context("usage: rlc play <file>")?;
             if args.next().is_some() {
                 bail!("usage: rlc play <file>");
             }
-            play(Path::new(&path))?;
+            if terminal_audio {
+                play(Path::new(&path))?;
+            } else {
+                window::run(Path::new(&path))?;
+            }
         }
         Some("info") => {
             let path = args.next().context("usage: rlc info <file>")?;
@@ -62,6 +68,7 @@ fn play(path: &Path) -> Result<()> {
     println!("Space: pause | Left/Right: seek 5s | Up/Down: volume | q: quit\r");
     while !player.finished() {
         player.check_error()?;
+        let _ = player.next_video_frame();
         if !event::poll(Duration::from_millis(50))? {
             continue;
         }

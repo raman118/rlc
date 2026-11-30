@@ -18,4 +18,5 @@ rlc-demux = { path = "crates/rlc-demux" }
 rlc-codec = { path = "crates/rlc-codec" }
 rlc-audio = { path = "crates/rlc-audio" }
 rlc-player = { path = "crates/rlc-player" }
-ffmpeg-next = { version = "9.1", default-features = false, features = ["format", "codec", "software-resampling"] }
+ffmpeg-next = { version = "9.1", default-features = false, features = ["format", "codec", "software-resampling", "software-scaling"] }
+rlc-video = { path = "crates/rlc-video" }

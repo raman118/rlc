@@ -1,7 +1,7 @@
 # rlc architecture
 
-Status: Phase 3 audio playback implemented and exercised on a real device.
-Video and subtitle playback remain unimplemented.
+Status: Phase 4 video decode and wgpu presentation implemented.
+Subtitles and graphical controls remain upcoming.
 rlc is an original Rust media player inspired by VLC architecture, not a port.
 VLC source is read-only reference; do not copy or mechanically translate it.
 Project license: LGPL-2.1-or-later (see LICENSE and workspace Cargo metadata).
@@ -134,3 +134,30 @@ AAC/ALAC/MP3/MP4 support. It would need its own packet/parameter adapter and
 seek tests; it cannot provide the required video decoder. Keep it an optional
 future backend rather than a second initial audio pipeline.
 Reference: https://docs.rs/symphonia/0.6.1/.
+
+## Phase 4 presentation
+
+A dedicated video worker decodes to an eight-frame bounded queue. The window
+thread presents due frames against audio observations; video-only files use a
+monotonic anchor. Early frames wait, late frames drop when a newer frame is
+queued, and the current GPU texture repeats between frames. Metrics expose
+signed frame drift and drops. Hardware-tail clock handoff remains Phase 5 work.
+
+The renderer uploads 8-bit YUV420 planes with original strides into R8 textures;
+WGSL converts limited/full-range BT.601/709/2020 and fits display aspect ratio.
+Other pixel formats currently use an explicit swscale-to-YUV420 fallback. HDR
+tone mapping and color-managed display output are not implemented. The initial
+wgpu 27 + winit 0.30 versions are selected to match the egui 0.33 integration
+planned next, rather than combining incompatible graphics crate generations.
+
+Actual window tests: a three-second 320x180 MPEG-4/AAC Matroska sample
+presented all 90 frames and reached EOF. A two-second video-only sample
+presented 50 frames. Both exited successfully after fixes. The first test
+exposed an audio-clock EOF stall; added continuous monotonic handoff when the
+audio ring drains. A first video-only shutdown produced SIGSEGV in Wayland
+through Mesa EGL termination while dropping renderer resources after winit's
+event loop. coredumpctl confirmed that call chain and no OOM evidence was found.
+Dropping player/renderer/window in ApplicationHandler::exiting while the native
+display is alive fixed the observed shutdown. Also restrict surface selection
+to ordinary 8-bit formats to avoid requesting an unenabled 16-bit format feature.
+These are runtime smoke checks, not subjective image-quality measurements.

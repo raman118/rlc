@@ -12,3 +12,5 @@ tracing-subscriber.workspace = true
 rlc-demux.workspace = true
 crossterm = "0.29"
 rlc-player.workspace = true
+winit = "0.30"
+rlc-video.workspace = true

@@ -120,3 +120,22 @@ impl Default for PlaybackShared {
         }
     }
 }
+
+#[derive(Clone, Copy, Debug)]
+pub enum ColorMatrix {
+    Bt601,
+    Bt709,
+    Bt2020,
+}
+#[derive(Clone, Debug)]
+pub struct VideoFrame {
+    pub width: u32,
+    pub height: u32,
+    pub planes: [Vec<u8>; 3],
+    pub strides: [usize; 3],
+    pub pts_us: i64,
+    pub generation: u64,
+    pub full_range: bool,
+    pub matrix: ColorMatrix,
+    pub aspect: f64,
+}
