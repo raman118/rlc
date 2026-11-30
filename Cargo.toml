@@ -1,0 +1,14 @@
+[workspace]
+members = ["crates/*", "apps/rlc"]
+resolver = "2"
+
+[workspace.package]
+version = "0.1.0"
+edition = "2021"
+license = "LGPL-2.1-or-later"
+repository = "https://github.com/raman118/rlc"
+
+[workspace.dependencies]
+anyhow = "1"
+tracing = "0.1"
+tracing-subscriber = { version = "0.3", features = ["env-filter"] }

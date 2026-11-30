@@ -1,9 +1,9 @@
 # rlc architecture
 
-Status: Phase 0 design; no Rust implementation or playback verification yet.
+Status: Phase 1 workspace skeleton; no playback implementation or verification yet.
 rlc is an original Rust media player inspired by VLC architecture, not a port.
 VLC source is read-only reference; do not copy or mechanically translate it.
-Project license: LGPL-2.1-or-later (LICENSE and Cargo metadata arrive in Phase 1).
+Project license: LGPL-2.1-or-later (see LICENSE and workspace Cargo metadata).
 
 ## Scope and dependencies
 
