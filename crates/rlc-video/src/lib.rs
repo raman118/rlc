@@ -28,15 +28,32 @@ impl Renderer {
     }
     async fn init(window: Arc<Window>) -> Result<Self> {
         let size = window.inner_size();
-        let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::default());
+        let descriptor = wgpu::InstanceDescriptor::from_env_or_default();
+        let instance = wgpu::Instance::new(&descriptor);
         let surface = instance.create_surface(window).map_err(backend)?;
-        let adapter = instance
-            .request_adapter(&wgpu::RequestAdapterOptions {
-                compatible_surface: Some(&surface),
-                ..Default::default()
-            })
-            .await
-            .map_err(backend)?;
+        let adapter = if let Ok(name) = std::env::var("RLC_GPU_NAME") {
+            instance
+                .enumerate_adapters(descriptor.backends)
+                .into_iter()
+                .find(|a| {
+                    a.get_info()
+                        .name
+                        .to_lowercase()
+                        .contains(&name.to_lowercase())
+                        && a.is_surface_supported(&surface)
+                })
+                .ok_or_else(|| backend(format!("no compatible GPU matching {name}")))?
+        } else {
+            instance
+                .request_adapter(&wgpu::RequestAdapterOptions {
+                    compatible_surface: Some(&surface),
+                    ..Default::default()
+                })
+                .await
+                .map_err(backend)?
+        };
+        let info = adapter.get_info();
+        tracing::info!(gpu = %info.name, backend = ?info.backend, driver = %info.driver, device_type = ?info.device_type, "render adapter");
         let (device, queue) = adapter
             .request_device(&wgpu::DeviceDescriptor::default())
             .await

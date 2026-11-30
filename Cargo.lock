@@ -2339,6 +2339,7 @@ dependencies = [
  "bytemuck",
  "pollster",
  "rlc-core",
+ "tracing",
  "wgpu",
  "winit",
 ]

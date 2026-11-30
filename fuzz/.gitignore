@@ -1,0 +1,6 @@
+/target/
+/artifacts/
+/corpus/text/*
+!/corpus/text/basic
+/corpus/ass/*
+!/corpus/ass/basic

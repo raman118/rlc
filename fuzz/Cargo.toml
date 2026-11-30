@@ -1,0 +1,31 @@
+[package]
+name = "rlc-fuzz"
+version = "0.0.0"
+publish = false
+edition = "2021"
+license = "LGPL-2.1-or-later"
+
+[package.metadata]
+cargo-fuzz = true
+
+[dependencies]
+libfuzzer-sys = "0.4"
+rlc-core = { path = "../crates/rlc-core" }
+rlc-subs = { path = "../crates/rlc-subs" }
+
+[workspace]
+members = ["."]
+
+[[bin]]
+name = "text"
+path = "fuzz_targets/text.rs"
+test = false
+doc = false
+bench = false
+
+[[bin]]
+name = "ass"
+path = "fuzz_targets/ass.rs"
+test = false
+doc = false
+bench = false

@@ -4,6 +4,7 @@ import argparse
 import hashlib
 import json
 import os
+import signal
 from pathlib import Path
 import subprocess
 import time
@@ -38,17 +39,27 @@ def main():
     commands += [['cargo', 'test', '--locked', '-p', 'rlc-player', '--test', 'sync']] * (args.stress - 1)
     if args.device:
         commands += [['cargo', 'test', '--locked', '-p', 'rlc-player', '--test', 'playback', '--', '--ignored', '--test-threads=1']]
-    report = {'schema': 1, 'started_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
+    paths = subprocess.check_output(['git', 'ls-files', '-co', '--exclude-standard', '-z'], cwd=ROOT).split(b'\0')
+    sources = {os.fsdecode(p): hashlib.sha256((ROOT / os.fsdecode(p)).read_bytes()).hexdigest()
+               for p in sorted(set(paths)) if p and (ROOT / os.fsdecode(p)).is_file()}
+    report = {'schema': 1, 'sources': sources, 'started_utc': time.strftime('%Y-%m-%dT%H:%M:%SZ', time.gmtime()),
               'lock_sha256': hashlib.sha256((ROOT / 'Cargo.lock').read_bytes()).hexdigest(), 'checks': []}
     for index, command in enumerate(commands):
         start = time.monotonic()
         log = output / f'{index:02d}.log'
         with log.open('w') as stream:
             try:
-                result = subprocess.run(command, cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT, timeout=900)
-                code = result.returncode
-            except subprocess.TimeoutExpired:
-                code = 124
+                process = subprocess.Popen(command, cwd=ROOT, env=env, stdout=stream, stderr=subprocess.STDOUT,
+                                           start_new_session=True)
+                try:
+                    code = process.wait(timeout=900)
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
+                    code = 124
+            except OSError as error:
+                stream.write(str(error))
+                code = 127
         check = {'command': command, 'exit_code': code, 'seconds': round(time.monotonic()-start, 3),
                  'log': log.name, 'sha256': hashlib.sha256(log.read_bytes()).hexdigest()}
         report['checks'].append(check)
