@@ -4,7 +4,7 @@ An original Rust desktop media player inspired by VLC architecture, **not a
 port**. No VLC implementation code is copied or mechanically translated.
 Licensed under LGPL-2.1-or-later; see [LICENSE](LICENSE).
 
-Status: Phase 2 local-file probing and demux. Playback is not implemented.
+Status: Phase 3 local-file probing and audio playback. Video is next.
 Linux is the first target; Windows and macOS support is planned, not verified.
 
 ## Build
@@ -13,6 +13,7 @@ Install stable Rust with rustfmt and clippy, then run:
 
 ```sh
 cargo run -- info /path/to/media.mkv
+cargo run -- play /path/to/audio.flac
 cargo fmt
 cargo clippy -- -D warnings
 cargo test
@@ -33,3 +34,7 @@ See [architecture](docs/ARCHITECTURE.md), [VLC map](docs/VLC-MAP.md),
 
 Every phase gets a commit and pull request. Work continues between phases;
 pull requests are left for review rather than automatically merged.
+
+Audio controls: Space pauses, Left/Right seeks five seconds, Up/Down changes
+volume, q/Esc quits. A terminal is required for these controls. Hardware smoke
+test (plays a generated tone): `cargo test -p rlc-player --test playback -- --ignored`.
