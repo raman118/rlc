@@ -1,5 +1,9 @@
 use rlc_subs::{AssRenderer, Cue, RenderUpdate, SubtitleSource};
-use std::{path::PathBuf, process::Command, sync::atomic::AtomicU64};
+use std::{
+    path::PathBuf,
+    process::Command,
+    sync::{atomic::AtomicU64, Arc},
+};
 #[test]
 fn external_and_embedded_srt_ass_obey_timeline() {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/test-media/subtitles");
@@ -47,7 +51,7 @@ fn external_and_embedded_srt_ass_obey_timeline() {
         rlc_subs::load_external(&srt).unwrap(),
         rlc_subs::load_external(&ass).unwrap(),
     ];
-    let token = AtomicU64::new(7);
+    let token = Arc::new(AtomicU64::new(7));
     sources.push(rlc_subs::load_embedded(&media, 1, &token, 7).unwrap());
     sources.push(rlc_subs::load_embedded(&media, 2, &token, 7).unwrap());
     for source in sources {

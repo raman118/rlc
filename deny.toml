@@ -1,0 +1,34 @@
+[advisories]
+db-path = "target/advisory-db"
+unmaintained = "all"
+
+[licenses]
+confidence-threshold = 0.8
+allow = [
+    "MIT", "Apache-2.0", "BSD-2-Clause", "BSD-3-Clause", "ISC", "Zlib",
+    "CC0-1.0", "Unicode-3.0", "BSL-1.0",
+    "LGPL-2.1-or-later",
+]
+
+[bans]
+multiple-versions = "warn"
+wildcards = "deny"
+
+[sources]
+unknown-registry = "deny"
+unknown-git = "deny"
+allow-registry = ["https://github.com/rust-lang/crates.io-index"]
+
+# Reviewed package-specific license grants; native FFmpeg is inventoried separately.
+[[licenses.exceptions]]
+name = "ffmpeg-next"
+version = "=9.1.0"
+allow = ["WTFPL"]
+[[licenses.exceptions]]
+name = "ffmpeg-sys-next"
+version = "=9.1.1"
+allow = ["WTFPL"]
+[[licenses.exceptions]]
+name = "epaint_default_fonts"
+version = "=0.33.3"
+allow = ["OFL-1.1", "Ubuntu-font-1.0"]

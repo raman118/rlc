@@ -142,6 +142,82 @@ pub struct VideoFrame {
     pub aspect: f64,
 }
 
+impl VideoFrame {
+    /// Validate the public frame contract before any GPU allocation or upload.
+    pub fn validate(&self, device_limit: u32) -> Result<()> {
+        if self.width == 0
+            || self.height == 0
+            || self.width > device_limit.min(8192)
+            || self.height > device_limit.min(8192)
+            || u64::from(self.width) * u64::from(self.height) > 17_000_000
+            || !self.aspect.is_finite()
+            || self.aspect <= 0.0
+            || self.aspect > 100.0
+        {
+            return Err(MediaError::Invalid(
+                "invalid video dimensions or aspect".into(),
+            ));
+        }
+        for i in 0..3 {
+            let width = if i == 0 {
+                self.width
+            } else {
+                self.width.div_ceil(2)
+            } as usize;
+            let height = if i == 0 {
+                self.height
+            } else {
+                self.height.div_ceil(2)
+            } as usize;
+            let stride = self.strides[i];
+            // The final row needs only visible bytes, not trailing padding.
+            let required = stride
+                .checked_mul(height - 1)
+                .and_then(|n| n.checked_add(width));
+            if stride < width
+                || stride > u32::MAX as usize
+                || required.is_none_or(|n| n > self.planes[i].len())
+                || self.planes[i].len() > 64 * 1024 * 1024
+            {
+                return Err(MediaError::Invalid("invalid video plane layout".into()));
+            }
+        }
+        Ok(())
+    }
+}
+#[cfg(test)]
+mod frame_tests {
+    use super::*;
+    #[test]
+    fn reject_invalid_frame_before_gpu_allocation() {
+        let mut frame = VideoFrame {
+            width: 3,
+            height: 3,
+            planes: [vec![0; 11], vec![0; 4], vec![0; 4]],
+            strides: [4, 2, 2],
+            pts_us: 0,
+            generation: 0,
+            full_range: false,
+            matrix: ColorMatrix::Bt709,
+            aspect: 1.0,
+        };
+        assert!(frame.validate(8192).is_ok());
+        assert!(frame.validate(2).is_err());
+        frame.strides[0] = usize::MAX;
+        assert!(frame.validate(8192).is_err());
+        frame.strides[0] = 4;
+        frame.planes[0].pop();
+        assert!(frame.validate(8192).is_err());
+        frame.width = 0;
+        assert!(frame.validate(8192).is_err());
+        frame.width = u32::MAX;
+        assert!(frame.validate(8192).is_err());
+        frame.width = 3;
+        frame.aspect = f64::NAN;
+        assert!(frame.validate(8192).is_err());
+    }
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlayerState {
     Playing,

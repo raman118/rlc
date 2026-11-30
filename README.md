@@ -14,7 +14,7 @@ player; Windows/macOS playback and packaging have not been tested.
 
 Install stable Rust with rustfmt/clippy, pkg-config, libclang plus its resource
 headers, FFmpeg development libraries (avcodec, avformat, avutil, swresample,
-swscale), ALSA development files, libass and fonts. See
+swscale), ALSA development files, libass >= 0.17.5 and fonts. See
 [packaging notes](docs/PACKAGING.md) for native dependencies and platform details.
 The development machine uses Rust 1.100, FFmpeg 9 and libass 0.17.5.
 
@@ -72,3 +72,7 @@ See [architecture](docs/ARCHITECTURE.md), [VLC map](docs/VLC-MAP.md),
 [packaging](docs/PACKAGING.md). Build a local staging archive without installing
 anything using `packaging/stage-linux.sh`. Changes are delivered through phase
 pull requests; PR merging is left to the repository owner.
+
+Production status: **not approved for production release**. See
+[the readiness audit](docs/PRODUCTION_READINESS.md) for scores, security findings,
+reproducible checks, benchmark evidence and remaining release gates.

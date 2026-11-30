@@ -37,7 +37,18 @@ impl FfmpegAudioDecoder {
     pub fn new(parameters: ffmpeg::codec::Parameters) -> Result<Self> {
         let context =
             ffmpeg::codec::context::Context::from_parameters(parameters).map_err(backend)?;
-        Ok(Self(context.decoder().audio().map_err(backend)?))
+        let codec = ffmpeg::decoder::find(context.id())
+            .ok_or_else(|| MediaError::Backend("audio decoder unavailable".into()))?;
+        let mut options = ffmpeg::Dictionary::new();
+        options.set("max_samples", "1048576");
+        options.set("threads", "1");
+        Ok(Self(
+            context
+                .decoder()
+                .open_as_with(codec, options)
+                .and_then(|d| d.audio())
+                .map_err(backend)?,
+        ))
     }
 }
 impl Decoder for FfmpegAudioDecoder {
@@ -72,7 +83,15 @@ impl FfmpegVideoDecoder {
         }
         let context =
             ffmpeg::codec::context::Context::from_parameters(parameters).map_err(backend)?;
-        Ok(Self(context.decoder().video().map_err(backend)?))
+        let codec = ffmpeg::decoder::find(context.id())
+            .ok_or_else(|| MediaError::Backend("video decoder unavailable".into()))?;
+        Ok(Self(
+            context
+                .decoder()
+                .open_as_with(codec, video_options())
+                .and_then(|d| d.video())
+                .map_err(backend)?,
+        ))
     }
 }
 impl Decoder for FfmpegVideoDecoder {
@@ -122,6 +141,11 @@ pub fn video_frame(
             "video dimensions exceed 8192 limit".into(),
         ));
     }
+    if frame.planes() == 0 {
+        return Err(MediaError::Invalid(
+            "video frame has no allocated planes".into(),
+        ));
+    }
     let mut converted = ffmpeg::frame::Video::empty();
     let source = if matches!(
         frame.format(),
@@ -142,6 +166,22 @@ pub fn video_frame(
         scaler.run(frame, &mut converted).map_err(backend)?;
         &converted
     };
+    let count = if source.format() == Pixel::NV12 { 2 } else { 3 };
+    if source.planes() < count {
+        return Err(MediaError::Invalid("video frame is missing planes".into()));
+    }
+    let mut total_bytes = 0usize;
+    for i in 0..count {
+        // ffmpeg-next::data constructs a native slice from unsigned stride *
+        // height. Reject negative (cast to huge usize), oversized and malformed
+        // strides BEFORE calling it, including on the fallback scaler output.
+        let width = source.plane_width(i) as usize * if i == 1 && count == 2 { 2 } else { 1 };
+        let size = checked_plane_bytes(source.stride(i), width, source.plane_height(i) as usize)?;
+        total_bytes = total_bytes
+            .checked_add(size)
+            .filter(|n| *n <= 64 * 1024 * 1024)
+            .ok_or_else(|| MediaError::Invalid("decoded video exceeds 64 MiB".into()))?;
+    }
     let aspect = frame.aspect_ratio();
     let pixel_aspect = if aspect.numerator() > 0 && aspect.denominator() > 0 {
         f64::from(aspect)
@@ -192,4 +232,44 @@ pub fn video_frame(
         },
         aspect: f64::from(frame.width()) / f64::from(frame.height()) * pixel_aspect,
     })
+}
+
+fn checked_plane_bytes(stride: usize, width: usize, height: usize) -> Result<usize> {
+    if stride < width || stride > 65536 || width == 0 || height == 0 {
+        return Err(MediaError::Invalid(
+            "unsupported native plane stride".into(),
+        ));
+    }
+    stride
+        .checked_mul(height)
+        .filter(|n| *n <= 64 * 1024 * 1024)
+        .ok_or_else(|| MediaError::Invalid("native video plane exceeds budget".into()))
+}
+
+/// Bound native decode dimensions before frame allocation (not just GPU upload).
+fn video_options() -> ffmpeg::Dictionary<'static> {
+    let mut options = ffmpeg::Dictionary::new();
+    options.set("max_pixels", "17000000");
+    options.set("threads", "1");
+    options
+}
+
+#[cfg(test)]
+mod frame_tests {
+    use super::*;
+    #[test]
+    fn negative_and_oversize_native_strides_are_rejected() {
+        assert!(checked_plane_bytes(usize::MAX, 64, 48).is_err());
+        assert!(checked_plane_bytes(32, 64, 48).is_err());
+        assert!(checked_plane_bytes(65536, 64, 65536).is_err());
+        assert_eq!(checked_plane_bytes(64, 64, 48).unwrap(), 3072);
+    }
+    #[test]
+    fn missing_native_planes_are_rejected_without_slice_construction() {
+        let mut frame = ffmpeg::frame::Video::empty();
+        frame.set_width(64);
+        frame.set_height(48);
+        frame.set_format(ffmpeg::format::Pixel::YUV420P);
+        assert!(video_frame(&frame, 0, 0).is_err());
+    }
 }

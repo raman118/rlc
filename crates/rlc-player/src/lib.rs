@@ -60,7 +60,11 @@ pub struct Player {
     last_clock: Cell<i64>,
     displayed_generation: Cell<Option<u64>>,
 }
-fn report(result: Result<()>, errors: Sender<String>, runtime: &Runtime) {
+fn supervise(work: impl FnOnce() -> Result<()>, errors: Sender<String>, runtime: &Runtime) {
+    // Convert Rust unwinds to a persistent player failure; this cannot catch a
+    // native abort, segfault or an allocation abort. No worker is reused afterward.
+    let result = std::panic::catch_unwind(std::panic::AssertUnwindSafe(work))
+        .unwrap_or_else(|_| Err(MediaError::Backend("playback worker panicked".into())));
     if let Err(e) = result {
         let _ = errors.try_send(e.to_string());
         runtime.shared.stopped.store(true, Release);
@@ -68,7 +72,10 @@ fn report(result: Result<()>, errors: Sender<String>, runtime: &Runtime) {
 }
 impl Player {
     pub fn open(path: &Path) -> Result<Self> {
-        let demux = FfmpegDemuxer::open(path)?;
+        let shared = Arc::new(PlaybackShared::default());
+        let cancellation = shared.clone();
+        let demux =
+            FfmpegDemuxer::open_with_interrupt(path, move || cancellation.stopped.load(Acquire))?;
         let audio = demux
             .info()
             .streams
@@ -89,16 +96,16 @@ impl Player {
         let streams = demux.info().streams.clone();
         let duration_us = demux.info().duration_us;
         let runtime = Arc::new(Runtime {
-            shared: Arc::new(PlaybackShared::default()),
+            shared,
             target_us: AtomicI64::new(i64::MIN),
             decoded_eof: AtomicU64::new(if audio.is_none() { 0 } else { u64::MAX }),
             video_eof: AtomicU64::new(if video.is_none() { 0 } else { u64::MAX }),
             selected_audio: AtomicUsize::new(audio.as_ref().map_or(usize::MAX, |s| s.index)),
         });
         let (commands, controls) = bounded(8);
-        let (audio_tx, audio_rx) = bounded(32);
-        let (video_tx, video_rx) = bounded(32);
-        let (frames_tx, frames_rx) = bounded(8);
+        let (audio_tx, audio_rx) = bounded(8);
+        let (video_tx, video_rx) = bounded(8);
+        let (frames_tx, frames_rx) = bounded(3);
         let (errors_tx, errors) = bounded(8);
         let audio_decoder = audio
             .as_ref()
@@ -130,17 +137,19 @@ impl Player {
             let channels = device.channels;
             tracing::info!(rate, channels, "opened audio device");
             workers.push(thread::spawn(move || {
-                report(
-                    audio_loop(
-                        decoder,
-                        audio_rx,
-                        producer,
-                        rate,
-                        channels,
-                        tb,
-                        audio_parameters,
-                        &rt,
-                    ),
+                supervise(
+                    || {
+                        audio_loop(
+                            decoder,
+                            audio_rx,
+                            producer,
+                            rate,
+                            channels,
+                            tb,
+                            audio_parameters,
+                            &rt,
+                        )
+                    },
                     errors,
                     &rt,
                 )
@@ -152,8 +161,8 @@ impl Player {
             let errors = errors_tx.clone();
             let tb = stream.time_base;
             workers.push(thread::spawn(move || {
-                report(
-                    video_loop(decoder, video_rx, frames_tx, tb, &rt),
+                supervise(
+                    || video_loop(decoder, video_rx, frames_tx, tb, &rt),
                     errors,
                     &rt,
                 )
@@ -163,16 +172,18 @@ impl Player {
         let video_index = video.as_ref().map(|s| s.index);
         let rt = runtime.clone();
         workers.push(thread::spawn(move || {
-            report(
-                demux_loop(
-                    demux,
-                    audio_index,
-                    video_index,
-                    controls,
-                    audio_tx,
-                    video_tx,
-                    &rt,
-                ),
+            supervise(
+                || {
+                    demux_loop(
+                        demux,
+                        audio_index,
+                        video_index,
+                        controls,
+                        audio_tx,
+                        video_tx,
+                        &rt,
+                    )
+                },
                 errors_tx,
                 &rt,
             )
@@ -249,7 +260,11 @@ impl Player {
         self.pending.borrow_mut().take();
         self.displayed_generation.set(None);
         if let Some(output) = self.output.borrow_mut().as_mut() {
-            output.reset(self.runtime.shared.clone())?;
+            if let Err(error) = output.reset(self.runtime.shared.clone()) {
+                self.runtime.shared.stopped.store(true, Release);
+                self.runtime.shared.device_error.store(true, Release);
+                return Err(error);
+            }
         }
         self.commands
             .try_send(Command::Seek(target, generation))
@@ -324,7 +339,7 @@ impl Player {
                 pending.take();
                 continue;
             }
-            let drift = frame.pts_us - self.position_us();
+            let drift = frame.pts_us.saturating_sub(self.position_us());
             if !paused
                 && rlc_core::presentation(drift, !self.video.is_empty())
                     == rlc_core::Presentation::Wait
@@ -386,6 +401,11 @@ impl Player {
         if let Ok(e) = self.errors.try_recv() {
             return Err(MediaError::Backend(e));
         }
+        if self.runtime.shared.stopped.load(Acquire) {
+            return Err(MediaError::Backend(
+                "playback worker stopped after failure".into(),
+            ));
+        }
         if self.runtime.shared.device_error.load(Acquire) {
             return Err(MediaError::Backend("audio device failed".into()));
         }
@@ -397,7 +417,9 @@ impl Drop for Player {
         self.runtime.shared.stopped.store(true, Release);
         let _ = self.commands.try_send(Command::Stop);
         for worker in self.workers.drain(..) {
-            let _ = worker.join();
+            if worker.join().is_err() {
+                tracing::error!("playback worker panicked outside supervision");
+            }
         }
     }
 }
@@ -450,8 +472,8 @@ fn demux_loop(
         };
         match packet {
             Some(p) => {
-                if p.payload.size() > 16 * 1024 * 1024 {
-                    return Err(MediaError::Invalid("packet exceeds 16 MiB limit".into()));
+                if p.payload.size() > 4 * 1024 * 1024 {
+                    return Err(MediaError::Invalid("packet exceeds 4 MiB limit".into()));
                 }
                 let sender = if p.stream == runtime.selected_audio.load(Acquire) {
                     Some(&audio_tx)
@@ -597,7 +619,8 @@ fn enqueue(
 ) {
     let start = *cursor_us;
     for (index, &value) in samples.iter().enumerate() {
-        let position = start + (index / usize::from(channels)) as i64 * 1_000_000 / i64::from(rate);
+        let position = start
+            .saturating_add((index / usize::from(channels)) as i64 * 1_000_000 / i64::from(rate));
         if position < runtime.target_us.load(Acquire) {
             continue;
         }
@@ -621,8 +644,9 @@ fn enqueue(
             thread::sleep(Duration::from_millis(1));
         }
     }
-    *cursor_us =
-        start + (samples.len() / usize::from(channels)) as i64 * 1_000_000 / i64::from(rate);
+    *cursor_us = start.saturating_add(
+        (samples.len() / usize::from(channels)) as i64 * 1_000_000 / i64::from(rate),
+    );
 }
 
 fn video_loop(
@@ -668,7 +692,7 @@ fn video_loop(
                 .or(frame.pts())
                 .and_then(|p| tb.to_micros(p))
                 .unwrap_or(cursor_us);
-            cursor_us = pts + 40_000;
+            cursor_us = pts.saturating_add(40_000);
             if pts < runtime.target_us.load(Acquire) {
                 continue;
             }
@@ -691,4 +715,40 @@ fn video_loop(
         }
     }
     Ok(())
+}
+
+#[cfg(test)]
+mod audit_tests {
+    use super::*;
+    #[test]
+    fn panic_stops_all_workers_and_reports_error() {
+        let runtime = Runtime {
+            shared: Arc::new(PlaybackShared::default()),
+            target_us: AtomicI64::new(0),
+            decoded_eof: AtomicU64::new(u64::MAX),
+            video_eof: AtomicU64::new(u64::MAX),
+            selected_audio: AtomicUsize::new(0),
+        };
+        let (sender, errors) = bounded(1);
+        supervise(|| panic!("injected worker failure"), sender, &runtime);
+        assert!(runtime.shared.stopped.load(Acquire));
+        assert!(errors.try_recv().unwrap().contains("worker panicked"));
+    }
+    #[test]
+    fn extreme_audio_pts_saturate_instead_of_wrapping() {
+        let runtime = Runtime {
+            shared: Arc::new(PlaybackShared::default()),
+            target_us: AtomicI64::new(0),
+            decoded_eof: AtomicU64::new(u64::MAX),
+            video_eof: AtomicU64::new(u64::MAX),
+            selected_audio: AtomicUsize::new(0),
+        };
+        let (mut producer, mut consumer) = rtrb::RingBuffer::new(4);
+        let mut cursor = i64::MAX;
+        enqueue(&mut producer, &[0.0; 4], &mut cursor, 48000, 2, 0, &runtime);
+        assert_eq!(cursor, i64::MAX);
+        for _ in 0..4 {
+            assert_eq!(consumer.pop().unwrap().position_us, i64::MAX);
+        }
+    }
 }

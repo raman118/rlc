@@ -42,6 +42,14 @@ impl Config {
         let Some(path) = path else {
             return Ok(Self::default());
         };
+        match std::fs::metadata(&path) {
+            Ok(metadata) if !metadata.is_file() => bail!("config must be a regular file"),
+            Err(error) if explicit.is_none() && error.kind() == std::io::ErrorKind::NotFound => {
+                return Ok(Self::default())
+            }
+            Err(error) => return Err(error).context("cannot inspect config file"),
+            _ => {}
+        }
         let file = match std::fs::File::open(&path) {
             Ok(file) => file,
             Err(error) if explicit.is_none() && error.kind() == std::io::ErrorKind::NotFound => {
@@ -80,6 +88,12 @@ fn default_path() -> Option<PathBuf> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn special_files_are_not_configuration() {
+        #[cfg(unix)]
+        assert!(Config::load(Some(Path::new("/dev/zero"))).is_err());
+        assert!(Config::load(Some(Path::new(env!("CARGO_MANIFEST_DIR")))).is_err());
+    }
     #[test]
     fn config_defaults_and_invalid_settings() {
         assert_eq!(Config::parse("").unwrap().volume, 1.0);

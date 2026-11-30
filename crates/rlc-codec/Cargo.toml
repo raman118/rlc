@@ -17,3 +17,4 @@ rlc-demux.workspace = true
 [features]
 default = []
 vaapi = ["dep:tracing"]
+

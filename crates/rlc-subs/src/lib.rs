@@ -8,7 +8,10 @@ use rlc_demux::{Demuxer, FfmpegDemuxer};
 use std::{
     io::Read,
     path::Path,
-    sync::atomic::{AtomicU64, Ordering::Acquire},
+    sync::{
+        atomic::{AtomicU64, Ordering::Acquire},
+        Arc,
+    },
 };
 const MAX_BYTES: usize = 16 * 1024 * 1024;
 
@@ -32,6 +35,48 @@ pub enum SubtitleSource {
         fonts: Vec<(String, Vec<u8>)>,
     },
 }
+impl SubtitleSource {
+    /// Validate public callers as well as file loaders before crossing FFI.
+    fn validate(&self) -> Result<()> {
+        let mut total = 0usize;
+        let mut add = |bytes: usize| -> Result<()> {
+            total = total
+                .checked_add(bytes)
+                .ok_or_else(|| invalid("subtitle size overflow"))?;
+            if total > MAX_BYTES {
+                return Err(invalid("subtitle source exceeds 16 MiB"));
+            }
+            Ok(())
+        };
+        match self {
+            Self::Document(data) => add(data.len()),
+            Self::Chunks {
+                header,
+                events,
+                fonts,
+            } => {
+                add(header.len())?;
+                if events.len() > 50_000 || fonts.len() > 128 {
+                    return Err(invalid("too many subtitle events/fonts"));
+                }
+                for event in events {
+                    if event.duration_ms <= 0
+                        || event.start_ms.checked_add(event.duration_ms).is_none()
+                    {
+                        return Err(invalid("invalid ASS event duration"));
+                    }
+                    add(event.data.len())?;
+                }
+                for (name, data) in fonts {
+                    add(name.len())?;
+                    add(data.len())?;
+                }
+                Ok(())
+            }
+        }
+    }
+}
+
 fn invalid(message: impl Into<String>) -> MediaError {
     MediaError::Invalid(message.into())
 }
@@ -59,6 +104,9 @@ fn timestamp(text: &str) -> Result<i64> {
         .ok_or_else(|| invalid("subtitle timestamp overflow"))
 }
 pub fn parse_srt(input: &str) -> Result<Vec<Cue>> {
+    if input.len() > MAX_BYTES {
+        return Err(invalid("SRT exceeds 16 MiB"));
+    }
     let normalized = input
         .trim_start_matches('\u{feff}')
         .replace("\r\n", "\n")
@@ -138,6 +186,12 @@ pub fn srt_document(cues: &[Cue]) -> Vec<u8> {
     text.into_bytes()
 }
 pub fn load_external(path: &Path) -> Result<SubtitleSource> {
+    if !std::fs::metadata(path)
+        .map_err(|e| invalid(e.to_string()))?
+        .is_file()
+    {
+        return Err(invalid("subtitles must be a regular file"));
+    }
     let mut data = Vec::new();
     std::fs::File::open(path)
         .map_err(|e| invalid(e.to_string()))?
@@ -165,10 +219,12 @@ pub fn load_external(path: &Path) -> Result<SubtitleSource> {
 pub fn load_embedded(
     path: &Path,
     index: usize,
-    token: &AtomicU64,
+    token: &Arc<AtomicU64>,
     expected: u64,
 ) -> Result<SubtitleSource> {
-    let mut demux = FfmpegDemuxer::open(path)?;
+    let cancellation = token.clone();
+    let mut demux =
+        FfmpegDemuxer::open_with_interrupt(path, move || cancellation.load(Acquire) != expected)?;
     let stream = demux
         .info()
         .streams
@@ -237,7 +293,7 @@ pub fn load_embedded(
         } else {
             cues.push(Cue {
                 start_us,
-                end_us: start_us + duration,
+                end_us: start_us.saturating_add(duration),
                 text: String::from_utf8_lossy(data).into_owned(),
             });
         }
@@ -256,6 +312,24 @@ pub fn load_embedded(
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn ffi_source_rejects_overflowing_event_time_and_oversize_document() {
+        let source = SubtitleSource::Chunks {
+            header: vec![],
+            fonts: vec![],
+            events: vec![AssEvent {
+                start_ms: i64::MAX,
+                duration_ms: 2,
+                data: vec![],
+            }],
+        };
+        assert!(source.validate().is_err());
+        assert!(SubtitleSource::Document(vec![0; MAX_BYTES + 1])
+            .validate()
+            .is_err());
+        #[cfg(unix)]
+        assert!(load_external(std::path::Path::new("/dev/zero")).is_err());
+    }
     #[test]
     fn srt_bom_crlf_overlaps_and_malformed_timing() {
         let cues = parse_srt("\u{feff}1\r\n00:00:01,000 --> 00:00:03,250\r\nHello\r\n<i>world</i>\r\n\r\n2\r\n00:00:02,000 --> 00:00:04,000\r\nOverlap\r\n").unwrap();

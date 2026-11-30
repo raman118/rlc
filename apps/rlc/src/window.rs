@@ -23,6 +23,7 @@ struct App {
     error: Option<anyhow::Error>,
     presented: u64,
     last_log: Instant,
+    first_frame_logged: bool,
     ui: Option<Ui>,
     status: String,
     subtitle: Option<usize>,
@@ -47,6 +48,7 @@ pub fn run(
         error: None,
         presented: 0,
         last_log: Instant::now(),
+        first_frame_logged: false,
         ui: None,
         status: String::new(),
         subtitle: None,
@@ -111,6 +113,10 @@ impl App {
         if let Some(frame) = player.next_video_frame() {
             renderer.upload(&frame)?;
             self.presented += 1;
+            if !self.first_frame_logged {
+                tracing::info!("first video frame ready for presentation");
+                self.first_frame_logged = true;
+            }
         }
         let ui = self.ui.as_mut().context("UI not initialized")?;
         let window = self.window.as_ref().context("window not initialized")?;
@@ -151,6 +157,7 @@ impl App {
                 drift_us,
                 dropped,
                 presented = self.presented,
+                device_latency_us = player.shared().latency_us.load(Acquire),
                 "presentation"
             );
             self.last_log = Instant::now();
@@ -243,6 +250,7 @@ impl App {
                 self.player = Some(player);
                 self.status.clear();
                 self.presented = 0;
+                self.first_frame_logged = false;
                 if let Some(window) = &self.window {
                     window.set_title(&format!("rlc — {}", self.path.display()));
                 }

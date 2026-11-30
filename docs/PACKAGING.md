@@ -10,7 +10,7 @@ actual enabled components and their corresponding redistribution obligations.
 
 Install stable Rust, pkg-config, libclang with resource headers, FFmpeg development
 libraries (avcodec, avformat, avutil, swresample, swscale), ALSA development files,
-libass, and a font provider/fonts. Debian-family build dependencies:
+libass >= 0.17.5, and a font provider/fonts. Debian-family build dependencies:
 
 ```sh
 apt install pkg-config libclang-dev ffmpeg libavcodec-dev libavformat-dev \
@@ -66,3 +66,25 @@ FFmpeg/libass discovery, signing, installers and actual playback on these OSes
 have not been tested. Use native FFmpeg and libass development distributions and
 configure their linker/pkg-config paths. Do not advertise these builds as
 verified releases until cross-platform CI and playback tests exist.
+
+## Audit and reproducibility
+
+`tools/build-libass.sh` builds the pinned 0.17.5 commit under target for CI on
+distros with older packages; it requires autoconf/automake/libtool/nasm and native
+font dependency headers. No system install occurs. The renderer checks the
+loaded library version and rejects older versions before parsing input. Distro
+backports with older version numbers are conservatively rejected.
+
+Staging uses Cargo.lock, generates SPDX license expressions and available license
+texts with `tools/license_inventory.py`, and records native versions/build flags.
+The tar member order, timestamps, ownership and gzip header are deterministic;
+`SOURCE_DATE_EPOCH` defaults to the latest local commit timestamp. This makes
+repeated staging from identical inputs comparable. It does not guarantee identical
+binaries across compilers, paths, native libraries or different operating systems.
+
+The inventory reports missing notice files for manual review rather than claiming
+the bundle is complete. The development FFmpeg package declares GPL-3.0-only and
+uses --enable-gpl --enable-version3. RLC source remains LGPL-2.1-or-later; the
+redistribution terms of a linked package depend on all components. Shipping needs
+complete notices/corresponding-source handling or a reviewed LGPL-only native
+build. Signing, SBOM attestation and platform installers remain release work.

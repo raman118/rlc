@@ -23,6 +23,7 @@ struct AssImage {
 }
 #[link(name = "ass")]
 extern "C" {
+    fn ass_library_version() -> c_int;
     fn ass_library_init() -> *mut c_void;
     fn ass_library_done(library: *mut c_void);
     fn ass_renderer_init(library: *mut c_void) -> *mut c_void;
@@ -44,6 +45,7 @@ extern "C" {
         duration: i64,
     );
     fn ass_add_font(library: *mut c_void, name: *const c_char, data: *const c_char, len: c_int);
+    fn ass_set_cache_limits(renderer: *mut c_void, glyph_max: c_int, bitmap_max_mb: c_int);
     fn ass_set_frame_size(renderer: *mut c_void, width: c_int, height: c_int);
     fn ass_set_storage_size(renderer: *mut c_void, width: c_int, height: c_int);
     fn ass_set_fonts(
@@ -85,12 +87,20 @@ impl AssRenderer {
         // SAFETY: constructors take no borrowed storage. Every successful handle
         // is owned here; error paths release it and Drop runs in dependency order.
         unsafe {
+            // 0.17.5 fixes GHSA-5gf7-wjfm-vmvm and GHSA-pjjp-65r7-ppgm.
+            if ass_library_version() < 0x01705000 {
+                return Err(invalid(
+                    "libass >= 0.17.5 is required for subtitle security fixes",
+                ));
+            }
+            source.validate()?;
             let library = NonNull::new(ass_library_init())
                 .ok_or_else(|| invalid("libass initialization failed"))?;
             let Some(renderer) = NonNull::new(ass_renderer_init(library.as_ptr())) else {
                 ass_library_done(library.as_ptr());
                 return Err(invalid("libass renderer initialization failed"));
             };
+            ass_set_cache_limits(renderer.as_ptr(), 2048, 32);
             let mut owner = Self {
                 library,
                 renderer,
@@ -186,8 +196,10 @@ impl AssRenderer {
             }
             let mut layers = Vec::new();
             let (mut left, mut top, mut right, mut bottom) = (width as i32, height as i32, 0, 0);
+            let mut nodes = 0;
             while !image.is_null() {
-                if layers.len() >= 4096 {
+                nodes += 1;
+                if nodes > 4096 {
                     return Err(invalid("too many subtitle raster layers"));
                 }
                 let node = &*image;
@@ -224,8 +236,8 @@ impl AssRenderer {
                 ];
                 let opacity = 255 - (node.color & 255);
                 for row in 0..node.h {
-                    let y = node.dst_y + row;
-                    if y < top || y >= bottom {
+                    let y = i64::from(node.dst_y) + i64::from(row);
+                    if y < i64::from(top) || y >= i64::from(bottom) {
                         continue;
                     }
                     let source = std::slice::from_raw_parts(
@@ -233,13 +245,14 @@ impl AssRenderer {
                         node.w as usize,
                     );
                     for (col, &mask) in source.iter().enumerate() {
-                        let x = node.dst_x + col as i32;
-                        if x < left || x >= right {
+                        let x = i64::from(node.dst_x) + col as i64;
+                        if x < i64::from(left) || x >= i64::from(right) {
                             continue;
                         }
                         let alpha = u32::from(mask) * opacity / 255;
-                        let dst =
-                            &mut rgba[((y - top) as usize * w + (x - left) as usize) * 4..][..4];
+                        let dst = &mut rgba[((y - i64::from(top)) as usize * w
+                            + (x - i64::from(left)) as usize)
+                            * 4..][..4];
                         for c in 0..3 {
                             dst[c] = (rgb[c] * alpha / 255
                                 + u32::from(dst[c]) * (255 - alpha) / 255)
@@ -270,5 +283,73 @@ impl Drop for AssRenderer {
             }
             ass_library_done(self.library.as_ptr());
         }
+    }
+}
+
+#[cfg(all(test, unix))]
+mod abi_tests {
+    use super::*;
+    #[test]
+    fn image_layout_matches_native_header() {
+        use std::mem::{align_of, offset_of, size_of};
+        use std::process::Command;
+        let dir = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+            .join("../../target/abi")
+            .join(std::process::id().to_string());
+        std::fs::create_dir_all(&dir).unwrap();
+        let source = dir.join("ass_layout.c");
+        let binary = dir.join("ass_layout");
+        std::fs::write(
+            &source,
+            r#"
+#include <stddef.h>
+#include <stdio.h>
+#include <ass/ass.h>
+int main(void) {
+  printf("%zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
+    sizeof(ASS_Image), _Alignof(ASS_Image), offsetof(ASS_Image, w),
+    offsetof(ASS_Image, h), offsetof(ASS_Image, stride), offsetof(ASS_Image, bitmap),
+    offsetof(ASS_Image, color), offsetof(ASS_Image, dst_x), offsetof(ASS_Image, dst_y),
+    offsetof(ASS_Image, next), offsetof(ASS_Image, type));
+  return 0;
+}
+"#,
+        )
+        .unwrap();
+        let mut cc = Command::new("cc");
+        if let Some(include) = std::env::var_os("RLC_ASS_INCLUDE") {
+            cc.arg("-I").arg(include);
+        }
+        assert!(cc
+            .arg("-std=c11")
+            .arg(&source)
+            .arg("-o")
+            .arg(&binary)
+            .status()
+            .unwrap()
+            .success());
+        let output = Command::new(&binary).output().unwrap();
+        assert!(output.status.success());
+        let native: Vec<usize> = std::str::from_utf8(&output.stdout)
+            .unwrap()
+            .split_whitespace()
+            .map(|n| n.parse().unwrap())
+            .collect();
+        assert_eq!(
+            native,
+            [
+                size_of::<AssImage>(),
+                align_of::<AssImage>(),
+                offset_of!(AssImage, w),
+                offset_of!(AssImage, h),
+                offset_of!(AssImage, stride),
+                offset_of!(AssImage, bitmap),
+                offset_of!(AssImage, color),
+                offset_of!(AssImage, dst_x),
+                offset_of!(AssImage, dst_y),
+                offset_of!(AssImage, next),
+                offset_of!(AssImage, kind)
+            ]
+        );
     }
 }

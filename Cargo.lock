@@ -2319,6 +2319,7 @@ dependencies = [
  "rlc-codec",
  "rlc-core",
  "rlc-demux",
+ "rtrb",
  "tracing",
 ]
 
@@ -2338,6 +2339,7 @@ dependencies = [
  "bytemuck",
  "pollster",
  "rlc-core",
+ "tracing",
  "wgpu",
  "winit",
 ]

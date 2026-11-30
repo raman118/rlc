@@ -11,3 +11,4 @@ pollster = "0.4"
 wgpu = "27"
 winit = "0.30"
 rlc-core.workspace = true
+tracing.workspace = true
