@@ -19,3 +19,5 @@ egui-winit = "0.33"
 egui-wgpu = "0.33"
 wgpu = "27"
 rlc-core.workspace = true
+rlc-subs.workspace = true
+crossbeam-channel = "0.5"

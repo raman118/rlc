@@ -2256,6 +2256,7 @@ name = "rlc"
 version = "0.1.0"
 dependencies = [
  "anyhow",
+ "crossbeam-channel",
  "crossterm",
  "egui",
  "egui-wgpu",
@@ -2263,6 +2264,7 @@ dependencies = [
  "rlc-core",
  "rlc-demux",
  "rlc-player",
+ "rlc-subs",
  "rlc-video",
  "tracing",
  "tracing-subscriber",
@@ -2320,6 +2322,11 @@ dependencies = [
 [[package]]
 name = "rlc-subs"
 version = "0.1.0"
+dependencies = [
+ "ffmpeg-next",
+ "rlc-core",
+ "rlc-demux",
+]
 
 [[package]]
 name = "rlc-video"
