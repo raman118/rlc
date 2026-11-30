@@ -12,7 +12,11 @@ pub trait Decoder {
     fn flush(&mut self);
 }
 fn backend(e: ffmpeg::Error) -> MediaError {
-    MediaError::Backend(e.to_string())
+    if e == ffmpeg::Error::InvalidData {
+        MediaError::Corrupt(e.to_string())
+    } else {
+        MediaError::Backend(e.to_string())
+    }
 }
 fn receive_result<T>(
     result: std::result::Result<(), ffmpeg::Error>,
@@ -20,7 +24,7 @@ fn receive_result<T>(
 ) -> Result<Option<T>> {
     match result {
         Ok(()) => Ok(Some(frame)),
-        Err(ffmpeg::Error::Eof) => Ok(None),
+        Err(ffmpeg::Error::Eof | ffmpeg::Error::InvalidData) => Ok(None),
         Err(ffmpeg::Error::Other { errno }) if errno == ffmpeg::error::EAGAIN => Ok(None),
         Err(error) => Err(backend(error)),
     }
@@ -89,6 +93,16 @@ pub fn video_frame(
         color::{Range, Space},
         format::Pixel,
     };
+    if frame.width() == 0
+        || frame.height() == 0
+        || frame.width() > 8192
+        || frame.height() > 8192
+        || u64::from(frame.width()) * u64::from(frame.height()) > 17_000_000
+    {
+        return Err(MediaError::Invalid(
+            "video dimensions exceed 8192 limit".into(),
+        ));
+    }
     let mut converted = ffmpeg::frame::Video::empty();
     let source = if matches!(frame.format(), Pixel::YUV420P | Pixel::YUVJ420P) {
         frame
@@ -106,11 +120,6 @@ pub fn video_frame(
         scaler.run(frame, &mut converted).map_err(backend)?;
         &converted
     };
-    if frame.width() == 0 || frame.height() == 0 || frame.width() > 8192 || frame.height() > 8192 {
-        return Err(MediaError::Invalid(
-            "video dimensions exceed 8192 limit".into(),
-        ));
-    }
     let aspect = frame.aspect_ratio();
     let pixel_aspect = if aspect.numerator() > 0 && aspect.denominator() > 0 {
         f64::from(aspect)

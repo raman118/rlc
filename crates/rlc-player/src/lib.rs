@@ -9,7 +9,7 @@ use std::{
     cell::{Cell, RefCell},
     path::Path,
     sync::{
-        atomic::{AtomicBool, AtomicI64, Ordering::*},
+        atomic::{AtomicI64, AtomicU64, AtomicUsize, Ordering::*},
         Arc,
     },
     thread::{self, JoinHandle},
@@ -27,24 +27,38 @@ enum Message {
 struct Runtime {
     shared: Arc<PlaybackShared>,
     target_us: AtomicI64,
-    decoded_eof: AtomicBool,
-    video_eof: AtomicBool,
+    decoded_eof: AtomicU64,
+    video_eof: AtomicU64,
+    selected_audio: AtomicUsize,
+}
+impl Runtime {
+    fn audio_done(&self) -> bool {
+        self.decoded_eof.load(Acquire) == self.shared.generation.load(Acquire)
+    }
+    fn video_done(&self) -> bool {
+        self.video_eof.load(Acquire) == self.shared.generation.load(Acquire)
+    }
 }
 pub struct Player {
     runtime: Arc<Runtime>,
     commands: Sender<Command>,
     errors: Receiver<String>,
     workers: Vec<JoinHandle<()>>,
-    _output: Option<AudioOutput>,
+    output: RefCell<Option<AudioOutput>>,
     video: Receiver<VideoFrame>,
     pending: RefCell<Option<VideoFrame>>,
-    anchor: Cell<(Instant, i64)>,
+    anchor: Cell<rlc_core::MediaClock>,
     has_audio: bool,
     audio_tail: Cell<Option<(Instant, i64)>>,
     dropped: Cell<u64>,
     drift: Cell<i64>,
     pub duration_us: Option<i64>,
     pub has_video: bool,
+    pub streams: Vec<rlc_core::StreamInfo>,
+    audio_observed: Cell<(Instant, i64)>,
+    end_observed: Cell<Option<Instant>>,
+    last_clock: Cell<i64>,
+    displayed_generation: Cell<Option<u64>>,
 }
 fn report(result: Result<()>, errors: Sender<String>, runtime: &Runtime) {
     if let Err(e) = result {
@@ -72,12 +86,14 @@ impl Player {
                 "no playable audio or video stream".into(),
             ));
         }
+        let streams = demux.info().streams.clone();
         let duration_us = demux.info().duration_us;
         let runtime = Arc::new(Runtime {
             shared: Arc::new(PlaybackShared::default()),
             target_us: AtomicI64::new(i64::MIN),
-            decoded_eof: AtomicBool::new(audio.is_none()),
-            video_eof: AtomicBool::new(video.is_none()),
+            decoded_eof: AtomicU64::new(if audio.is_none() { 0 } else { u64::MAX }),
+            video_eof: AtomicU64::new(if video.is_none() { 0 } else { u64::MAX }),
+            selected_audio: AtomicUsize::new(audio.as_ref().map_or(usize::MAX, |s| s.index)),
         });
         let (commands, controls) = bounded(8);
         let (audio_tx, audio_rx) = bounded(32);
@@ -92,6 +108,11 @@ impl Player {
             .as_ref()
             .map(|s| FfmpegVideoDecoder::new(demux.parameters(s.index)?))
             .transpose()?;
+        let audio_parameters: std::collections::BTreeMap<_, _> = streams
+            .iter()
+            .filter(|s| s.kind == StreamKind::Audio)
+            .map(|s| Ok((s.index, demux.parameters(s.index)?)))
+            .collect::<Result<_>>()?;
         let audio_output = if audio.is_some() {
             Some(AudioOutput::open(runtime.shared.clone())?)
         } else {
@@ -110,7 +131,16 @@ impl Player {
             tracing::info!(rate, channels, "opened audio device");
             workers.push(thread::spawn(move || {
                 report(
-                    audio_loop(decoder, audio_rx, producer, rate, channels, tb, &rt),
+                    audio_loop(
+                        decoder,
+                        audio_rx,
+                        producer,
+                        rate,
+                        channels,
+                        tb,
+                        audio_parameters,
+                        &rt,
+                    ),
                     errors,
                     &rt,
                 )
@@ -152,25 +182,36 @@ impl Player {
             commands,
             errors,
             workers,
-            _output: output,
+            output: RefCell::new(output),
             video: frames_rx,
             pending: RefCell::new(None),
-            anchor: Cell::new((Instant::now(), 0)),
+            anchor: Cell::new(rlc_core::MediaClock::at(Instant::now(), 0, false)),
             has_audio: audio.is_some(),
             audio_tail: Cell::new(None),
             has_video: video.is_some(),
             duration_us,
             dropped: Cell::new(0),
             drift: Cell::new(0),
+            streams,
+            audio_observed: Cell::new((Instant::now(), 0)),
+            end_observed: Cell::new(None),
+            last_clock: Cell::new(0),
+            displayed_generation: Cell::new(None),
         })
     }
     pub fn shared(&self) -> &Arc<PlaybackShared> {
         &self.runtime.shared
     }
     pub fn set_paused(&self, paused: bool) {
+        if paused == self.runtime.shared.paused.load(Acquire) {
+            return;
+        }
         let position = self.position_us();
+        self.audio_observed.set((Instant::now(), position));
+        self.audio_tail.set(Some((Instant::now(), position)));
         self.runtime.shared.position_us.store(position, Release);
-        self.anchor.set((Instant::now(), position));
+        self.anchor
+            .set(rlc_core::MediaClock::at(Instant::now(), position, paused));
         self.runtime.shared.paused.store(paused, Release);
     }
     pub fn set_volume(&self, volume: f32) {
@@ -188,46 +229,92 @@ impl Player {
         }
         let generation = self.runtime.shared.generation.load(Acquire).wrapping_add(1);
         self.runtime.target_us.store(target, Release);
-        self.runtime.decoded_eof.store(!self.has_audio, Release);
-        self.runtime.video_eof.store(!self.has_video, Release);
+        self.runtime
+            .decoded_eof
+            .store(if self.has_audio { u64::MAX } else { generation }, Release);
+        self.runtime
+            .video_eof
+            .store(if self.has_video { u64::MAX } else { generation }, Release);
         self.runtime.shared.generation.store(generation, Release);
         self.runtime.shared.position_us.store(target, Release);
-        self.anchor.set((Instant::now(), target));
+        self.anchor.set(rlc_core::MediaClock::at(
+            Instant::now(),
+            target,
+            self.runtime.shared.paused.load(Acquire),
+        ));
         self.audio_tail.set(None);
+        self.audio_observed.set((Instant::now(), target));
+        self.last_clock.set(target);
+        self.end_observed.set(None);
         self.pending.borrow_mut().take();
+        self.displayed_generation.set(None);
+        if let Some(output) = self.output.borrow_mut().as_mut() {
+            output.reset(self.runtime.shared.clone())?;
+        }
         self.commands
             .try_send(Command::Seek(target, generation))
             .map_err(|e| MediaError::Backend(e.to_string()))
     }
+    pub fn select_audio(&self, index: usize) -> Result<()> {
+        if !self
+            .streams
+            .iter()
+            .any(|s| s.index == index && s.kind == StreamKind::Audio)
+        {
+            return Err(MediaError::Invalid("not an audio stream".into()));
+        }
+        let previous = self.runtime.selected_audio.load(Acquire);
+        self.runtime.selected_audio.store(index, Release);
+        if let Err(e) = self.seek(self.position_us()) {
+            self.runtime.selected_audio.store(previous, Release);
+            return Err(e);
+        }
+        Ok(())
+    }
+    pub fn selected_audio(&self) -> Option<usize> {
+        let index = self.runtime.selected_audio.load(Acquire);
+        (index != usize::MAX).then_some(index)
+    }
     pub fn position_us(&self) -> i64 {
-        if self.has_audio {
-            let position = self.runtime.shared.position_us.load(Acquire);
-            if self.runtime.decoded_eof.load(Acquire)
-                && self.runtime.shared.queued_samples.load(Acquire) == 0
-            {
-                let (instant, anchor) = self.audio_tail.get().unwrap_or_else(|| {
-                    let anchor = (Instant::now(), position);
-                    self.audio_tail.set(Some(anchor));
-                    anchor
-                });
-                if !self.runtime.shared.paused.load(Acquire) {
-                    return anchor + instant.elapsed().as_micros() as i64;
-                }
-            } else {
-                self.audio_tail.set(None);
-            }
-            return position;
-        }
-        let (instant, position) = self.anchor.get();
         if self.runtime.shared.paused.load(Acquire) {
-            position
-        } else {
-            position.saturating_add(instant.elapsed().as_micros() as i64)
+            return self.anchor.get().position_us(Instant::now());
         }
+        let position = if self.has_audio {
+            let position = self.runtime.shared.position_us.load(Acquire);
+            let (observed, previous) = self.audio_observed.get();
+            if position != previous {
+                self.audio_observed.set((Instant::now(), position));
+            }
+            let (observed, current) = if position != previous {
+                self.audio_observed.get()
+            } else {
+                (observed, previous)
+            };
+            let drained = self.runtime.shared.queued_samples.load(Acquire) == 0;
+            // Continue the presentation timeline during audio gaps / after a shorter
+            // audio track. Returning audio observations re-anchor without clock reversal.
+            let elapsed = observed.elapsed().as_micros() as i64;
+            if !drained || self.runtime.audio_done() || (self.has_video && elapsed > 150_000) {
+                current.saturating_add(elapsed)
+            } else {
+                current
+            }
+        } else {
+            self.anchor.get().position_us(Instant::now())
+        };
+        let position = position
+            .max(self.last_clock.get())
+            .min(self.duration_us.unwrap_or(i64::MAX));
+        self.last_clock.set(position);
+        position
     }
     pub fn next_video_frame(&self) -> Option<VideoFrame> {
         let mut pending = self.pending.borrow_mut();
         let generation = self.runtime.shared.generation.load(Acquire);
+        let paused = self.runtime.shared.paused.load(Acquire);
+        if paused && self.displayed_generation.get() == Some(generation) {
+            return None;
+        }
         loop {
             if pending.is_none() {
                 *pending = self.video.try_recv().ok();
@@ -238,15 +325,20 @@ impl Player {
                 continue;
             }
             let drift = frame.pts_us - self.position_us();
-            if drift > 10_000 {
+            if !paused
+                && rlc_core::presentation(drift, !self.video.is_empty())
+                    == rlc_core::Presentation::Wait
+            {
                 return None;
             }
             self.drift.set(drift);
-            if drift < -80_000 && !self.video.is_empty() {
+            if rlc_core::presentation(drift, !self.video.is_empty()) == rlc_core::Presentation::Drop
+            {
                 self.dropped.set(self.dropped.get() + 1);
                 pending.take();
                 continue;
             }
+            self.displayed_generation.set(Some(generation));
             return pending.take();
         }
     }
@@ -254,11 +346,41 @@ impl Player {
         (self.drift.get(), self.dropped.get())
     }
     pub fn finished(&self) -> bool {
-        self.runtime.decoded_eof.load(Acquire)
+        let drained = self.runtime.audio_done()
             && self.runtime.shared.queued_samples.load(Acquire) == 0
-            && self.runtime.video_eof.load(Acquire)
+            && self.runtime.video_done()
             && self.video.is_empty()
-            && self.pending.borrow().is_none()
+            && self.pending.borrow().is_none();
+        if !drained {
+            self.end_observed.set(None);
+            return false;
+        }
+        let since = self.end_observed.get().unwrap_or_else(|| {
+            let now = Instant::now();
+            self.end_observed.set(Some(now));
+            now
+        });
+        let tail = if self.has_audio {
+            self.runtime.shared.latency_us.load(Acquire).max(0) as u64 + 50_000
+        } else {
+            0
+        };
+        since.elapsed() >= Duration::from_micros(tail)
+    }
+    pub fn state(&self) -> rlc_core::PlayerState {
+        if self.runtime.shared.stopped.load(Acquire)
+            || self.runtime.shared.device_error.load(Acquire)
+        {
+            rlc_core::PlayerState::Error
+        } else if self.finished() {
+            rlc_core::PlayerState::Ended
+        } else if self.runtime.shared.paused.load(Acquire) {
+            rlc_core::PlayerState::Paused
+        } else if self.runtime.audio_done() && self.runtime.video_done() {
+            rlc_core::PlayerState::Draining
+        } else {
+            rlc_core::PlayerState::Playing
+        }
     }
     pub fn check_error(&self) -> Result<()> {
         if let Ok(e) = self.errors.try_recv() {
@@ -318,12 +440,20 @@ fn demux_loop(
             continue;
         }
         let mut outgoing = Vec::with_capacity(2);
-        match demux.read()? {
+        let packet = match demux.read() {
+            Ok(p) => p,
+            Err(MediaError::Corrupt(e)) => {
+                tracing::warn!(%e, "skipping corrupt packet");
+                continue;
+            }
+            Err(e) => return Err(e),
+        };
+        match packet {
             Some(p) => {
                 if p.payload.size() > 16 * 1024 * 1024 {
                     return Err(MediaError::Invalid("packet exceeds 16 MiB limit".into()));
                 }
-                let sender = if Some(p.stream) == audio {
+                let sender = if p.stream == runtime.selected_audio.load(Acquire) {
                     Some(&audio_tx)
                 } else if Some(p.stream) == video {
                     Some(&video_tx)
@@ -373,9 +503,11 @@ fn audio_loop(
     mut producer: Producer,
     rate: u32,
     channels: u16,
-    tb: TimeBase,
+    mut tb: TimeBase,
+    parameters: std::collections::BTreeMap<usize, ffmpeg_next::codec::Parameters>,
     runtime: &Runtime,
 ) -> Result<()> {
+    let mut stream_index = usize::MAX;
     let mut generation = 0;
     let mut resampler = Resampler::new(rate, channels);
     let mut cursor_us = 0;
@@ -398,7 +530,25 @@ fn audio_loop(
         }
         let eof = matches!(message, Message::Eof(_));
         match message {
-            Message::Packet(packet) => decoder.send(&packet.payload)?,
+            Message::Packet(packet) => {
+                if stream_index != packet.stream {
+                    let params = parameters
+                        .get(&packet.stream)
+                        .ok_or_else(|| MediaError::Invalid("unknown audio stream".into()))?;
+                    decoder = FfmpegAudioDecoder::new(params.clone())?;
+                    stream_index = packet.stream;
+                    resampler.reset();
+                }
+                tb = packet.time_base;
+                match decoder.send(&packet.payload) {
+                    Ok(()) => {}
+                    Err(MediaError::Corrupt(e)) => {
+                        tracing::warn!(%e, "audio packet skipped");
+                        continue;
+                    }
+                    Err(e) => return Err(e),
+                }
+            }
             Message::Eof(_) => decoder.drain()?,
         }
         while let Some(mut frame) = decoder.receive()? {
@@ -429,7 +579,7 @@ fn audio_loop(
                 runtime,
             );
             if generation == runtime.shared.generation.load(Acquire) {
-                runtime.decoded_eof.store(true, Release);
+                runtime.decoded_eof.store(generation, Release);
             }
         }
     }
@@ -502,7 +652,14 @@ fn video_loop(
         }
         let eof = matches!(message, Message::Eof(_));
         match message {
-            Message::Packet(p) => decoder.send(&p.payload)?,
+            Message::Packet(p) => match decoder.send(&p.payload) {
+                Ok(()) => {}
+                Err(MediaError::Corrupt(e)) => {
+                    tracing::warn!(%e, "video packet skipped");
+                    continue;
+                }
+                Err(e) => return Err(e),
+            },
             Message::Eof(_) => decoder.drain()?,
         }
         while let Some(frame) = decoder.receive()? {
@@ -530,7 +687,7 @@ fn video_loop(
             }
         }
         if eof && generation == runtime.shared.generation.load(Acquire) {
-            runtime.video_eof.store(true, Release);
+            runtime.video_eof.store(generation, Release);
         }
     }
     Ok(())

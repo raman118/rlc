@@ -12,7 +12,11 @@ pub trait Demuxer {
 }
 
 fn backend(error: ffmpeg::Error) -> MediaError {
-    MediaError::Backend(error.to_string())
+    if error == ffmpeg::Error::InvalidData {
+        MediaError::Corrupt(error.to_string())
+    } else {
+        MediaError::Backend(error.to_string())
+    }
 }
 fn timestamp(value: i64) -> Option<i64> {
     (value != i64::MIN).then_some(value)
