@@ -1,6 +1,6 @@
 # rlc architecture
 
-Status: Phase 4 video decode and wgpu presentation implemented.
+Status: Phase 5 synchronization hardening, track switching and seek tests.
 Subtitles and graphical controls remain upcoming.
 rlc is an original Rust media player inspired by VLC architecture, not a port.
 VLC source is read-only reference; do not copy or mechanically translate it.
@@ -161,3 +161,29 @@ Dropping player/renderer/window in ApplicationHandler::exiting while the native
 display is alive fixed the observed shutdown. Also restrict surface selection
 to ordinary 8-bit formats to avoid requesting an unenabled 16-bit format feature.
 These are runtime smoke checks, not subjective image-quality measurements.
+
+## Phase 5 hardening
+
+Core now provides a tested monotonic MediaClock, presentation decisions and
+player states. Audio observations use the first callback sample and device
+latency; the player interpolates between callbacks and freezes on pause. During
+audio gaps or a shorter audio track, video can continue on a monotonic timeline.
+Clock updates cannot reverse presentation time except at explicit seek.
+
+EOF markers carry generations rather than booleans, preventing an old worker's
+EOF completion from marking a new seek ended. Pause permits one seek preview
+frame. Software data is generation-filtered at consumers; the audio stream is
+closed/reopened on seek to discard submitted buffers, returning its unique ring
+consumer via a destruction-time lease. No callback locks/allocations were added.
+Hardware/driver residual latency is not loopback-measured. EOF waits for the
+observed device tail plus a safety interval. Audio track selection reconstructs
+the decoder from that stream's parameters and resets the shared seek timeline.
+
+Deterministic tests cover signed clock anchoring and presentation thresholds.
+Generated video stress tests fill queues, repeat forward/backward seeks while
+paused, assert new-generation previews and target timestamps, and reach EOF.
+Explicit real-device tests pass pause/seek and multi-rate audio track switching
+with audio shorter than video. A corrupt MPEG-4 packet test checks recovery after
+flush. Native FFmpeg invalid-data errors are recoverable; other errors remain
+visible failures. Packet queues remain bounded and decoded frame dimensions
+are limited before fallback conversion to constrain memory.

@@ -4,7 +4,7 @@ An original Rust desktop media player inspired by VLC architecture, **not a
 port**. No VLC implementation code is copied or mechanically translated.
 Licensed under LGPL-2.1-or-later; see [LICENSE](LICENSE).
 
-Status: Phase 4 audio/video playback with a winit window and wgpu YUV shader.
+Status: Phase 5 audio/video playback, seek/sync hardening and audio track switching.
 Linux is the first target; Windows and macOS support is planned, not verified.
 
 ## Build
