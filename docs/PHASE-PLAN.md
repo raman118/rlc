@@ -2,8 +2,9 @@
 
 After every implementation phase: run cargo fmt, cargo clippy -- -D warnings,
 and cargo test; fix failures, commit, push a phase branch and open a pull request.
-Then stop with what exists, what was actually verified, and what comes next.
-Wait for the user's "continue". Never merge a PR without authorization.
+Report what exists, what was actually verified, and what comes next, then
+continue to the next phase without requesting permission (updated user
+instruction). Never merge a PR without authorization.
 The user authorized pushes and PR creation on 2026-11-30.
 
 Phase 0 has no Cargo workspace: attempt the requested checks and record that
