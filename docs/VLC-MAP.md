@@ -24,3 +24,7 @@ for later focused reading, not a claim of exhaustive review.
 rlc deliberately uses a small static trait-based backend layer instead of VLC's
 module loader and C object/callback system. Queue budgets, generation-tagged
 seeks and the Rust state machine are rlc design decisions.
+
+Phase 3: decoder send/receive/drain/flush adapters now live in rlc-codec;
+rlc-audio owns swresample and cpal, while rlc-player owns workers and controls.
+The original generation/cancellation design is exercised by the device test.

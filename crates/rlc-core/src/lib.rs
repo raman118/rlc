@@ -91,3 +91,32 @@ mod tests {
         );
     }
 }
+
+/// Shared controls and callback observations. The callback only performs atomics.
+pub struct PlaybackShared {
+    pub generation: std::sync::atomic::AtomicU64,
+    pub paused: std::sync::atomic::AtomicBool,
+    pub stopped: std::sync::atomic::AtomicBool,
+    pub volume_bits: std::sync::atomic::AtomicU32,
+    pub position_us: std::sync::atomic::AtomicI64,
+    pub latency_us: std::sync::atomic::AtomicI64,
+    pub underruns: std::sync::atomic::AtomicU64,
+    pub queued_samples: std::sync::atomic::AtomicUsize,
+    pub device_error: std::sync::atomic::AtomicBool,
+}
+impl Default for PlaybackShared {
+    fn default() -> Self {
+        use std::sync::atomic::*;
+        Self {
+            generation: AtomicU64::new(0),
+            paused: AtomicBool::new(false),
+            stopped: AtomicBool::new(false),
+            volume_bits: AtomicU32::new(1f32.to_bits()),
+            position_us: AtomicI64::new(0),
+            latency_us: AtomicI64::new(0),
+            underruns: AtomicU64::new(0),
+            queued_samples: AtomicUsize::new(0),
+            device_error: AtomicBool::new(false),
+        }
+    }
+}
