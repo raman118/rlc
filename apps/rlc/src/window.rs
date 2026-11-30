@@ -1,3 +1,4 @@
+use crate::ui::{Action, Ui};
 use anyhow::{Context, Result};
 use std::{
     path::{Path, PathBuf},
@@ -20,8 +21,12 @@ struct App {
     error: Option<anyhow::Error>,
     presented: u64,
     last_log: Instant,
+    ui: Option<Ui>,
+    status: String,
+    subtitle: Option<usize>,
+    exit_at_eof: bool,
 }
-pub fn run(path: &Path) -> Result<()> {
+pub fn run(path: &Path, exit_at_eof: bool) -> Result<()> {
     let event_loop = EventLoop::new()?;
     let mut app = App {
         path: path.to_owned(),
@@ -31,6 +36,10 @@ pub fn run(path: &Path) -> Result<()> {
         error: None,
         presented: 0,
         last_log: Instant::now(),
+        ui: None,
+        status: String::new(),
+        subtitle: None,
+        exit_at_eof,
     };
     event_loop.run_app(&mut app)?;
     if let Some(e) = app.error {
@@ -49,12 +58,28 @@ impl App {
         );
         let renderer = rlc_video::Renderer::new(window.clone())?;
         let player = rlc_player::Player::open(&self.path)?;
+        self.ui = Some(Ui::new(&window, &renderer));
         self.window = Some(window);
         self.renderer = Some(renderer);
         self.player = Some(player);
         Ok(())
     }
     fn redraw(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
+        if self.player.is_none() {
+            let renderer = self.renderer.as_mut().context("renderer not initialized")?;
+            let ui = self.ui.as_mut().context("UI not initialized")?;
+            let (output, actions) = ui.frame(
+                self.window.as_ref().context("window not initialized")?,
+                None,
+                &self.status,
+                self.subtitle,
+            );
+            ui.paint(renderer, output)?;
+            for action in actions {
+                self.action(action)?;
+            }
+            return Ok(());
+        }
         let player = self.player.as_ref().context("player not initialized")?;
         player.check_error()?;
         let renderer = self.renderer.as_mut().context("renderer not initialized")?;
@@ -62,7 +87,18 @@ impl App {
             renderer.upload(&frame)?;
             self.presented += 1;
         }
-        renderer.present()?;
+        let ui = self.ui.as_mut().context("UI not initialized")?;
+        let window = self.window.as_ref().context("window not initialized")?;
+        let (output, actions) = ui.frame(window, Some(player), &self.status, self.subtitle);
+        ui.paint(renderer, output)?;
+        for action in actions {
+            if let Err(error) = self.action(action) {
+                self.status = error.to_string();
+            }
+        }
+        let Some(player) = self.player.as_ref() else {
+            return Ok(());
+        };
         if self.last_log.elapsed() >= Duration::from_secs(1) {
             let (drift_us, dropped) = player.sync_metrics();
             tracing::info!(
@@ -74,9 +110,52 @@ impl App {
             );
             self.last_log = Instant::now();
         }
-        if player.finished() {
+        if self.exit_at_eof && player.finished() {
             tracing::info!(presented = self.presented, "playback reached EOF");
             event_loop.exit();
+        }
+        Ok(())
+    }
+    fn action(&mut self, action: Action) -> Result<()> {
+        match action {
+            Action::Open(path) => {
+                // Drop the previous device and workers before opening another file.
+                self.player.take();
+                if let Some(renderer) = &mut self.renderer {
+                    renderer.clear();
+                }
+                match rlc_player::Player::open(&path) {
+                    Ok(player) => {
+                        self.player = Some(player);
+                        self.path = path;
+                        self.subtitle = None;
+                        self.status.clear();
+                        self.presented = 0;
+                    }
+                    Err(error) => self.status = error.to_string(),
+                }
+            }
+            Action::Fullscreen => {
+                if let Some(window) = &self.window {
+                    window.set_fullscreen(if window.fullscreen().is_some() {
+                        None
+                    } else {
+                        Some(Fullscreen::Borderless(None))
+                    });
+                }
+            }
+            Action::Subtitle(index) => self.subtitle = index,
+            action => {
+                if let Some(player) = &self.player {
+                    match action {
+                        Action::Pause(paused) => player.set_paused(paused),
+                        Action::Seek(target) => player.seek(target)?,
+                        Action::Volume(volume) => player.set_volume(volume),
+                        Action::Audio(index) => player.select_audio(index)?,
+                        _ => {}
+                    }
+                }
+            }
         }
         Ok(())
     }
@@ -119,6 +198,7 @@ impl ApplicationHandler for App {
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
         // Drop GPU surfaces while winit still owns the native display connection.
         self.player.take();
+        self.ui.take();
         self.renderer.take();
         self.window.take();
     }
@@ -131,7 +211,12 @@ impl ApplicationHandler for App {
         }
     }
     fn window_event(&mut self, event_loop: &ActiveEventLoop, _id: WindowId, event: WindowEvent) {
+        let consumed = match (&mut self.ui, &self.window) {
+            (Some(ui), Some(window)) => ui.state.on_window_event(window, &event).consumed,
+            _ => false,
+        };
         let result = match event {
+            WindowEvent::DroppedFile(path) => self.action(Action::Open(path)),
             WindowEvent::CloseRequested => {
                 event_loop.exit();
                 Ok(())
@@ -144,7 +229,7 @@ impl ApplicationHandler for App {
             }
             WindowEvent::RedrawRequested => self.redraw(event_loop),
             WindowEvent::KeyboardInput { event, .. }
-                if event.state == ElementState::Pressed && !event.repeat =>
+                if event.state == ElementState::Pressed && !event.repeat && !consumed =>
             {
                 if let PhysicalKey::Code(code) = event.physical_key {
                     self.key(code, event_loop)

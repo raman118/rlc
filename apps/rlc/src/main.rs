@@ -1,3 +1,4 @@
+mod ui;
 mod window;
 use anyhow::{bail, Context, Result};
 use rlc_demux::{Demuxer, FfmpegDemuxer};
@@ -16,13 +17,18 @@ fn main() -> Result<()> {
         Some("play" | "audio") => {
             let terminal_audio = std::env::args().nth(1).as_deref() == Some("audio");
             let path = args.next().context("usage: rlc play <file>")?;
+            let exit_at_eof = match args.next() {
+                None => false,
+                Some(flag) if flag == "--exit-at-eof" => true,
+                _ => bail!("usage: rlc play <file> [--exit-at-eof]"),
+            };
             if args.next().is_some() {
-                bail!("usage: rlc play <file>");
+                bail!("too many arguments");
             }
             if terminal_audio {
                 play(Path::new(&path))?;
             } else {
-                window::run(Path::new(&path))?;
+                window::run(Path::new(&path), exit_at_eof)?;
             }
         }
         Some("info") => {

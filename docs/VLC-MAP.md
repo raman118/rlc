@@ -36,3 +36,7 @@ queue, and apps/rlc owns the winit event loop and keyboard commands.
 Phase 5: clock scheduling/state types reside in rlc-core; discontinuity, EOF
 generations and audio track routing reside in rlc-player. Device stream reset
 belongs to rlc-audio, distinct from codec flush in rlc-codec.
+
+Phase 6: apps/rlc/ui.rs maps GUI actions to the same player controls as keyboard
+input. The window owns egui input/state and GPU overlay lifetime; these concerns
+remain outside codec/demux/output timing internals.

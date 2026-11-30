@@ -187,3 +187,19 @@ with audio shorter than video. A corrupt MPEG-4 packet test checks recovery afte
 flush. Native FFmpeg invalid-data errors are recoverable; other errors remain
 visible failures. Packet queues remain bounded and decoded frame dimensions
 are limited before fallback conversion to constrain memory.
+
+## Phase 6 controls
+
+apps/rlc composites egui over the video render pass with matching wgpu 27 /
+egui 0.33 APIs. UI actions submit existing player commands; seeking commits on
+drag release. Keyboard handling respects egui input capture. File drop/path
+opening tears down the old pipeline before opening the new file, and open
+errors are displayed in the window. The window stays open at EOF for replay;
+--exit-at-eof supports timed smoke tests. Subtitle selection UI stores a track
+choice; Phase 7 attaches actual subtitle loading/rendering.
+
+Ran the egui/wgpu window, captured and inspected its output, clicked Replay,
+and inspected the two-audio-track dropdown under X11. Also ran the Wayland
+--exit-at-eof smoke path. Formatting, strict clippy and tests pass. The visual
+check found elapsed time advancing beyond EOF; known-duration position is now
+clamped. Full desktop automation coverage (including file drag) is not claimed.
