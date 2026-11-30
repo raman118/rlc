@@ -302,7 +302,9 @@ impl Player {
         } else {
             self.anchor.get().position_us(Instant::now())
         };
-        let position = position.max(self.last_clock.get());
+        let position = position
+            .max(self.last_clock.get())
+            .min(self.duration_us.unwrap_or(i64::MAX));
         self.last_clock.set(position);
         position
     }

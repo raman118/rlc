@@ -187,3 +187,46 @@ with audio shorter than video. A corrupt MPEG-4 packet test checks recovery afte
 flush. Native FFmpeg invalid-data errors are recoverable; other errors remain
 visible failures. Packet queues remain bounded and decoded frame dimensions
 are limited before fallback conversion to constrain memory.
+
+## Phase 6 controls
+
+apps/rlc composites egui over the video render pass with matching wgpu 27 /
+egui 0.33 APIs. UI actions submit existing player commands; seeking commits on
+drag release. Keyboard handling respects egui input capture. File drop/path
+opening tears down the old pipeline before opening the new file, and open
+errors are displayed in the window. The window stays open at EOF for replay;
+--exit-at-eof supports timed smoke tests. Subtitle selection UI stores a track
+choice; Phase 7 attaches actual subtitle loading/rendering.
+
+Ran the egui/wgpu window, captured and inspected its output, clicked Replay,
+and inspected the two-audio-track dropdown under X11. Also ran the Wayland
+--exit-at-eof smoke path. Formatting, strict clippy and tests pass. The visual
+check found elapsed time advancing beyond EOF; known-duration position is now
+clamped. Full desktop automation coverage (including file drag) is not claimed.
+
+## Phase 7 subtitles
+
+rlc-subs parses UTF-8 SRT (including BOM, CRLF, multiline/overlapping cues),
+converts it to an ASS timeline, and delegates ASS/SSA script/style/shaping to
+libass. An isolated FFI module owns native handles and copies only valid image
+rows into premultiplied RGBA. The rest of the subtitle crate denies unsafe.
+Public ABI declarations follow libass ass.h; the small raw layer avoids the
+examined libass 0.2 safe wrapper's consuming-track render API and self-referential
+handle lifetimes. No VLC code is used.
+
+A single loader worker has bounded request/result channels and cancellation
+tokens. Selecting an embedded track scans a separate demux context without
+decoding video/audio, collecting at most 16 MiB / 50,000 text events plus fonts.
+This can take time on large files; loading stays off the UI/playback workers.
+ASS codec headers, packet timestamps/durations and font attachments are retained.
+The immutable loaded timeline is rendered against the current player position,
+so backward seeks re-evaluate cues without stale queued text. Switching sources
+clears the previous raster immediately. Sparse missing-duration embedded text
+uses a documented two-second fallback; bitmap subtitle codecs are rejected.
+
+Tests generate a Matroska file with embedded SRT and ASS, exercise those plus
+external SRT/ASS, assert no raster before/after a cue and a raster after seeking
+back into it, and test cancellation/invalid input. Native libass render tests
+and strict workspace checks pass. Ran and visually inspected an actual window
+with a visible external subtitle over video. SSA relies on libass format support;
+no dedicated legacy SSA fixture or exhaustive ASS conformance suite was run.
