@@ -4,7 +4,7 @@ An original Rust desktop media player inspired by VLC architecture, **not a
 port**. No VLC implementation code is copied or mechanically translated.
 Licensed under LGPL-2.1-or-later; see [LICENSE](LICENSE).
 
-Status: Phase 1 workspace skeleton. Playback and probing are not implemented.
+Status: Phase 2 local-file probing and demux. Playback is not implemented.
 Linux is the first target; Windows and macOS support is planned, not verified.
 
 ## Build
@@ -12,13 +12,21 @@ Linux is the first target; Windows and macOS support is planned, not verified.
 Install stable Rust with rustfmt and clippy, then run:
 
 ```sh
-cargo run -- --help
+cargo run -- info /path/to/media.mkv
 cargo fmt
 cargo clippy -- -D warnings
 cargo test
 ```
 
-Later FFmpeg phases require pkg-config and FFmpeg development libraries;
+Install pkg-config, libclang (including Clang resource headers), ffmpeg and
+FFmpeg development libraries (avcodec, avformat, avutil, swresample). For
+Debian/Ubuntu: `apt install pkg-config libclang-dev ffmpeg libavcodec-dev
+libavformat-dev libavutil-dev libswresample-dev`. The local build uses
+ffmpeg-next 9.1 against FFmpeg 9; CI also checks the Ubuntu FFmpeg version.
+
+If Clang is installed outside standard paths, set LIBCLANG_PATH and
+BINDGEN_EXTRA_CLANG_ARGS=-resource-dir=/path/to/lib/clang/version.
+Audio/video phases also need platform audio and window-system dependencies;
 audio/video phases also need platform audio and window-system dependencies.
 See [architecture](docs/ARCHITECTURE.md), [VLC map](docs/VLC-MAP.md),
 [phase plan](docs/PHASE-PLAN.md) and [local recon](docs/RECON.md).

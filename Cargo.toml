@@ -12,3 +12,6 @@ repository = "https://github.com/raman118/rlc"
 anyhow = "1"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", features = ["env-filter"] }
+thiserror = "2"
+rlc-core = { path = "crates/rlc-core" }
+rlc-demux = { path = "crates/rlc-demux" }

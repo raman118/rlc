@@ -37,3 +37,13 @@ left the reference checkout untouched.
 Attempted cargo fmt, cargo clippy -- -D warnings, and cargo test. All failed
 because Cargo.toml does not exist; no formatting, lint or test pass is claimed.
 Phase 1 introduces the workspace and its first executable validation gates.
+
+## Phase 2 build prerequisite follow-up
+
+The first ffmpeg-next build failed because libclang was missing. Downloaded
+clang-libs and clang 23.1.3-4 packages from the configured Arch/Omarchy mirror
+and extracted them only into ignored target/toolchain/. This also supplies
+Clang resource headers, needed after the initial shared-library-only attempt
+failed on limits.h. No system package or external file was modified. Local
+build commands set LIBCLANG_PATH and BINDGEN_EXTRA_CLANG_ARGS explicitly.
+Reference: https://rust-lang.github.io/rust-bindgen/requirements.html.
