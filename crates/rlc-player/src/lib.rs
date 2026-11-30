@@ -39,6 +39,12 @@ impl Runtime {
         self.video_eof.load(Acquire) == self.shared.generation.load(Acquire)
     }
 }
+/// Owner-thread playback pipeline with bounded workers and device output.
+///
+/// Poll [`Self::check_error`] and [`Self::next_video_frame`] while driving the
+/// presentation loop. Audio-bearing input needs an available output device.
+/// Dropping the player cancels and joins workers. This type is not `Sync`;
+/// internal shared observations do not make its controls thread-shared.
 pub struct Player {
     runtime: Arc<Runtime>,
     commands: Sender<Command>,
@@ -71,6 +77,7 @@ fn supervise(work: impl FnOnce() -> Result<()>, errors: Sender<String>, runtime:
     }
 }
 impl Player {
+    /// Open a regular local media file and start its pipeline.
     pub fn open(path: &Path) -> Result<Self> {
         let shared = Arc::new(PlaybackShared::default());
         let cancellation = shared.clone();
@@ -210,9 +217,11 @@ impl Player {
             displayed_generation: Cell::new(None),
         })
     }
+    /// Borrow callback/control observations; prefer control methods for changes.
     pub fn shared(&self) -> &Arc<PlaybackShared> {
         &self.runtime.shared
     }
+    /// Freeze or resume playback and rebase its media clock.
     pub fn set_paused(&self, paused: bool) {
         if paused == self.runtime.shared.paused.load(Acquire) {
             return;
@@ -225,6 +234,7 @@ impl Player {
             .set(rlc_core::MediaClock::at(Instant::now(), position, paused));
         self.runtime.shared.paused.store(paused, Release);
     }
+    /// Set gain clamped to 0–2; non-finite values are ignored.
     pub fn set_volume(&self, volume: f32) {
         if volume.is_finite() {
             self.runtime
@@ -233,6 +243,10 @@ impl Player {
                 .store(volume.clamp(0.0, 2.0).to_bits(), Release);
         }
     }
+    /// Request a generation-changing seek in microseconds, clamped to duration.
+    ///
+    /// A full control queue returns an error; callers may retry. An audio-device
+    /// reset failure stops playback and must be surfaced to the user.
     pub fn seek(&self, target_us: i64) -> Result<()> {
         let target = target_us.max(0).min(self.duration_us.unwrap_or(i64::MAX));
         if self.commands.is_full() {
@@ -270,6 +284,7 @@ impl Player {
             .try_send(Command::Seek(target, generation))
             .map_err(|e| MediaError::Backend(e.to_string()))
     }
+    /// Select an audio stream by metadata index and reset the current timeline.
     pub fn select_audio(&self, index: usize) -> Result<()> {
         if !self
             .streams
@@ -286,10 +301,12 @@ impl Player {
         }
         Ok(())
     }
+    /// Return the selected stream index, or `None` for video-only input.
     pub fn selected_audio(&self) -> Option<usize> {
         let index = self.runtime.selected_audio.load(Acquire);
         (index != usize::MAX).then_some(index)
     }
+    /// Observe signed media position in microseconds, frozen while paused.
     pub fn position_us(&self) -> i64 {
         if self.runtime.shared.paused.load(Acquire) {
             return self.anchor.get().position_us(Instant::now());
@@ -323,6 +340,9 @@ impl Player {
         self.last_clock.set(position);
         position
     }
+    /// Return a due frame, discarding stale generations and eligible late frames.
+    ///
+    /// This is presentation polling, not an iterator over every decoded frame.
     pub fn next_video_frame(&self) -> Option<VideoFrame> {
         let mut pending = self.pending.borrow_mut();
         let generation = self.runtime.shared.generation.load(Acquire);
@@ -357,9 +377,12 @@ impl Player {
             return pending.take();
         }
     }
+    /// Return scheduling drift in microseconds and the late-frame drop count.
+    /// These are not physical display/audio loopback measurements.
     pub fn sync_metrics(&self) -> (i64, u64) {
         (self.drift.get(), self.dropped.get())
     }
+    /// Whether current-generation queues and the estimated audio tail drained.
     pub fn finished(&self) -> bool {
         let drained = self.runtime.audio_done()
             && self.runtime.shared.queued_samples.load(Acquire) == 0
@@ -382,6 +405,7 @@ impl Player {
         };
         since.elapsed() >= Duration::from_micros(tail)
     }
+    /// Observe the current playing/paused/draining/ended/error state.
     pub fn state(&self) -> rlc_core::PlayerState {
         if self.runtime.shared.stopped.load(Acquire)
             || self.runtime.shared.device_error.load(Acquire)
@@ -397,6 +421,7 @@ impl Player {
             rlc_core::PlayerState::Playing
         }
     }
+    /// Surface a queued worker error or persistent stopped/device failure.
     pub fn check_error(&self) -> Result<()> {
         if let Ok(e) = self.errors.try_recv() {
             return Err(MediaError::Backend(e));

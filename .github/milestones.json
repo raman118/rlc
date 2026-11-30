@@ -1,0 +1,14 @@
+[
+  {
+    "title": "Release safety and reliability",
+    "description": "Proposed production gate: native parsing isolation, sustained subtitle resource investigation, dependency health, sync/device/soak evidence and distributor compliance. No due date or release promise; see ROADMAP.md and docs/PRODUCTION_READINESS.md."
+  },
+  {
+    "title": "Cross-platform distribution validation",
+    "description": "Proposed validation work: Windows and Intel/ARM macOS native playback/install/uninstall, Flatpak execution, clean-machine dependencies, signing/notarization and registry review. See docs/DISTRIBUTION.md. No support claim until executed."
+  },
+  {
+    "title": "Contributor experience",
+    "description": "Proposed contributor work: activate repository protections and private reporting, verify forms/automation, mentor scoped tasks, maintain accurate API/user/developer documentation and community channels."
+  }
+]

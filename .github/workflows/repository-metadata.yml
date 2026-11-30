@@ -1,0 +1,46 @@
+name: Repository metadata
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: 'Apply reviewed label/milestone changes (remote mutation; requires owner authorization)'
+        type: boolean
+        default: false
+permissions:
+  contents: read
+  issues: read
+jobs:
+  plan:
+    name: Preview metadata changes
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    outputs:
+      revision: ${{ steps.revision.outputs.sha }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ github.event.repository.default_branch }}
+          persist-credentials: false
+      - id: revision
+        run: echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+      - run: python3 tools/github_metadata.py --repo "$GITHUB_REPOSITORY"
+  apply:
+    name: Apply authorized metadata changes
+    needs: plan
+    if: inputs.apply
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    environment: repository-administration
+    permissions:
+      contents: read
+      issues: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          ref: ${{ needs.plan.outputs.revision }}
+          persist-credentials: false
+      - run: python3 tools/github_metadata.py --repo "$GITHUB_REPOSITORY" --apply

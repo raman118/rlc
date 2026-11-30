@@ -1,5 +1,5 @@
 //! Isolated libass FFI. Declarations follow the public libass C ABI in ass/ass.h:
-//! https://github.com/libass/libass/blob/master/libass/ass.h
+//! <https://github.com/libass/libass/blob/master/libass/ass.h>
 //! Handles are uniquely owned and destroyed renderer -> track -> library.
 use crate::{invalid, SubtitleSource};
 use rlc_core::Result;

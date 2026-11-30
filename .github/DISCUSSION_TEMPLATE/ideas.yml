@@ -1,0 +1,17 @@
+title: ''
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For early design exploration. Accepted implementation work belongs in an
+        issue with acceptance criteria. Do not disclose vulnerabilities here.
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem and proposal
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and validation ideas

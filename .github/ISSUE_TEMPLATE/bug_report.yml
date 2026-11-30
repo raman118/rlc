@@ -1,0 +1,49 @@
+name: Bug report
+description: Report a reproducible RLC problem. Do not disclose vulnerabilities here.
+labels: [bug, 'status: needs-triage']
+body:
+  - type: markdown
+    attributes:
+      value: |
+        For suspected vulnerabilities, follow SECURITY.md. Remove private paths,
+        credentials and personal information from logs. Do not upload private media.
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+      description: Include rlc --version and the commit if building from source.
+    validations:
+      required: true
+  - type: textarea
+    id: environment
+    attributes:
+      label: Environment
+      description: OS/version, architecture, installation method, GPU/audio device and native library versions if known.
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Playback, Seeking or synchronization, Audio, Video or window, Subtitles, Installation or packaging, Documentation or automation, Other or unknown]
+    validations:
+      required: true
+  - type: textarea
+    id: reproduction
+    attributes:
+      label: Steps to reproduce
+      description: Include the command and a generated or publicly shareable fixture when possible.
+    validations:
+      required: true
+  - type: textarea
+    id: expected-actual
+    attributes:
+      label: Expected and actual behavior
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: Sanitized diagnostics
+      description: Relevant errors, crash trace or logs. Report suspected security problems privately instead.
+      render: text

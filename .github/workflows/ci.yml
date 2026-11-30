@@ -28,6 +28,15 @@ jobs:
           echo "LIBRARY_PATH=$PWD/target/native-libass/install/lib" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=$PWD/target/native-libass/install/lib" >> "$GITHUB_ENV"
       - run: python3 tools/validate.py --stress 20
+      - name: Build public API documentation
+        env:
+          RUSTDOCFLAGS: '-D warnings'
+        run: cargo doc --locked --workspace --no-deps
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: api-documentation
+          path: target/doc
+          if-no-files-found: error
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
         with:

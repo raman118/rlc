@@ -30,19 +30,17 @@ media file onto the window. `rlc gui FILE` opens media through desktop integrati
 
 ## Build and run
 
-Install stable Rust with rustfmt/clippy, pkg-config, libclang plus its resource
-headers, FFmpeg development libraries (avcodec, avformat, avutil, swresample,
-swscale), ALSA development files, libass >= 0.17.5 and fonts. See
-[packaging notes](docs/PACKAGING.md) for native dependencies and platform details.
-The development machine uses Rust 1.100, FFmpeg 9 and libass 0.17.5.
+Follow the [developer guide](docs/DEVELOPMENT.md) for the tested Rust 1.100.0
+toolchain, FFmpeg/libass and platform build dependencies. The development machine
+uses FFmpeg 9 and libass 0.17.5. Build commands below run from the repository root.
 
 ```sh
-cargo run --release -- info /path/to/movie.mkv
-cargo run --release -- play /path/to/movie.mkv
-cargo run --release -- play /path/to/movie.mkv --sub /path/to/captions.srt
-cargo run --release -- playlist /path/to/list.m3u
-cargo run --release -- audio /path/to/audio.flac
-cargo run --release -- play /path/to/movie.mkv --config config.example.toml
+cargo run --locked --release -- info /path/to/movie.mkv
+cargo run --locked --release -- play /path/to/movie.mkv
+cargo run --locked --release -- play /path/to/movie.mkv --sub /path/to/captions.srt
+cargo run --locked --release -- playlist /path/to/list.m3u
+cargo run --locked --release -- audio /path/to/audio.flac
+cargo run --locked --release -- play /path/to/movie.mkv --config config.example.toml
 ```
 
 The window has play/pause/replay, a seek bar, volume and track selectors.
@@ -57,7 +55,7 @@ Config is read-only: an explicit `--config` file, or the platform's rlc config
 path. Defaults work without one. See [config.example.toml](config.example.toml).
 
 ```sh
-RLC_VAAPI_DEVICE=/dev/dri/renderD129 cargo run --release --features vaapi -- play movie.mp4
+RLC_VAAPI_DEVICE=/dev/dri/renderD129 cargo run --locked --release --features vaapi -- play movie.mp4
 ```
 
 VAAPI falls back to software when device/codec initialization is unavailable.
@@ -66,16 +64,13 @@ It downloads hardware frames before GPU presentation; it is not zero-copy.
 ## Validation
 
 ```sh
-cargo fmt
-cargo clippy -- -D warnings
-cargo test
-cargo clippy --features vaapi -- -D warnings
-cargo test --features vaapi
-# Explicitly plays generated audio on a real device:
-cargo test -p rlc-player --test playback -- --ignored
-# Explicitly tests a local file without copying it into the repo:
-RLC_TEST_MEDIA=/path/to/movie.mp4 cargo test -p rlc-player --test real_media -- --ignored
+python3 tools/validate.py --output target/validation --stress 20
 ```
+
+The [developer guide](docs/DEVELOPMENT.md) covers targeted/opt-in tests,
+warning-denied API documentation and local infrastructure checks. The separate
+strict dependency-health gate currently fails on unmaintained dependencies; see
+the dated audit rather than assuming all CI is green. No alert is waived here.
 
 Tests generate tiny media fixtures with ffmpeg lavfi under ignored target/.
 Native-device tests are opt-in. Working playback, seeking and rendering have
@@ -94,3 +89,18 @@ platform installers, use [distribution tooling](docs/DISTRIBUTION.md).
 Production status: **not approved for production release**. See
 [the readiness audit](docs/PRODUCTION_READINESS.md) for scores, security findings,
 reproducible checks, benchmark evidence and remaining release gates.
+
+## Contributing and community
+
+Start with [CONTRIBUTING.md](CONTRIBUTING.md), the [documentation index](docs/README.md)
+and [roadmap](ROADMAP.md). [Issues](https://github.com/raman118/rlc/issues) are the
+current public support/planning channel; Discussions is not yet enabled. Read
+[SECURITY.md](SECURITY.md) before reporting a vulnerability and the
+[code of conduct](CODE_OF_CONDUCT.md) before participating. Both explain the
+current limitations of confidential reporting routes.
+
+[Governance](GOVERNANCE.md), [maintainers](MAINTAINERS.md),
+[changelog](CHANGELOG.md) and [project management](docs/PROJECT_MANAGEMENT.md)
+describe responsibilities, decisions and acceptance criteria. GitHub settings
+and channel activation still require the [manual setup checklist](docs/REPOSITORY_SETTINGS.md);
+local configuration files do not establish live branch protection or publishing.

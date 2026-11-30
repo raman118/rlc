@@ -1,0 +1,19 @@
+name: Usage question
+description: Ask about current behavior while Discussions is not yet enabled.
+labels: [question, 'status: needs-triage']
+body:
+  - type: markdown
+    attributes:
+      value: See docs/USER_GUIDE.md and docs/TROUBLESHOOTING.md first. Never include private media or credentials.
+  - type: textarea
+    id: question
+    attributes:
+      label: Question and what you tried
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: RLC version, OS and installation method
+    validations:
+      required: true

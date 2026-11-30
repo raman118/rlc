@@ -1,0 +1,172 @@
+[
+  {
+    "name": "bug",
+    "color": "d73a4a",
+    "description": "A reproducible defect in current behavior"
+  },
+  {
+    "name": "enhancement",
+    "color": "a2eeef",
+    "description": "A proposed feature or behavior change"
+  },
+  {
+    "name": "documentation",
+    "color": "0075ca",
+    "description": "User, developer or API documentation"
+  },
+  {
+    "name": "question",
+    "color": "d876e3",
+    "description": "Usage or contributor support"
+  },
+  {
+    "name": "dependencies",
+    "color": "0366d6",
+    "description": "Cargo, native or GitHub Actions dependency review"
+  },
+  {
+    "name": "accessibility",
+    "color": "f143ab",
+    "description": "Barrier affecting people with disabilities"
+  },
+  {
+    "name": "good first issue",
+    "color": "7057ff",
+    "description": "Bounded task with a mentor, reproduction and acceptance criteria"
+  },
+  {
+    "name": "help wanted",
+    "color": "008672",
+    "description": "Maintainer-approved work seeking a contributor"
+  },
+  {
+    "name": "duplicate",
+    "color": "cfd3d7",
+    "description": "Tracked elsewhere; link the canonical issue"
+  },
+  {
+    "name": "invalid",
+    "color": "e4e669",
+    "description": "Report does not describe an actionable RLC issue"
+  },
+  {
+    "name": "wontfix",
+    "color": "ffffff",
+    "description": "Declined with a recorded reason"
+  },
+  {
+    "name": "status: needs-triage",
+    "color": "ededed",
+    "description": "Not yet classified or accepted by a maintainer"
+  },
+  {
+    "name": "status: accepted",
+    "color": "0e8a16",
+    "description": "Reproduced or agreed scope with acceptance criteria"
+  },
+  {
+    "name": "status: needs-info",
+    "color": "fbca04",
+    "description": "Waiting for specific reproduction or environment information"
+  },
+  {
+    "name": "status: blocked",
+    "color": "b60205",
+    "description": "Depends on a linked issue, resource or external decision"
+  },
+  {
+    "name": "priority: p0",
+    "color": "b60205",
+    "description": "Immediate containment or release-stopping incident"
+  },
+  {
+    "name": "priority: p1",
+    "color": "d93f0b",
+    "description": "High-impact work ahead of a production release"
+  },
+  {
+    "name": "priority: p2",
+    "color": "fbca04",
+    "description": "Normal planned work"
+  },
+  {
+    "name": "priority: p3",
+    "color": "c2e0c6",
+    "description": "Useful follow-up without a delivery commitment"
+  },
+  {
+    "name": "severity: critical",
+    "color": "b60205",
+    "description": "Security impact, data loss or broad process compromise; sensitive details stay private"
+  },
+  {
+    "name": "severity: major",
+    "color": "d93f0b",
+    "description": "Crash, hang or core playback/install failure"
+  },
+  {
+    "name": "severity: normal",
+    "color": "fbca04",
+    "description": "Incorrect behavior with a practical workaround"
+  },
+  {
+    "name": "severity: minor",
+    "color": "c2e0c6",
+    "description": "Limited visual, wording or convenience defect"
+  },
+  {
+    "name": "area: core",
+    "color": "1d76db",
+    "description": "Shared contracts, clocks and time bases"
+  },
+  {
+    "name": "area: pipeline",
+    "color": "1d76db",
+    "description": "Demux, decode, queues, seeking and synchronization"
+  },
+  {
+    "name": "area: audio",
+    "color": "1d76db",
+    "description": "Audio device, resampling and callback behavior"
+  },
+  {
+    "name": "area: video",
+    "color": "1d76db",
+    "description": "GPU rendering, colors and presentation"
+  },
+  {
+    "name": "area: subtitles",
+    "color": "1d76db",
+    "description": "Subtitle parsing, loading and rendering"
+  },
+  {
+    "name": "area: ui",
+    "color": "1d76db",
+    "description": "Application, controls, configuration and playlists"
+  },
+  {
+    "name": "area: distribution",
+    "color": "1d76db",
+    "description": "Native bundles, installers, package registries and releases"
+  },
+  {
+    "name": "area: infrastructure",
+    "color": "1d76db",
+    "description": "GitHub automation, contributor tooling and project policy"
+  },
+  {
+    "name": "platform: linux",
+    "color": "bfdadc",
+    "description": "Linux-specific behavior or validation"
+  },
+  {
+    "name": "platform: windows",
+    "color": "bfdadc",
+    "description": "Windows-specific behavior or validation"
+  },
+  {
+    "name": "platform: macos",
+    "color": "bfdadc",
+    "description": "macOS-specific behavior or validation"
+  }
+]

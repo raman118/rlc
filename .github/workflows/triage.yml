@@ -1,0 +1,27 @@
+name: Issue triage
+on:
+  issues:
+    types: [opened, reopened]
+permissions: {}
+jobs:
+  triage:
+    name: Initial issue classification
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    permissions:
+      issues: write
+    steps:
+      # No checkout, contributor code execution, issue-text interpolation or comments.
+      - uses: actions/github-script@f28e40c7f34bde8b3046d885e986cb6290c5673b # v7
+        with:
+          script: |
+            const issue = context.payload.issue;
+            if (!issue || issue.pull_request) return;
+            const labels = issue.labels.map(label => typeof label === 'string' ? label : label.name);
+            if (labels.some(label => label.startsWith('status: '))) return;
+            await github.rest.issues.addLabels({
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              issue_number: issue.number,
+              labels: ['status: needs-triage']
+            });
