@@ -62,6 +62,7 @@ No speculative issue is labeled a demonstrated exploit.
 | MEM-01 | Medium | GPU upload allocates textures before validating public frame dimensions/strides; device limits not checked. | Public frame validation runs before texture allocation; device limits enforced. |
 | REL-04 | Medium | An old callback could retire newly queued seek-generation audio. | Fixed; deterministic generation-preservation regression. |
 | SEC-03 | High | Older libass runtimes can contain known ASS memory-safety defects; no minimum version was enforced. | Fixed runtime floor >= 0.17.5; local version is 0.17.5. |
+| SEC-04 | High | Native plane slicing assumed allocated planes and positive bounded strides. | Fixed checks before ffmpeg-next::data; missing-plane regression reproduced a panic before the fix. No exploit demonstrated. |
 | QA-01 | High | No Windows/macOS runtime validation, sanitizer campaign, measured A/V loopback or prolonged soak. | Open release blockers. |
 | PERF-01 | Medium | Previous same-file measurements show substantially higher CPU than mpv/VLC. GPU adapter/backend not controlled. | Rebenchmark and investigate. |
 | RELEASE-01 | Medium | Floating CI image/toolchain/actions; no dependency vulnerability/license gate or reproducible package artifact. | Remediation pending. |
@@ -146,3 +147,13 @@ all used field offsets with Rust. This validates the local ABI, not Windows ABI.
 Config and playlist readers also reject non-regular inputs before opening them.
 Cooperative deadlines still cannot preempt kernel filesystem stalls, decoder CPU
 loops or font-provider stalls; full process isolation remains necessary.
+
+### Native plane boundary regression
+
+A new missing-plane test failed on the pre-fix code inside ffmpeg-next::data
+(`out of bounds`), then passed after the fix. The wrapper converts native signed
+linesizes to usize and constructs slices from stride × height. RLC now rejects
+missing planes, negative/oversized stride encodings and copy budgets before
+calling data(), and checks scaler output too. A separate regression exercises
+usize::MAX, short strides and over-budget planes. Negative-stride inputs are
+rejected, not vertically normalized. This avoids adding new unsafe code.
