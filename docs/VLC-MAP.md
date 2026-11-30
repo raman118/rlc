@@ -40,3 +40,7 @@ belongs to rlc-audio, distinct from codec flush in rlc-codec.
 Phase 6: apps/rlc/ui.rs maps GUI actions to the same player controls as keyboard
 input. The window owns egui input/state and GPU overlay lifetime; these concerns
 remain outside codec/demux/output timing internals.
+
+Phase 7: rlc-subs/lib.rs owns SRT parsing and embedded text extraction; render.rs
+is the isolated libass FFI boundary. apps/rlc/subtitles.rs owns bounded loading,
+source cancellation and egui raster lifetime. Media time comes from rlc-player.

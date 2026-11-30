@@ -1,3 +1,4 @@
+use crate::subtitles::{Request, Subtitles};
 use crate::ui::{Action, Ui};
 use anyhow::{Context, Result};
 use std::{
@@ -25,8 +26,10 @@ struct App {
     status: String,
     subtitle: Option<usize>,
     exit_at_eof: bool,
+    subtitles: Subtitles,
+    initial_subtitle: Option<PathBuf>,
 }
-pub fn run(path: &Path, exit_at_eof: bool) -> Result<()> {
+pub fn run(path: &Path, exit_at_eof: bool, initial_subtitle: Option<PathBuf>) -> Result<()> {
     let event_loop = EventLoop::new()?;
     let mut app = App {
         path: path.to_owned(),
@@ -40,6 +43,8 @@ pub fn run(path: &Path, exit_at_eof: bool) -> Result<()> {
         status: String::new(),
         subtitle: None,
         exit_at_eof,
+        subtitles: Subtitles::new(),
+        initial_subtitle,
     };
     event_loop.run_app(&mut app)?;
     if let Some(e) = app.error {
@@ -62,6 +67,9 @@ impl App {
         self.window = Some(window);
         self.renderer = Some(renderer);
         self.player = Some(player);
+        if let Some(path) = self.initial_subtitle.take() {
+            self.action(Action::LoadSubtitle(path))?;
+        }
         Ok(())
     }
     fn redraw(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
@@ -73,6 +81,7 @@ impl App {
                 None,
                 &self.status,
                 self.subtitle,
+                None,
             );
             ui.paint(renderer, output)?;
             for action in actions {
@@ -89,7 +98,26 @@ impl App {
         }
         let ui = self.ui.as_mut().context("UI not initialized")?;
         let window = self.window.as_ref().context("window not initialized")?;
-        let (output, actions) = ui.frame(window, Some(player), &self.status, self.subtitle);
+        let overlay = match self.subtitles.update(
+            &ui.context,
+            player.position_us(),
+            renderer.viewport(),
+            window.scale_factor() as f32,
+        ) {
+            Ok(overlay) => overlay,
+            Err(error) => {
+                self.status = error.to_string();
+                self.subtitles.clear();
+                None
+            }
+        };
+        let (output, actions) = ui.frame(
+            window,
+            Some(player),
+            &self.status,
+            self.subtitle,
+            overlay.as_ref(),
+        );
         ui.paint(renderer, output)?;
         for action in actions {
             if let Err(error) = self.action(action) {
@@ -118,7 +146,12 @@ impl App {
     }
     fn action(&mut self, action: Action) -> Result<()> {
         match action {
+            Action::LoadSubtitle(path) => {
+                self.subtitles.request(Request::External(path))?;
+                self.subtitle = Some(usize::MAX);
+            }
             Action::Open(path) => {
+                self.subtitles.clear();
                 // Drop the previous device and workers before opening another file.
                 self.player.take();
                 if let Some(renderer) = &mut self.renderer {
@@ -144,7 +177,14 @@ impl App {
                     });
                 }
             }
-            Action::Subtitle(index) => self.subtitle = index,
+            Action::Subtitle(index) => {
+                self.subtitles.clear();
+                self.subtitle = index;
+                if let Some(index) = index {
+                    self.subtitles
+                        .request(Request::Embedded(self.path.clone(), index))?;
+                }
+            }
             action => {
                 if let Some(player) = &self.player {
                     match action {
@@ -198,6 +238,7 @@ impl ApplicationHandler for App {
     fn exiting(&mut self, _event_loop: &ActiveEventLoop) {
         // Drop GPU surfaces while winit still owns the native display connection.
         self.player.take();
+        self.subtitles.clear();
         self.ui.take();
         self.renderer.take();
         self.window.take();
@@ -216,7 +257,18 @@ impl ApplicationHandler for App {
             _ => false,
         };
         let result = match event {
-            WindowEvent::DroppedFile(path) => self.action(Action::Open(path)),
+            WindowEvent::DroppedFile(path) => {
+                let sub = path.extension().is_some_and(|s| {
+                    ["srt", "ass", "ssa"]
+                        .iter()
+                        .any(|ext| s.eq_ignore_ascii_case(ext))
+                });
+                self.action(if sub {
+                    Action::LoadSubtitle(path)
+                } else {
+                    Action::Open(path)
+                })
+            }
             WindowEvent::CloseRequested => {
                 event_loop.exit();
                 Ok(())

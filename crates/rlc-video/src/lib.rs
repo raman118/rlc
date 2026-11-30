@@ -151,6 +151,20 @@ impl Renderer {
             aspect: 1.0,
         })
     }
+    pub fn viewport(&self) -> (f32, f32, f32, f32) {
+        let (width, height) = (self.config.width as f64, self.config.height as f64);
+        let (w, h) = if width / height > self.aspect {
+            (height * self.aspect, height)
+        } else {
+            (width, width / self.aspect)
+        };
+        (
+            ((width - w) / 2.0) as f32,
+            ((height - h) / 2.0) as f32,
+            w as f32,
+            h as f32,
+        )
+    }
     pub fn clear(&mut self) {
         self.bind_group = None;
         self.textures = None;

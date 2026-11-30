@@ -4,7 +4,7 @@ An original Rust desktop media player inspired by VLC architecture, **not a
 port**. No VLC implementation code is copied or mechanically translated.
 Licensed under LGPL-2.1-or-later; see [LICENSE](LICENSE).
 
-Status: Phase 6 graphical playback controls, file opening and audio track selection.
+Status: Phase 7 audio/video playback, graphical controls and SRT/ASS/SSA subtitles.
 Linux is the first target; Windows and macOS support is planned, not verified.
 
 ## Build
@@ -43,4 +43,8 @@ test (plays a generated tone): `cargo test -p rlc-player --test playback -- --ig
 The window provides a seek bar, play/pause/replay, volume, track selectors and
 fullscreen. Type a local path and press Open, or drop a file onto the window.
 The window remains open at EOF; use `play <file> --exit-at-eof` for smoke tests.
-Subtitle rendering arrives with the next phase; its selector is already present.
+Choose an embedded text subtitle track, use `play <file> --sub <captions.srt>`,
+or drop an SRT/ASS/SSA file onto the window. The path entry's Load subtitles
+button loads an external subtitle file. Native libass and a font provider are
+required (`libass-dev fonts-dejavu-core` on Debian/Ubuntu). Embedded bitmap
+subtitle codecs and HDR tone mapping are not supported.

@@ -11,6 +11,7 @@ pub enum Action {
     Audio(usize),
     Subtitle(Option<usize>),
     Fullscreen,
+    LoadSubtitle(PathBuf),
 }
 pub struct Ui {
     pub context: egui::Context,
@@ -47,10 +48,23 @@ impl Ui {
         player: Option<&rlc_player::Player>,
         status: &str,
         subtitle: Option<usize>,
+        overlay: Option<&crate::subtitles::Overlay>,
     ) -> (egui::FullOutput, Vec<Action>) {
         let input = self.state.take_egui_input(window);
         let mut actions = Vec::new();
         let output = self.context.run(input, |ctx| {
+            if let Some(overlay) = overlay {
+                ctx.layer_painter(egui::LayerId::new(
+                    egui::Order::Background,
+                    egui::Id::new("subtitle raster"),
+                ))
+                .image(
+                    overlay.texture,
+                    overlay.rect,
+                    egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
+                    egui::Color32::WHITE,
+                );
+            }
             egui::TopBottomPanel::top("open").show(ctx, |ui| {
                 ui.horizontal(|ui| {
                     ui.strong("rlc");
@@ -63,6 +77,9 @@ impl Ui {
                         || (edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter)));
                     if open && !self.path.trim().is_empty() {
                         actions.push(Action::Open(PathBuf::from(self.path.trim())));
+                    }
+                    if ui.button("Load subtitles").clicked() && !self.path.trim().is_empty() {
+                        actions.push(Action::LoadSubtitle(PathBuf::from(self.path.trim())));
                     }
                     if ui.button("Fullscreen").clicked() {
                         actions.push(Action::Fullscreen);
@@ -153,11 +170,18 @@ impl Ui {
                     }
                     let mut selected = subtitle;
                     egui::ComboBox::from_id_salt("subtitle")
-                        .selected_text(
-                            selected.map_or("Subtitles off".into(), |i| format!("Subtitle #{i}")),
-                        )
+                        .selected_text(selected.map_or("Subtitles off".into(), |i| {
+                            if i == usize::MAX {
+                                "External subtitles".into()
+                            } else {
+                                format!("Subtitle #{i}")
+                            }
+                        }))
                         .show_ui(ui, |ui| {
                             ui.selectable_value(&mut selected, None, "Off");
+                            if subtitle == Some(usize::MAX) {
+                                ui.selectable_value(&mut selected, Some(usize::MAX), "External");
+                            }
                             for stream in player
                                 .streams
                                 .iter()

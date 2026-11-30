@@ -20,3 +20,4 @@ rlc-audio = { path = "crates/rlc-audio" }
 rlc-player = { path = "crates/rlc-player" }
 ffmpeg-next = { version = "9.1", default-features = false, features = ["format", "codec", "software-resampling", "software-scaling"] }
 rlc-video = { path = "crates/rlc-video" }
+rlc-subs = { path = "crates/rlc-subs" }
