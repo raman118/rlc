@@ -356,3 +356,13 @@ python3 tools/benchmark.py /path/to/clip.mp4 \
   --controlled-gl --runs 3 --output target/bench-release-audit
 # Add --vlc-lib-dir /path/to/extracted/usr/lib only for an extracted VLC runtime.
 ```
+
+## Distribution follow-up (2026-12-01)
+
+[Distribution tooling and evidence](DISTRIBUTION.md) now cover Linux packages,
+Windows installers and portable bundles, macOS app/DMG bundles and registry recipe
+generation. Local Linux package payload playback passes. A pinned shared LGPL
+FFmpeg build avoids redistributing the development host's GPL-enabled FFmpeg.
+Cross-platform native execution, full distributor notices/corresponding sources,
+signing and registry publishing remain open; this does not change the audit's
+production-release verdict or establish verified Windows/macOS compatibility.

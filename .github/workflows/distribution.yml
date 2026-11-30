@@ -1,0 +1,215 @@
+name: Distribution artifacts
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['packaging/**', '.github/workflows/distribution.yml']
+permissions:
+  contents: read
+concurrency:
+  group: distribution-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  CARGO_TERM_COLOR: always
+  RUSTUP_TOOLCHAIN: '1.100.0'
+  RLC_BUILD_JOBS: '3'
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - name: Build tools and system audio/graphics dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y clang libclang-dev pkg-config libasound2-dev autoconf automake libtool nasm libfontconfig1-dev libfreetype-dev libfribidi-dev libharfbuzz-dev libunibreak-dev rpm patchelf squashfs-tools desktop-file-utils appstream ffmpeg xvfb pulseaudio pulseaudio-utils libasound2-plugins fonts-dejavu-core libvulkan1 mesa-vulkan-drivers libegl1
+          rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
+      - run: bash packaging/native/build.sh
+      - name: Build and check against the LGPL native prefix
+        run: |
+          export PKG_CONFIG_PATH="$PWD/target/distribution/native/lib/pkgconfig"
+          export LIBRARY_PATH="$PWD/target/distribution/native/lib"
+          export LD_LIBRARY_PATH="$LIBRARY_PATH"
+          export RLC_ASS_INCLUDE="$PWD/target/distribution/native/include"
+          cargo fmt --check
+          cargo clippy --locked --workspace --all-targets -- -D warnings
+          cargo test --locked --workspace
+          cargo build --locked --release -p rlc --bins
+          python3 -m unittest discover -s packaging/tests -v
+          python3 packaging/native/fetch-appimage.py
+          python3 packaging/distribute.py linux --binary target/release/rlc --rpm --appimagetool target/distribution/tools/appimagetool-x86_64.AppImage --runtime target/distribution/tools/runtime-x86_64
+          python3 packaging/release_sources.py
+          desktop-file-validate packaging/rlc.desktop
+          appstreamcli validate --no-net packaging/assets/io.github.raman118.rlc.metainfo.xml
+      - name: Extracted-package playback and DEB installation/removal
+        run: |
+          ffmpeg -v error -f lavfi -i testsrc2=size=320x180:rate=24 -f lavfi -i sine=frequency=440 -t 2 -c:v mpeg4 -c:a pcm_s16le target/distribution/sample.mkv
+          pulseaudio --start --exit-idle-time=-1
+          pactl load-module module-null-sink sink_name=rlc_test
+          pactl set-default-sink rlc_test
+          printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' > target/distribution/alsa.conf
+          export ALSA_CONFIG_PATH="$PWD/target/distribution/alsa.conf"
+          xvfb-run -a python3 packaging/smoke_linux.py target/distribution/sample.mkv
+          sudo apt-get install -y ./target/distribution/artifacts/*.deb
+          rlc --version
+          xvfb-run -a rlc play target/distribution/sample.mkv --exit-at-eof
+          sudo apt-get remove -y rlc
+          test ! -e /usr/bin/rlc
+          python3 packaging/distribute.py checksums target/distribution/artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: distribution-linux
+          path: target/distribution/artifacts/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-linux
+          path: |
+            target/distribution/smoke
+            target/distribution/native/*config.log
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 120
+    defaults:
+      run:
+        shell: msys2 {0}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            base-devel autoconf automake libtool make
+            mingw-w64-x86_64-gcc mingw-w64-x86_64-clang mingw-w64-x86_64-pkgconf
+            mingw-w64-x86_64-nasm mingw-w64-x86_64-python
+            mingw-w64-x86_64-freetype mingw-w64-x86_64-fribidi
+            mingw-w64-x86_64-harfbuzz mingw-w64-x86_64-libunibreak
+            mingw-w64-x86_64-nsis mingw-w64-x86_64-ffmpeg
+      - name: WiX and Rust toolchain
+        shell: pwsh
+        run: |
+          dotnet tool install --global wix --version 4.0.6
+          rustup toolchain install 1.100.0 --profile minimal --target x86_64-pc-windows-gnu
+      - run: bash packaging/native/build.sh
+      - name: Build portable DLL bundle and installers
+        run: |
+          export PATH="/c/Users/runneradmin/.cargo/bin:/c/Users/runneradmin/.dotnet/tools:$PATH"
+          export PKG_CONFIG_PATH="$PWD/target/distribution/native/lib/pkgconfig"
+          export LIBRARY_PATH="$PWD/target/distribution/native/lib"
+          export PATH="$PWD/target/distribution/native/bin:$PATH"
+          export LIBCLANG_PATH="$(cygpath -m /mingw64/bin)"
+          export PKG_CONFIG_ALLOW_CROSS=1
+          export BINDGEN_EXTRA_CLANG_ARGS="--target=x86_64-w64-windows-gnu -I$(cygpath -m /mingw64/include)"
+          cargo build --locked --release --target x86_64-pc-windows-gnu -p rlc --bins
+          python3 packaging/distribute.py windows --binary target/x86_64-pc-windows-gnu/release/rlc.exe --launcher target/x86_64-pc-windows-gnu/release/rlc-launcher.exe --dll-directory /mingw64/bin --objdump /mingw64/bin/objdump.exe --makensis /mingw64/bin/makensis.exe --wix /c/Users/runneradmin/.dotnet/tools/wix.exe
+          ffmpeg -v error -f lavfi -i testsrc2=size=320x180:rate=24 -f lavfi -i sine=frequency=440 -t 2 -c:v mpeg4 -c:a pcm_s16le target/distribution/sample.mkv
+      - name: Probe without MSYS2/native build paths; install and uninstall EXE/MSI
+        shell: pwsh
+        run: |
+          python packaging/smoke_native.py target/distribution/windows-portable/rlc.exe target/distribution/sample.mkv --output target/distribution/smoke-portable
+          if ($LASTEXITCODE -ne 0) { throw 'Portable probe failed' }
+          ./packaging/windows-smoke.ps1
+          python packaging/distribute.py checksums target/distribution/artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: distribution-windows
+          path: target/distribution/artifacts/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-windows
+          path: |
+            target/distribution/smoke-*
+            target/distribution/*msi*.log
+            target/distribution/native/*config.log
+  macos:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: macos-15-intel
+            arch: x86_64
+          - runner: macos-15
+            arch: arm64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 90
+    env:
+      MACOSX_DEPLOYMENT_TARGET: '15.0'
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - run: |
+          brew install autoconf automake libtool pkg-config nasm freetype fribidi harfbuzz libunibreak ffmpeg
+          rustup toolchain install 1.100.0 --profile minimal
+      - run: bash packaging/native/build.sh
+      - name: Build native app and DMG
+        run: |
+          export PKG_CONFIG_PATH="$PWD/target/distribution/native/lib/pkgconfig:$(brew --prefix)/lib/pkgconfig"
+          export LIBRARY_PATH="$PWD/target/distribution/native/lib"
+          export DYLD_LIBRARY_PATH="$LIBRARY_PATH"
+          cargo build --locked --release -p rlc --bins
+          python3 packaging/distribute.py macos --arch '${{ matrix.arch }}' --binary target/release/rlc
+          ffmpeg -v error -f lavfi -i testsrc2=size=320x180:rate=24 -f lavfi -i sine=frequency=440 -t 2 -c:v mpeg4 -c:a pcm_s16le target/distribution/sample.mkv
+      - name: Mount, copy, probe and remove app without Homebrew loader paths
+        run: |
+          version=$(python3 packaging/distribute.py version)
+          mkdir -p target/distribution/mount target/distribution/install-test
+          hdiutil attach "target/distribution/artifacts/rlc-$version-macos-${{ matrix.arch }}.dmg" -nobrowse -mountpoint "$PWD/target/distribution/mount"
+          ditto target/distribution/mount/RLC.app target/distribution/install-test/RLC.app
+          hdiutil detach "$PWD/target/distribution/mount"
+          python3 packaging/smoke_native.py target/distribution/install-test/RLC.app/Contents/MacOS/rlc target/distribution/sample.mkv --output target/distribution/smoke-macos
+          codesign --verify --deep --strict target/distribution/install-test/RLC.app
+          rm -rf target/distribution/install-test/RLC.app
+          python3 packaging/distribute.py checksums target/distribution/artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: distribution-macos-${{ matrix.arch }}
+          path: target/distribution/artifacts/*
+          if-no-files-found: error
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        if: always()
+        with:
+          name: evidence-macos-${{ matrix.arch }}
+          path: |
+            target/distribution/smoke-macos
+            target/distribution/native/*config.log
+  rpm-install:
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: distribution-linux
+          path: packages
+      - name: Install and remove with Fedora's package manager
+        run: |
+          docker run --rm -v "$PWD/packages:/packages:ro" fedora:43 bash -euc '
+            dnf install -y /packages/*.rpm
+            rlc --version
+            dnf remove -y rlc
+            test ! -e /usr/bin/rlc
+          '
+  collect:
+    needs: [linux, rpm-install, windows, macos]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          pattern: distribution-*
+          path: target/distribution/artifacts
+          merge-multiple: true
+      - name: Catalog recipes and unified checksums
+        run: |
+          python3 packaging/catalog.py target/distribution/artifacts
+          tar -czf target/distribution/artifacts/registry-recipes.tar.gz -C target/distribution/catalog .
+          python3 packaging/distribute.py checksums target/distribution/artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: release-candidate
+          path: target/distribution/artifacts/*
+          if-no-files-found: error

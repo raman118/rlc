@@ -1,0 +1,435 @@
+{
+  "schema": 1,
+  "date": "2026-12-01",
+  "platform": "Linux-7.2.15-4-omarchy-x86_64-with-glibc2.44",
+  "desktop_source_commit": "e118b5cb728e2e16afd6fc0982c370099c65cd9a",
+  "scope": "Local Linux distribution evidence; no remote builds, publishing, or host package-manager installation.",
+  "native": {
+    "ffmpeg": {
+      "license": "LGPL version 2.1 or later",
+      "configuration": "--prefix=/home/raman/openso/vlc/rlc/target/distribution/native --disable-static --enable-shared --enable-pic --disable-gpl --disable-nonfree --disable-version3 --disable-autodetect --disable-doc --disable-programs --disable-network --disable-avdevice --disable-avfilter --enable-avcodec --enable-avformat --enable-swresample --enable-swscale"
+    },
+    "dependencies": [
+      {
+        "name": "libasound.so.2",
+        "bundled": false
+      },
+      {
+        "name": "libass.so.9",
+        "bundled": true,
+        "sha256": "d9ce693fc2a5f012c1986c62b13abd8de563d426c899375f8983c41da24fec59"
+      },
+      {
+        "name": "libavutil.so.61",
+        "bundled": true,
+        "sha256": "17b6e6ae7f4e118b92596efd9ea8a0cfca45450b02a27d0489dbc03a32c2f0d3"
+      },
+      {
+        "name": "libavformat.so.63",
+        "bundled": true,
+        "sha256": "6258cf9fae47d381304216d62bf1d62dc8c094997035dd128d63bbaa3bd14ab7"
+      },
+      {
+        "name": "libswscale.so.10",
+        "bundled": true,
+        "sha256": "c23baa60f818209ee78f68f3b4a01f9d4990a27167406018641efe6b603aa211"
+      },
+      {
+        "name": "libswresample.so.7",
+        "bundled": true,
+        "sha256": "50aedc475dce29731237d4aba91175cfd04a4cce75c968142990afdd5baeb7a6"
+      },
+      {
+        "name": "libavcodec.so.63",
+        "bundled": true,
+        "sha256": "7f983672aa24561a5d38ab1de809141ab6d89fe54733d7df75ffa246d307fce3"
+      },
+      {
+        "name": "libgcc_s.so.1",
+        "bundled": false
+      },
+      {
+        "name": "libm.so.6",
+        "bundled": false
+      },
+      {
+        "name": "libc.so.6",
+        "bundled": false
+      },
+      {
+        "name": "ld-linux-x86-64.so.2",
+        "bundled": false
+      },
+      {
+        "name": "libfreetype.so.6",
+        "bundled": true,
+        "sha256": "0b0e16faaaed2145c89e193bc52f308bfb909ccd182fbed0d2f245329c248fca"
+      },
+      {
+        "name": "libfribidi.so.0",
+        "bundled": true,
+        "sha256": "42035482e3206334aa574affb84a6eccdfdc3b149888589631d5f246dca5483e"
+      },
+      {
+        "name": "libharfbuzz.so.0",
+        "bundled": true,
+        "sha256": "1d7a372d7325372c6bd358582ae00c72b06243681c6c466bf6b01b789437b754"
+      },
+      {
+        "name": "libunibreak.so.7",
+        "bundled": true,
+        "sha256": "4b87550da2a70bb47878c30709b49268d087e90f8eebff5bf9a872112922b3ad"
+      },
+      {
+        "name": "libfontconfig.so.1",
+        "bundled": true,
+        "sha256": "9d103ae2234c4a8140250935ec6f8d72b0ce1a389fc1a75e17a485c16adc566b"
+      },
+      {
+        "name": "libz.so.1",
+        "bundled": true,
+        "sha256": "6c78c5e58c3bb49a1cd151a95cdf1a17fe07a91a57a59e0279b984c533075ca9"
+      },
+      {
+        "name": "libbz2.so.1.0",
+        "bundled": true,
+        "sha256": "3265f0647d9157aaa820c5094eba03c5be0f101c49e9ffd21289978b8e1875af"
+      },
+      {
+        "name": "libpng16.so.16",
+        "bundled": true,
+        "sha256": "36579634fdc89d6b7b567f1a890c13194bce0ba95e65ada1f775af1e7452b398"
+      },
+      {
+        "name": "libbrotlidec.so.1",
+        "bundled": true,
+        "sha256": "0883fb05fa42aa6a883722098530ab08551ed317e38a2311f5c96e94dd460979"
+      },
+      {
+        "name": "libglib-2.0.so.0",
+        "bundled": true,
+        "sha256": "1e8739af791b1a2f1f01fc7c6f3b9158888387d5a816195475e406438d41b688"
+      },
+      {
+        "name": "libgraphite2.so.3",
+        "bundled": true,
+        "sha256": "70eebd2fda11b867ebff5a8e3bdf272875acdde0851d258c98b3b046b01b4fc7"
+      },
+      {
+        "name": "libexpat.so.1",
+        "bundled": true,
+        "sha256": "0755d0589724746da578d47ee23bfa09ecee64d9bf8e6eab0c277e6757895395"
+      },
+      {
+        "name": "libbrotlicommon.so.1",
+        "bundled": true,
+        "sha256": "4f895094b7b6ff9c82909e6516bc9cf212e2ec5af451d39bf1bcbc5e5fa225b2"
+      },
+      {
+        "name": "libpcre2-8.so.0",
+        "bundled": true,
+        "sha256": "bfe4fd9948f4ad1e907ec22525515f578eb9eeb181a44741948d99746d0f8e58"
+      }
+    ],
+    "minimum_glibc": "2.44",
+    "minimum_gcc": 13
+  },
+  "fixture": {
+    "path": "target/test-media/av-smoke.mkv",
+    "sha256": "5efc3ebff204c9ec37bb2b6b4464008e50abda2f17825eea661af65905cd2443"
+  },
+  "packaged_playback": {
+    "scope": "extract/launch/remove; not a host package-manager installation",
+    "checks": [
+      {
+        "test": "DEB independent format validation",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "00.log",
+        "log_sha256": "d9a5b9c3cabdf0b73da86d60c6dcedd1613e33c7376f593459d4e87e9a01b318"
+      },
+      {
+        "test": "DEB extract",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "01.log",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "test": "deb version without build prefix",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "02.log",
+        "log_sha256": "94922b3b9c08aa16ac21f497c4307df7155ac71bbf0d9e68452f9f25083bfc05"
+      },
+      {
+        "test": "deb media probe",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "03.log",
+        "log_sha256": "4d21baecec7d48fb548e65a6287549b04b3d6ab7d1e637cf2f5f94752b0f407c"
+      },
+      {
+        "test": "deb window playback to EOF",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "04.log",
+        "log_sha256": "d6f369e55595d6e9e702201aaa817b6c94ea2dad966d42573a1982ad0e910d1d"
+      },
+      {
+        "test": "RPM independent format validation",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "05.log",
+        "log_sha256": "0bc70b84be257c31f7ad3da3155ea19c56dd719d482620296f809d1af95a43bb"
+      },
+      {
+        "test": "RPM extract",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "06.log",
+        "log_sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "test": "rpm version without build prefix",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "07.log",
+        "log_sha256": "94922b3b9c08aa16ac21f497c4307df7155ac71bbf0d9e68452f9f25083bfc05"
+      },
+      {
+        "test": "rpm media probe",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "08.log",
+        "log_sha256": "4d21baecec7d48fb548e65a6287549b04b3d6ab7d1e637cf2f5f94752b0f407c"
+      },
+      {
+        "test": "rpm window playback to EOF",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "09.log",
+        "log_sha256": "d5f216ada6516fec4805849a52cc97f2bb01cdea2bfead5dfc36e50a386e54b1"
+      },
+      {
+        "test": "AppImage extracted runtime version",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "10.log",
+        "log_sha256": "94922b3b9c08aa16ac21f497c4307df7155ac71bbf0d9e68452f9f25083bfc05"
+      },
+      {
+        "test": "AppImage media probe",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "11.log",
+        "log_sha256": "4d21baecec7d48fb548e65a6287549b04b3d6ab7d1e637cf2f5f94752b0f407c"
+      },
+      {
+        "test": "AppImage window playback to EOF",
+        "exit_code": 0,
+        "expected": 0,
+        "log": "12.log",
+        "log_sha256": "11ed1199ea74c6edfeb187059cfb7f491a03df0a92fd24863c603aad3cbe32fb"
+      }
+    ]
+  },
+  "empty_gui": {
+    "empty_appimage_gui_window_created": true,
+    "wm_delete_window_exit_code": 0,
+    "visual_inspection": false
+  },
+  "rust_validation": {
+    "passed": true,
+    "library_scope": "host development libraries",
+    "checks": [
+      {
+        "command": [
+          "rustc",
+          "-Vv"
+        ],
+        "exit_code": 0,
+        "seconds": 0.016,
+        "log": "00.log",
+        "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+      },
+      {
+        "command": [
+          "cargo",
+          "-V"
+        ],
+        "exit_code": 0,
+        "seconds": 0.017,
+        "log": "01.log",
+        "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+      },
+      {
+        "command": [
+          "pkg-config",
+          "--modversion",
+          "libavcodec",
+          "libavformat",
+          "libass"
+        ],
+        "exit_code": 0,
+        "seconds": 0.004,
+        "log": "02.log",
+        "sha256": "e2d587f71bf53a4039956811bb5889b8cc2fde2440634d9e9f41e9003da65c6e"
+      },
+      {
+        "command": [
+          "ffmpeg",
+          "-version"
+        ],
+        "exit_code": 0,
+        "seconds": 0.065,
+        "log": "03.log",
+        "sha256": "68d83057b5db53316f2f08774a5289be631ffa91cf35c708a4103fca50cc34d4"
+      },
+      {
+        "command": [
+          "git",
+          "rev-parse",
+          "HEAD"
+        ],
+        "exit_code": 0,
+        "seconds": 0.002,
+        "log": "04.log",
+        "sha256": "70e23b575770389c1c776e42071d462d53c80efedac7a30b6072a65d00ef4a54"
+      },
+      {
+        "command": [
+          "git",
+          "diff",
+          "--stat"
+        ],
+        "exit_code": 0,
+        "seconds": 0.004,
+        "log": "05.log",
+        "sha256": "89661005a13a60bf07a236c8b2e72ba7928da7f88d10a567248e14165bfa6801"
+      },
+      {
+        "command": [
+          "cargo",
+          "fmt",
+          "--check"
+        ],
+        "exit_code": 0,
+        "seconds": 0.165,
+        "log": "06.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "command": [
+          "cargo",
+          "clippy",
+          "--locked",
+          "--workspace",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "seconds": 0.216,
+        "log": "07.log",
+        "sha256": "a41051563a4cb5fc1b1bcdd9aa0ba28ca80f7736d629d90cc138218756e8e3a9"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "--workspace"
+        ],
+        "exit_code": 0,
+        "seconds": 1.319,
+        "log": "08.log",
+        "sha256": "c80ab69fcca610df501df1cf51ed60dfc330cdd357811dd7c8ac70ecd2bff428"
+      },
+      {
+        "command": [
+          "cargo",
+          "clippy",
+          "--locked",
+          "--workspace",
+          "--all-targets",
+          "--features",
+          "vaapi",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "seconds": 0.216,
+        "log": "09.log",
+        "sha256": "a41051563a4cb5fc1b1bcdd9aa0ba28ca80f7736d629d90cc138218756e8e3a9"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "--workspace",
+          "--features",
+          "vaapi"
+        ],
+        "exit_code": 0,
+        "seconds": 2.221,
+        "log": "10.log",
+        "sha256": "70234d3e848754c4e326726e1e8bcbbe811aa2a15798aefa0e291d394e53e118"
+      }
+    ],
+    "default_tests": {
+      "passed": 29,
+      "ignored": 4
+    },
+    "vaapi_tests": {
+      "passed": 30,
+      "ignored": 4
+    }
+  },
+  "packaging_tests": {
+    "passed": 12,
+    "log_sha256": "d0d5d979bfb905cc0093c5a9cdbe8b0010778916cc5bf7d8afab9487af3b6d99"
+  },
+  "workflow_validation": {
+    "tool": "actionlint 1.7.12",
+    "passed": true,
+    "shellcheck": false
+  },
+  "additional_passed": [
+    "Python compileall",
+    "bash -n native build and notarization scripts",
+    "desktop-file-validate",
+    "Flatpak manifest and local source preparation without vendoring"
+  ],
+  "artifacts": {
+    "rlc-0.1.0-linux-build.json": "0455fd5e735acd4f5ae9d98e444f998bce399a4505abe4d050473171b4c5f0f2",
+    "rlc-0.1.0-linux-x86_64.AppImage": "723308935aac4e4131266cb73ee8bc53259446cc87f8b9874d44ff34ffbf7d05",
+    "rlc-0.1.0-linux-x86_64.deb": "951d1ebe35d2a434429582640983ca43254f1fdc82db780508ddd16966951bfd",
+    "rlc-0.1.0-linux-x86_64.rpm": "307b43ec3cdb09d403a692d5e4a1df419ea8342dbb5ef5a9967a5fc604b84fb5",
+    "rlc-0.1.0-linux-x86_64.tar.gz": "07eade60cd53fc3f3bcf534a47f2b4cef933cbf550ade77b894f58022a8462bd"
+  },
+  "unverified": [
+    "Windows native build/install/launch/playback/uninstall",
+    "macOS Intel/ARM native builds, Finder opens, playback and Gatekeeper",
+    "Flatpak build/install/playback/uninstall",
+    "Host DEB/RPM/AUR package-manager install/uninstall",
+    "Homebrew audit and WinGet validation",
+    "FUSE mount mode",
+    "Code signing and notarization",
+    "Upgrade execution",
+    "Complete native transitive licensing and 57 missing crate notice files"
+  ],
+  "environment_blockers": [
+    "Flatpak/SDK not installed",
+    "Docker daemon permission denied",
+    "No Windows/macOS host or signing credentials"
+  ],
+  "initial_validation_failure": {
+    "command": "ffmpeg -version with reduced distribution LD_LIBRARY_PATH",
+    "exit_code": 127,
+    "reason": "Host libavfilter required a symbol absent from the reduced bundled FFmpeg. Host validation rerun without that loader path passed."
+  }
+}

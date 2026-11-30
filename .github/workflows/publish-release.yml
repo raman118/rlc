@@ -1,0 +1,64 @@
+name: Publish reviewed release
+# Never runs on push, tag creation, PR, or completion of another workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Existing version tag, e.g. v0.1.0'
+        type: string
+        required: true
+      build_run:
+        description: 'Successful Distribution artifacts run ID for this exact tag commit'
+        type: string
+        required: true
+      flatpak_run:
+        description: 'Successful Flatpak artifact run ID for this exact tag commit'
+        type: string
+        required: true
+      confirmation:
+        description: 'Type PUBLISH to authorize a public release after platform, signing and licensing review'
+        type: string
+        required: true
+permissions:
+  contents: read
+jobs:
+  publish:
+    if: inputs.confirmation == 'PUBLISH'
+    runs-on: ubuntu-24.04
+    environment: release
+    permissions:
+      contents: write
+      actions: read
+    env:
+      GH_TOKEN: ${{ github.token }}
+      RELEASE_TAG: ${{ inputs.tag }}
+      BUILD_RUN: ${{ inputs.build_run }}
+      FLATPAK_RUN: ${{ inputs.flatpak_run }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Validate authorization, version, tag and provenance
+        run: |
+          [[ "$RELEASE_TAG" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ && "$FLATPAK_RUN" =~ ^[0-9]+$ ]]
+          test "$RELEASE_TAG" = "v$(python3 packaging/distribute.py version)"
+          tag_commit=$(git rev-parse "$RELEASE_TAG^{commit}")
+          test "$tag_commit" = "$(git rev-parse HEAD)"
+          for pair in "$BUILD_RUN:distribution.yml" "$FLATPAK_RUN:flatpak.yml"; do
+            run_id=${pair%%:*}
+            workflow=${pair#*:}
+            gh api "repos/$GITHUB_REPOSITORY/actions/runs/$run_id" > target-run.json
+            python3 -c 'import json,sys; r=json.load(open("target-run.json")); assert r["conclusion"]=="success" and r["head_sha"]==sys.argv[1] and r["event"] in ("push", "workflow_dispatch") and r["path"]==".github/workflows/"+sys.argv[2]' "$tag_commit" "$workflow"
+          done
+          mkdir -p target/distribution/artifacts
+          gh run download "$BUILD_RUN" --name release-candidate --dir target/distribution/artifacts
+          (cd target/distribution/artifacts && sha256sum -c SHA256SUMS)
+          gh run download "$FLATPAK_RUN" --name flatpak-candidate --dir target/distribution/flatpak-release
+          (cd target/distribution/flatpak-release && sha256sum -c SHA256SUMS)
+          cp target/distribution/flatpak-release/*.flatpak target/distribution/artifacts/
+          cp target/distribution/flatpak-release/flatpak-build-manifest.json target/distribution/artifacts/
+          python3 packaging/distribute.py checksums target/distribution/artifacts
+      - name: Create versioned release (never overwrite existing assets)
+        run: |
+          gh release create "$RELEASE_TAG" target/distribution/artifacts/* --verify-tag --title "RLC $RELEASE_TAG" --generate-notes

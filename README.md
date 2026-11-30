@@ -8,7 +8,25 @@ Linux playback is implemented: local audio/video, audio-based synchronization,
 pause, volume, seek, audio track switching, graphical controls, fullscreen,
 file drop, playlists, and external/embedded SRT and ASS/SSA text subtitles.
 Optional VAAPI decoding is available behind a feature flag. This is an early
-player; Windows/macOS playback and packaging have not been tested.
+player; Windows/macOS builds and playback have not been verified.
+
+## Installation
+
+Distribution tooling provides Linux AppImage, Flatpak, DEB, RPM and AUR recipes;
+Windows portable ZIP, EXE/MSI installers and a WinGet manifest; and native Intel/
+Apple Silicon macOS app bundles, DMGs and a Homebrew cask. Users install prebuilt
+packages without compiling RLC. Only Linux AppImage/DEB/RPM payload playback has
+been exercised locally; other platforms and publishing remain unverified.
+
+When an approved release is published, download your platform asset from
+[GitHub Releases](https://github.com/raman118/rlc/releases), verify its checksum,
+and launch the AppImage, run the Windows installer, or drag RLC.app from the DMG
+into Applications. AUR, WinGet, Homebrew and Flathub entries have not been submitted.
+See [distribution instructions](docs/DISTRIBUTION.md) for installation/removal,
+system requirements, local artifacts, CI, signing and outstanding release gates.
+
+Run `rlc` or `rlc gui` to open an empty player, then enter a file path or drop a
+media file onto the window. `rlc gui FILE` opens media through desktop integration.
 
 ## Build and run
 
@@ -70,8 +88,8 @@ tracks are loaded by a bounded background scan of a separate demux context.
 See [architecture](docs/ARCHITECTURE.md), [VLC map](docs/VLC-MAP.md),
 [phase plan](docs/PHASE-PLAN.md), [benchmarks](docs/BENCHMARKS.md), and
 [packaging](docs/PACKAGING.md). Build a local staging archive without installing
-anything using `packaging/stage-linux.sh`. Changes are delivered through phase
-pull requests; PR merging is left to the repository owner.
+anything using `packaging/stage-linux.sh`. For bundled native libraries and
+platform installers, use [distribution tooling](docs/DISTRIBUTION.md).
 
 Production status: **not approved for production release**. See
 [the readiness audit](docs/PRODUCTION_READINESS.md) for scores, security findings,
