@@ -13,8 +13,38 @@ pub struct Sample {
 }
 pub type Producer = rtrb::Producer<Sample>;
 
+type Consumer = rtrb::Consumer<Sample>;
+// A stream's closure returns its unique consumer only when the stream has been
+// destroyed. This lets seek reopen the device without locks in the callback.
+struct ConsumerLease {
+    consumer: Option<Consumer>,
+    return_to: std::sync::mpsc::SyncSender<Consumer>,
+}
+impl std::ops::Deref for ConsumerLease {
+    type Target = Consumer;
+    fn deref(&self) -> &Consumer {
+        self.consumer.as_ref().expect("live consumer lease")
+    }
+}
+impl std::ops::DerefMut for ConsumerLease {
+    fn deref_mut(&mut self) -> &mut Consumer {
+        self.consumer.as_mut().expect("live consumer lease")
+    }
+}
+impl Drop for ConsumerLease {
+    fn drop(&mut self) {
+        if let Some(c) = self.consumer.take() {
+            let _ = self.return_to.try_send(c);
+        }
+    }
+}
 pub struct AudioOutput {
-    _stream: cpal::Stream,
+    stream: Option<cpal::Stream>,
+    device: cpal::Device,
+    config: cpal::StreamConfig,
+    format: cpal::SampleFormat,
+    returned: std::sync::mpsc::Receiver<Consumer>,
+    return_to: std::sync::mpsc::SyncSender<Consumer>,
     pub rate: u32,
     pub channels: u16,
 }
@@ -25,38 +55,57 @@ impl AudioOutput {
     pub fn open(shared: Arc<PlaybackShared>) -> Result<(Self, Producer)> {
         let device = cpal::default_host()
             .default_output_device()
-            .ok_or_else(|| MediaError::Backend("no output device".into()))?;
+            .ok_or_else(|| backend("no output device"))?;
         let supported = device.default_output_config().map_err(backend)?;
         let format = supported.sample_format();
         let config: cpal::StreamConfig = supported.into();
         let rate = config.sample_rate.0;
         let channels = config.channels;
         let (producer, consumer) = rtrb::RingBuffer::new(rate as usize * channels as usize / 2);
-        let stream = match format {
-            cpal::SampleFormat::F32 => build::<f32>(&device, &config, consumer, shared),
-            cpal::SampleFormat::I16 => build::<i16>(&device, &config, consumer, shared),
-            cpal::SampleFormat::U16 => build::<u16>(&device, &config, consumer, shared),
-            _ => {
-                return Err(MediaError::Backend(format!(
-                    "unsupported device sample format {format}"
-                )))
-            }
+        let (return_to, returned) = std::sync::mpsc::sync_channel(1);
+        let mut output = Self {
+            stream: None,
+            device,
+            config,
+            format,
+            returned,
+            return_to,
+            rate,
+            channels,
+        };
+        output.start(consumer, shared)?;
+        Ok((output, producer))
+    }
+    fn start(&mut self, consumer: Consumer, shared: Arc<PlaybackShared>) -> Result<()> {
+        let lease = ConsumerLease {
+            consumer: Some(consumer),
+            return_to: self.return_to.clone(),
+        };
+        let stream = match self.format {
+            cpal::SampleFormat::F32 => build::<f32>(&self.device, &self.config, lease, shared),
+            cpal::SampleFormat::I16 => build::<i16>(&self.device, &self.config, lease, shared),
+            cpal::SampleFormat::U16 => build::<u16>(&self.device, &self.config, lease, shared),
+            other => return Err(backend(format!("unsupported device sample format {other}"))),
         }?;
         stream.play().map_err(backend)?;
-        Ok((
-            Self {
-                _stream: stream,
-                rate,
-                channels,
-            },
-            producer,
-        ))
+        self.stream = Some(stream);
+        Ok(())
+    }
+    pub fn reset(&mut self, shared: Arc<PlaybackShared>) -> Result<()> {
+        // Closing the old stream discards its submitted buffers on the native
+        // backend. Device-specific residual latency still needs loopback testing.
+        self.stream.take();
+        let consumer = self
+            .returned
+            .recv_timeout(std::time::Duration::from_secs(1))
+            .map_err(backend)?;
+        self.start(consumer, shared)
     }
 }
 fn build<T>(
     device: &cpal::Device,
     config: &cpal::StreamConfig,
-    mut consumer: rtrb::Consumer<Sample>,
+    mut consumer: ConsumerLease,
     shared: Arc<PlaybackShared>,
 ) -> Result<cpal::Stream>
 where
@@ -77,11 +126,18 @@ where
                 let paused = shared.paused.load(Acquire);
                 let generation = shared.generation.load(Acquire);
                 let volume = f32::from_bits(shared.volume_bits.load(Acquire));
-                let mut last = None;
+                // Retire old generations even while paused, without consuming new media.
+                while consumer.peek().is_ok_and(|s| s.generation != generation) {
+                    let _ = consumer.pop();
+                    shared
+                        .queued_samples
+                        .fetch_sub(1, std::sync::atomic::Ordering::AcqRel);
+                }
+                let mut first = None;
                 let mut missing = false;
                 for value in output {
                     let mut sample = None;
-                    if !paused {
+                    if !paused && shared.generation.load(Acquire) == generation {
                         while let Ok(candidate) = consumer.pop() {
                             shared
                                 .queued_samples
@@ -94,7 +150,9 @@ where
                     }
                     *value = T::from_sample(match sample {
                         Some(sample) => {
-                            last = Some(sample.position_us);
+                            if first.is_none() {
+                                first = Some(sample.position_us);
+                            }
                             sample.value * volume
                         }
                         None => {
@@ -103,7 +161,9 @@ where
                         }
                     });
                 }
-                if let Some(position) = last {
+                if let Some(position) =
+                    first.filter(|_| shared.generation.load(Acquire) == generation)
+                {
                     shared
                         .position_us
                         .store(position.saturating_sub(latency), Release);

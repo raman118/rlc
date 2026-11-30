@@ -12,7 +12,11 @@ pub trait Decoder {
     fn flush(&mut self);
 }
 fn backend(e: ffmpeg::Error) -> MediaError {
-    MediaError::Backend(e.to_string())
+    if e == ffmpeg::Error::InvalidData {
+        MediaError::Corrupt(e.to_string())
+    } else {
+        MediaError::Backend(e.to_string())
+    }
 }
 fn receive_result<T>(
     result: std::result::Result<(), ffmpeg::Error>,
@@ -20,7 +24,7 @@ fn receive_result<T>(
 ) -> Result<Option<T>> {
     match result {
         Ok(()) => Ok(Some(frame)),
-        Err(ffmpeg::Error::Eof) => Ok(None),
+        Err(ffmpeg::Error::Eof | ffmpeg::Error::InvalidData) => Ok(None),
         Err(ffmpeg::Error::Other { errno }) if errno == ffmpeg::error::EAGAIN => Ok(None),
         Err(error) => Err(backend(error)),
     }
@@ -50,4 +54,91 @@ impl Decoder for FfmpegAudioDecoder {
     fn flush(&mut self) {
         self.0.flush();
     }
+}
+
+pub struct FfmpegVideoDecoder(ffmpeg::decoder::Video);
+impl FfmpegVideoDecoder {
+    pub fn new(parameters: ffmpeg::codec::Parameters) -> Result<Self> {
+        let context =
+            ffmpeg::codec::context::Context::from_parameters(parameters).map_err(backend)?;
+        Ok(Self(context.decoder().video().map_err(backend)?))
+    }
+}
+impl Decoder for FfmpegVideoDecoder {
+    type Packet = ffmpeg::Packet;
+    type Frame = ffmpeg::frame::Video;
+    fn send(&mut self, packet: &Self::Packet) -> Result<()> {
+        self.0.send_packet(packet).map_err(backend)
+    }
+    fn receive(&mut self) -> Result<Option<Self::Frame>> {
+        let mut frame = ffmpeg::frame::Video::empty();
+        let result = self.0.receive_frame(&mut frame);
+        receive_result(result, frame)
+    }
+    fn drain(&mut self) -> Result<()> {
+        self.0.send_eof().map_err(backend)
+    }
+    fn flush(&mut self) {
+        self.0.flush();
+    }
+}
+/// Common 8-bit planar formats remain YUV. Unusual formats use an explicit
+/// swscale fallback to YUV420P; YUV-to-RGB still happens on the GPU.
+pub fn video_frame(
+    frame: &ffmpeg::frame::Video,
+    pts_us: i64,
+    generation: u64,
+) -> Result<rlc_core::VideoFrame> {
+    use ffmpeg::{
+        color::{Range, Space},
+        format::Pixel,
+    };
+    if frame.width() == 0
+        || frame.height() == 0
+        || frame.width() > 8192
+        || frame.height() > 8192
+        || u64::from(frame.width()) * u64::from(frame.height()) > 17_000_000
+    {
+        return Err(MediaError::Invalid(
+            "video dimensions exceed 8192 limit".into(),
+        ));
+    }
+    let mut converted = ffmpeg::frame::Video::empty();
+    let source = if matches!(frame.format(), Pixel::YUV420P | Pixel::YUVJ420P) {
+        frame
+    } else {
+        let mut scaler = ffmpeg::software::scaling::Context::get(
+            frame.format(),
+            frame.width(),
+            frame.height(),
+            Pixel::YUV420P,
+            frame.width(),
+            frame.height(),
+            ffmpeg::software::scaling::flag::Flags::BILINEAR,
+        )
+        .map_err(backend)?;
+        scaler.run(frame, &mut converted).map_err(backend)?;
+        &converted
+    };
+    let aspect = frame.aspect_ratio();
+    let pixel_aspect = if aspect.numerator() > 0 && aspect.denominator() > 0 {
+        f64::from(aspect)
+    } else {
+        1.0
+    };
+    Ok(rlc_core::VideoFrame {
+        width: frame.width(),
+        height: frame.height(),
+        planes: std::array::from_fn(|i| source.data(i).to_vec()),
+        strides: std::array::from_fn(|i| source.stride(i)),
+        pts_us,
+        generation,
+        full_range: frame.color_range() == Range::JPEG || frame.format() == Pixel::YUVJ420P,
+        matrix: match frame.color_space() {
+            Space::BT709 => rlc_core::ColorMatrix::Bt709,
+            Space::BT2020NCL | Space::BT2020CL => rlc_core::ColorMatrix::Bt2020,
+            _ => rlc_core::ColorMatrix::Bt601,
+        },
+        aspect: f64::from(frame.width()) / f64::from(frame.height()) * pixel_aspect,
+    })
 }
