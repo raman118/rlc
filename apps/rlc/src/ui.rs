@@ -11,6 +11,8 @@ pub enum Action {
     Audio(usize),
     Subtitle(Option<usize>),
     Fullscreen,
+    Next,
+    Previous,
     LoadSubtitle(PathBuf),
 }
 pub struct Ui {
@@ -49,6 +51,7 @@ impl Ui {
         status: &str,
         subtitle: Option<usize>,
         overlay: Option<&crate::subtitles::Overlay>,
+        playlist: (usize, usize),
     ) -> (egui::FullOutput, Vec<Action>) {
         let input = self.state.take_egui_input(window);
         let mut actions = Vec::new();
@@ -119,6 +122,15 @@ impl Ui {
                     ui.label(time(position));
                 }
                 ui.horizontal(|ui| {
+                    if playlist.1 > 1 {
+                        if ui.button("Previous").clicked() {
+                            actions.push(Action::Previous);
+                        }
+                        ui.label(format!("{}/{}", playlist.0 + 1, playlist.1));
+                        if ui.button("Next").clicked() {
+                            actions.push(Action::Next);
+                        }
+                    }
                     let paused = player.shared().paused.load(Acquire);
                     if ui
                         .button(if player.finished() {

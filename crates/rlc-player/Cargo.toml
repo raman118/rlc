@@ -13,3 +13,7 @@ rlc-codec.workspace = true
 rlc-audio.workspace = true
 ffmpeg-next.workspace = true
 tracing.workspace = true
+
+[features]
+default = []
+vaapi = ["rlc-codec/vaapi"]

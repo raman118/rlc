@@ -1,8 +1,9 @@
 use crate::subtitles::{Request, Subtitles};
 use crate::ui::{Action, Ui};
+use crate::{config::Config, playlist::Playlist};
 use anyhow::{Context, Result};
 use std::{
-    path::{Path, PathBuf},
+    path::PathBuf,
     sync::{atomic::Ordering::Acquire, Arc},
     time::{Duration, Instant},
 };
@@ -28,11 +29,18 @@ struct App {
     exit_at_eof: bool,
     subtitles: Subtitles,
     initial_subtitle: Option<PathBuf>,
+    playlist: Playlist,
+    config: Config,
 }
-pub fn run(path: &Path, exit_at_eof: bool, initial_subtitle: Option<PathBuf>) -> Result<()> {
+pub fn run(
+    playlist: Playlist,
+    exit_at_eof: bool,
+    initial_subtitle: Option<PathBuf>,
+    config: Config,
+) -> Result<()> {
     let event_loop = EventLoop::new()?;
     let mut app = App {
-        path: path.to_owned(),
+        path: playlist.current().to_owned(),
         window: None,
         renderer: None,
         player: None,
@@ -45,6 +53,8 @@ pub fn run(path: &Path, exit_at_eof: bool, initial_subtitle: Option<PathBuf>) ->
         exit_at_eof,
         subtitles: Subtitles::new(),
         initial_subtitle,
+        playlist,
+        config,
     };
     event_loop.run_app(&mut app)?;
     if let Some(e) = app.error {
@@ -58,11 +68,16 @@ impl App {
             event_loop.create_window(
                 Window::default_attributes()
                     .with_title("rlc")
-                    .with_inner_size(winit::dpi::LogicalSize::new(960, 540)),
+                    .with_inner_size(winit::dpi::LogicalSize::new(
+                        self.config.window_width,
+                        self.config.window_height,
+                    )),
             )?,
         );
         let renderer = rlc_video::Renderer::new(window.clone())?;
         let player = rlc_player::Player::open(&self.path)?;
+        player.set_volume(self.config.volume);
+        player.set_paused(self.config.start_paused);
         self.ui = Some(Ui::new(&window, &renderer));
         self.window = Some(window);
         self.renderer = Some(renderer);
@@ -82,6 +97,7 @@ impl App {
                 &self.status,
                 self.subtitle,
                 None,
+                self.playlist.status(),
             );
             ui.paint(renderer, output)?;
             for action in actions {
@@ -117,6 +133,7 @@ impl App {
             &self.status,
             self.subtitle,
             overlay.as_ref(),
+            self.playlist.status(),
         );
         ui.paint(renderer, output)?;
         for action in actions {
@@ -138,8 +155,20 @@ impl App {
             );
             self.last_log = Instant::now();
         }
+        if player.finished()
+            && (self.playlist.status().0 + 1 < self.playlist.status().1 || self.playlist.repeat)
+        {
+            self.action(Action::Next)?;
+            return Ok(());
+        }
         if self.exit_at_eof && player.finished() {
-            tracing::info!(presented = self.presented, "playback reached EOF");
+            let (drift_us, dropped) = player.sync_metrics();
+            tracing::info!(
+                presented = self.presented,
+                dropped,
+                drift_us,
+                "playback reached EOF"
+            );
             event_loop.exit();
         }
         Ok(())
@@ -151,21 +180,18 @@ impl App {
                 self.subtitle = Some(usize::MAX);
             }
             Action::Open(path) => {
-                self.subtitles.clear();
-                // Drop the previous device and workers before opening another file.
-                self.player.take();
-                if let Some(renderer) = &mut self.renderer {
-                    renderer.clear();
-                }
-                match rlc_player::Player::open(&path) {
-                    Ok(player) => {
-                        self.player = Some(player);
-                        self.path = path;
-                        self.subtitle = None;
-                        self.status.clear();
-                        self.presented = 0;
-                    }
-                    Err(error) => self.status = error.to_string(),
+                self.playlist = if path.extension().is_some_and(|s| {
+                    s.eq_ignore_ascii_case("m3u") || s.eq_ignore_ascii_case("m3u8")
+                }) {
+                    Playlist::load(&path, self.config.repeat)?
+                } else {
+                    Playlist::single(path, self.config.repeat)
+                };
+                self.open_media(self.playlist.current().to_owned())?;
+            }
+            Action::Next | Action::Previous => {
+                if let Some(path) = self.playlist.advance(matches!(action, Action::Next)) {
+                    self.open_media(path)?;
                 }
             }
             Action::Fullscreen => {
@@ -190,12 +216,38 @@ impl App {
                     match action {
                         Action::Pause(paused) => player.set_paused(paused),
                         Action::Seek(target) => player.seek(target)?,
-                        Action::Volume(volume) => player.set_volume(volume),
+                        Action::Volume(volume) => {
+                            self.config.volume = volume;
+                            player.set_volume(volume);
+                        }
                         Action::Audio(index) => player.select_audio(index)?,
                         _ => {}
                     }
                 }
             }
+        }
+        Ok(())
+    }
+    fn open_media(&mut self, path: PathBuf) -> Result<()> {
+        self.subtitles.clear();
+        self.subtitle = None;
+        self.player.take();
+        if let Some(renderer) = &mut self.renderer {
+            renderer.clear();
+        }
+        self.path = path;
+        match rlc_player::Player::open(&self.path) {
+            Ok(player) => {
+                player.set_volume(self.config.volume);
+                player.set_paused(self.config.start_paused);
+                self.player = Some(player);
+                self.status.clear();
+                self.presented = 0;
+                if let Some(window) = &self.window {
+                    window.set_title(&format!("rlc — {}", self.path.display()));
+                }
+            }
+            Err(error) => self.status = error.to_string(),
         }
         Ok(())
     }

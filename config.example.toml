@@ -1,0 +1,6 @@
+# Optional. Load with --config config.example.toml; rlc never writes this file.
+volume = 1.0
+start_paused = false
+repeat = false
+window_width = 960
+window_height = 540

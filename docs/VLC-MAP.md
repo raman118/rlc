@@ -44,3 +44,8 @@ remain outside codec/demux/output timing internals.
 Phase 7: rlc-subs/lib.rs owns SRT parsing and embedded text extraction; render.rs
 is the isolated libass FFI boundary. apps/rlc/subtitles.rs owns bounded loading,
 source cancellation and egui raster lifetime. Media time comes from rlc-player.
+
+Phase 8: rlc-codec/vaapi.rs is the optional FFmpeg hardware device/format/transfer
+FFI boundary; rlc-video still owns GPU presentation. apps/rlc/config.rs and
+playlist.rs provide bounded configuration and local playlist parsing. Packaging
+and benchmark tooling are project resources, separate from the runtime crates.

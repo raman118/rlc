@@ -1,7 +1,7 @@
 # rlc architecture
 
-Status: Phase 5 synchronization hardening, track switching and seek tests.
-Subtitles and graphical controls remain upcoming.
+Status: Phase 8 implementation; Linux playback, controls, subtitles and optional
+VAAPI have actual run evidence. Cross-platform playback remains unverified.
 rlc is an original Rust media player inspired by VLC architecture, not a port.
 VLC source is read-only reference; do not copy or mechanically translate it.
 Project license: LGPL-2.1-or-later (see LICENSE and workspace Cargo metadata).
@@ -230,3 +230,42 @@ back into it, and test cancellation/invalid input. Native libass render tests
 and strict workspace checks pass. Ran and visually inspected an actual window
 with a visible external subtitle over video. SSA relies on libass format support;
 no dedicated legacy SSA fixture or exhaustive ASS conformance suite was run.
+
+## Phase 8 polish and real media
+
+The optional Linux vaapi feature checks FFmpeg codec hardware configurations,
+creates a device, selects VAAPI when offered, and downloads decoded frames into
+owned software frames for presentation. Device/codec initialization failures
+fall back to software. FFI is isolated in rlc-codec/vaapi.rs. NV12 chroma is
+split into planar data without CPU color conversion. The Intel renderD129 path
+actually decoded/downloaded/presented 240 H.264 frames with zero reported drops.
+This is not zero-copy and does not establish support for every VAAPI codec/GPU.
+
+Config is read from an explicit path or the platform config directory; the app
+never persists config. Validation rejects unknown fields and out-of-range values.
+M3U/M3U8 playlists are bounded to 1 MiB/5000 local paths, resolve relative paths
+against the playlist directory, and support EOF advance, manual navigation and
+repeat. Packaging stages an executable/license/docs/desktop entry under target
+and archives it without installation. See PACKAGING.md.
+
+Opt-in tests on user-provided 1920x1080p30 and 1552x840p24 H.264/AAC originals
+checked opening, a paused seek near EOF, new-generation preview timestamp bounds,
+resume and completion. These exercised short beginning/end portions, not entire
+lectures or subjective lip-sync assessment. Separate generated fixtures cover
+ordinary playback, track switches, corruption, subtitle timing and queue stress.
+The same-file comparison uses a copied 15-second lecture segment; media and
+window snapshots remain ignored under target. See BENCHMARKS.md for measurements
+and limitations. The initial VLC diagnostic run unexpectedly wrote its default
+media-library file outside the workspace; subsequent runs set XDG config/data/
+cache directories under target and disable the media library.
+
+Final local validation: cargo fmt, cargo clippy -- -D warnings, cargo test,
+feature-enabled clippy/test, explicitly invoked device tests, real original-file
+tests and a two-entry auto-advancing playlist smoke run pass. Built and ran the
+staged binary's version command, validated the desktop entry, listed the staged
+archive, and found no missing shared-library dependencies via ldd. A direct
+original-video window was captured/inspected and keyboard controls exercised.
+The playlist run also exposed an unsupported MPEG-4 VAAPI profile; software
+fallback completed playback. Format negotiation now avoids selecting unrelated
+CUDA/VDPAU formats after a VAAPI failure, with a regression test for that list.
+Hosted CI results are distinct from local checks.

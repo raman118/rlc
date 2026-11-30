@@ -1,3 +1,5 @@
+mod config;
+mod playlist;
 mod subtitles;
 mod ui;
 mod window;
@@ -12,17 +14,23 @@ fn main() -> Result<()> {
     let mut args = std::env::args_os().skip(1);
     match args.next().as_deref().and_then(|s| s.to_str()) {
         None | Some("--help" | "-h") => {
-            println!("rlc — a Rust media player\n\nUsage: rlc play <file>\n       rlc info <file>\n       rlc --version")
+            println!("rlc — a Rust media player\n\nUsage: rlc play <file> [--sub <file>] [--config <file>] [--exit-at-eof]\n       rlc audio <file>\n       rlc playlist <list.m3u> [options]\n       rlc info <file>\n       rlc --version")
         }
         Some("--version" | "-V") => println!("rlc {}", env!("CARGO_PKG_VERSION")),
-        Some("play" | "audio") => {
+        Some("play" | "audio" | "playlist") => {
             let terminal_audio = std::env::args().nth(1).as_deref() == Some("audio");
             let path = args.next().context("usage: rlc play <file>")?;
             let mut exit_at_eof = false;
             let mut subtitle = None;
+            let mut config_path = None;
             while let Some(flag) = args.next() {
                 match flag.to_str() {
                     Some("--exit-at-eof") => exit_at_eof = true,
+                    Some("--config") => {
+                        config_path = Some(std::path::PathBuf::from(
+                            args.next().context("--config needs a file")?,
+                        ))
+                    }
                     Some("--sub") => {
                         subtitle = Some(std::path::PathBuf::from(
                             args.next().context("--sub needs a file")?,
@@ -31,10 +39,19 @@ fn main() -> Result<()> {
                     _ => bail!("usage: rlc play <file> [--exit-at-eof] [--sub <file>]"),
                 }
             }
+            let config = config::Config::load(config_path.as_deref())?;
             if terminal_audio {
+                if subtitle.is_some() {
+                    bail!("subtitles require the play window");
+                }
                 play(Path::new(&path))?;
             } else {
-                window::run(Path::new(&path), exit_at_eof, subtitle)?;
+                let queue = if std::env::args().nth(1).as_deref() == Some("playlist") {
+                    playlist::Playlist::load(Path::new(&path), config.repeat)?
+                } else {
+                    playlist::Playlist::single(path.into(), config.repeat)
+                };
+                window::run(queue, exit_at_eof, subtitle, config)?;
             }
         }
         Some("info") => {

@@ -1,0 +1,152 @@
+{
+  "duration_s": 15.087667,
+  "runs": [
+    {
+      "elapsed_s": 15.509,
+      "user_s": 12.830727,
+      "system_s": 3.824396,
+      "max_rss_kib": 215768,
+      "player": "rlc-software",
+      "run": 1,
+      "exit_code": 0,
+      "cpu_percent": 107.39,
+      "dropped_frames": 0,
+      "completed": true
+    },
+    {
+      "elapsed_s": 16.511,
+      "user_s": 3.881529,
+      "system_s": 1.530146,
+      "max_rss_kib": 697916,
+      "player": "mpv-software",
+      "run": 1,
+      "exit_code": 0,
+      "cpu_percent": 32.78,
+      "dropped_frames": 0,
+      "completed": true
+    },
+    {
+      "elapsed_s": 15.512,
+      "user_s": 3.481947,
+      "system_s": 1.051352,
+      "max_rss_kib": 276652,
+      "player": "vlc-software",
+      "run": 1,
+      "exit_code": 0,
+      "cpu_percent": 29.22,
+      "dropped_frames": 0,
+      "completed": true,
+      "drop_counter_scope": "last RC stats sample before EOF"
+    },
+    {
+      "elapsed_s": 15.508,
+      "user_s": 13.047115,
+      "system_s": 3.8453,
+      "max_rss_kib": 215248,
+      "player": "rlc-vaapi",
+      "run": 1,
+      "exit_code": 0,
+      "cpu_percent": 108.93,
+      "dropped_frames": 0,
+      "completed": true
+    },
+    {
+      "elapsed_s": 15.508,
+      "user_s": 12.843558,
+      "system_s": 3.7830209999999997,
+      "max_rss_kib": 210776,
+      "player": "rlc-software",
+      "run": 2,
+      "exit_code": 0,
+      "cpu_percent": 107.21,
+      "dropped_frames": 0,
+      "completed": true
+    },
+    {
+      "elapsed_s": 16.761,
+      "user_s": 3.82698,
+      "system_s": 1.619988,
+      "max_rss_kib": 644408,
+      "player": "mpv-software",
+      "run": 2,
+      "exit_code": 0,
+      "cpu_percent": 32.5,
+      "dropped_frames": 0,
+      "completed": true
+    },
+    {
+      "elapsed_s": 15.511,
+      "user_s": 3.456144,
+      "system_s": 1.115091,
+      "max_rss_kib": 273020,
+      "player": "vlc-software",
+      "run": 2,
+      "exit_code": 0,
+      "cpu_percent": 29.47,
+      "dropped_frames": 0,
+      "completed": true,
+      "drop_counter_scope": "last RC stats sample before EOF"
+    },
+    {
+      "elapsed_s": 15.508,
+      "user_s": 12.766778,
+      "system_s": 4.341587,
+      "max_rss_kib": 221792,
+      "player": "rlc-vaapi",
+      "run": 2,
+      "exit_code": 0,
+      "cpu_percent": 110.32,
+      "dropped_frames": 0,
+      "completed": true
+    },
+    {
+      "elapsed_s": 15.508,
+      "user_s": 12.803734,
+      "system_s": 3.827224,
+      "max_rss_kib": 210148,
+      "player": "rlc-software",
+      "run": 3,
+      "exit_code": 0,
+      "cpu_percent": 107.24,
+      "dropped_frames": 0,
+      "completed": true
+    },
+    {
+      "elapsed_s": 16.511,
+      "user_s": 4.273237,
+      "system_s": 1.6732049999999998,
+      "max_rss_kib": 738472,
+      "player": "mpv-software",
+      "run": 3,
+      "exit_code": 0,
+      "cpu_percent": 36.02,
+      "dropped_frames": 0,
+      "completed": true
+    },
+    {
+      "elapsed_s": 15.513,
+      "user_s": 3.168244,
+      "system_s": 1.097141,
+      "max_rss_kib": 273204,
+      "player": "vlc-software",
+      "run": 3,
+      "exit_code": 0,
+      "cpu_percent": 27.5,
+      "dropped_frames": 0,
+      "completed": true,
+      "drop_counter_scope": "last RC stats sample before EOF"
+    },
+    {
+      "elapsed_s": 15.508,
+      "user_s": 12.577449,
+      "system_s": 4.267379,
+      "max_rss_kib": 218320,
+      "player": "rlc-vaapi",
+      "run": 3,
+      "exit_code": 0,
+      "cpu_percent": 108.62,
+      "dropped_frames": 0,
+      "completed": true
+    }
+  ]
+}

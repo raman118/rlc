@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=rlc
+Comment=Play local audio and video
+Exec=rlc play %f
+Icon=multimedia-video-player
+Terminal=false
+Categories=AudioVideo;Player;
+MimeType=video/mp4;video/x-matroska;video/webm;audio/mpeg;audio/flac;audio/x-wav;audio/ogg;

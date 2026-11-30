@@ -1,5 +1,8 @@
 //! Decoder interfaces with explicit packet, drain and flush operations.
-#![forbid(unsafe_code)]
+#![deny(unsafe_code)]
+#[cfg(all(feature = "vaapi", target_os = "linux"))]
+#[allow(unsafe_code)]
+mod vaapi;
 use ffmpeg_next as ffmpeg;
 use rlc_core::{MediaError, Result};
 
@@ -59,6 +62,14 @@ impl Decoder for FfmpegAudioDecoder {
 pub struct FfmpegVideoDecoder(ffmpeg::decoder::Video);
 impl FfmpegVideoDecoder {
     pub fn new(parameters: ffmpeg::codec::Parameters) -> Result<Self> {
+        #[cfg(all(feature = "vaapi", target_os = "linux"))]
+        match vaapi::open(parameters.clone()) {
+            Ok(decoder) => {
+                tracing::info!("VAAPI decoder configured");
+                return Ok(Self(decoder));
+            }
+            Err(error) => tracing::warn!(%error, "VAAPI unavailable; using software decoder"),
+        }
         let context =
             ffmpeg::codec::context::Context::from_parameters(parameters).map_err(backend)?;
         Ok(Self(context.decoder().video().map_err(backend)?))
@@ -73,7 +84,15 @@ impl Decoder for FfmpegVideoDecoder {
     fn receive(&mut self) -> Result<Option<Self::Frame>> {
         let mut frame = ffmpeg::frame::Video::empty();
         let result = self.0.receive_frame(&mut frame);
-        receive_result(result, frame)
+        let frame = receive_result(result, frame)?;
+        #[cfg(all(feature = "vaapi", target_os = "linux"))]
+        if let Some(frame) = frame {
+            if frame.format() == ffmpeg::format::Pixel::VAAPI {
+                return Ok(Some(vaapi::download(&frame)?));
+            }
+            return Ok(Some(frame));
+        }
+        Ok(frame)
     }
     fn drain(&mut self) -> Result<()> {
         self.0.send_eof().map_err(backend)
@@ -104,7 +123,10 @@ pub fn video_frame(
         ));
     }
     let mut converted = ffmpeg::frame::Video::empty();
-    let source = if matches!(frame.format(), Pixel::YUV420P | Pixel::YUVJ420P) {
+    let source = if matches!(
+        frame.format(),
+        Pixel::YUV420P | Pixel::YUVJ420P | Pixel::NV12
+    ) {
         frame
     } else {
         let mut scaler = ffmpeg::software::scaling::Context::get(
@@ -126,11 +148,40 @@ pub fn video_frame(
     } else {
         1.0
     };
+    let (planes, strides) = if source.format() == Pixel::NV12 {
+        let width = source.width().div_ceil(2) as usize;
+        let height = source.height().div_ceil(2) as usize;
+        let mut u = Vec::with_capacity(width * height);
+        let mut v = Vec::with_capacity(width * height);
+        let interleaved = source.data(1);
+        let stride = source.stride(1);
+        if stride < width * 2 || interleaved.len() < stride * height {
+            return Err(MediaError::Invalid("truncated NV12 plane".into()));
+        }
+        for row in 0..height {
+            for pair in interleaved[row * stride..row * stride + width * 2]
+                .as_chunks::<2>()
+                .0
+            {
+                u.push(pair[0]);
+                v.push(pair[1]);
+            }
+        }
+        (
+            [source.data(0).to_vec(), u, v],
+            [source.stride(0), width, width],
+        )
+    } else {
+        (
+            std::array::from_fn(|i| source.data(i).to_vec()),
+            std::array::from_fn(|i| source.stride(i)),
+        )
+    };
     Ok(rlc_core::VideoFrame {
         width: frame.width(),
         height: frame.height(),
-        planes: std::array::from_fn(|i| source.data(i).to_vec()),
-        strides: std::array::from_fn(|i| source.stride(i)),
+        planes,
+        strides,
         pts_us,
         generation,
         full_range: frame.color_range() == Range::JPEG || frame.format() == Pixel::YUVJ420P,
