@@ -9,6 +9,17 @@ pub struct Playlist {
     pub repeat: bool,
 }
 impl Playlist {
+    pub fn empty(repeat: bool) -> Self {
+        Self {
+            entries: Vec::new(),
+            index: 0,
+            repeat,
+        }
+    }
+    pub fn is_empty(&self) -> bool {
+        self.entries.is_empty()
+    }
+
     pub fn single(path: PathBuf, repeat: bool) -> Self {
         Self {
             entries: vec![path],
@@ -64,12 +75,18 @@ impl Playlist {
         Self::parse(&text, path.parent().unwrap_or(Path::new(".")), repeat)
     }
     pub fn current(&self) -> &Path {
-        &self.entries[self.index]
+        self.entries
+            .get(self.index)
+            .map(PathBuf::as_path)
+            .unwrap_or(Path::new(""))
     }
     pub fn status(&self) -> (usize, usize) {
         (self.index, self.entries.len())
     }
     pub fn advance(&mut self, next: bool) -> Option<PathBuf> {
+        if self.entries.is_empty() {
+            return None;
+        }
         if next {
             if self.index + 1 < self.entries.len() {
                 self.index += 1;
@@ -91,6 +108,14 @@ impl Playlist {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn empty_launcher_has_no_navigation_target() {
+        let mut list = Playlist::empty(true);
+        assert!(list.is_empty());
+        assert_eq!(list.status(), (0, 0));
+        assert!(list.advance(true).is_none());
+        assert!(list.advance(false).is_none());
+    }
     #[test]
     fn special_files_are_not_playlists() {
         #[cfg(unix)]

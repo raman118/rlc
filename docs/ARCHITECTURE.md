@@ -286,3 +286,14 @@ silence non-finite PCM. Subtitle FFI validates sources, checks runtime libass
 >=0.17.5 and has a C/Rust layout regression. Parser process isolation, hard
 native resource budgets and cross-platform runtime verification remain open;
 see PRODUCTION_READINESS.md for evidence and the NO-GO release decision.
+
+## Distribution boundary
+
+`packaging/` builds shared LGPL FFmpeg/libass prefixes, stages platform-native
+libraries, and creates packages without changing the crate dependency graph.
+The binary's `gui [file]` entry supports empty startup and desktop Open With;
+Windows has a console-free Rust launcher and macOS a Swift document-event shell.
+Platform shells start the same Rust player process. Original icons, file
+associations, AppStream metadata and installer ownership manifests stay outside
+the media pipeline. See [DISTRIBUTION.md](DISTRIBUTION.md) for native dependency
+policies, automated build workflows and the limits of platform verification.

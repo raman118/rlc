@@ -49,3 +49,8 @@ Phase 8: rlc-codec/vaapi.rs is the optional FFmpeg hardware device/format/transf
 FFI boundary; rlc-video still owns GPU presentation. apps/rlc/config.rs and
 playlist.rs provide bounded configuration and local playlist parsing. Packaging
 and benchmark tooling are project resources, separate from the runtime crates.
+
+Distribution tooling is original RLC infrastructure. `packaging/` and its
+platform launcher shells are not copied or translated from VLC packaging;
+FFmpeg/libass are independent native dependencies. See DISTRIBUTION.md for
+formats, integration points and platform verification status.

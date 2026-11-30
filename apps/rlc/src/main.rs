@@ -14,8 +14,27 @@ fn main() -> Result<()> {
     let mut args = std::env::args_os().skip(1);
     let command = args.next();
     match command.as_deref().and_then(|s| s.to_str()) {
-        None | Some("--help" | "-h") => {
-            println!("rlc — a Rust media player\n\nUsage: rlc play <file> [--sub <file>] [--config <file>] [--exit-at-eof]\n       rlc audio <file>\n       rlc playlist <list.m3u> [options]\n       rlc info <file>\n       rlc --version")
+        None | Some("gui") => {
+            let path = args.next().map(std::path::PathBuf::from);
+            if args.next().is_some() {
+                bail!("usage: rlc gui [file]");
+            }
+            let config = config::Config::load(None)?;
+            let queue = match path {
+                Some(path)
+                    if path.extension().is_some_and(|e| {
+                        e.eq_ignore_ascii_case("m3u") || e.eq_ignore_ascii_case("m3u8")
+                    }) =>
+                {
+                    playlist::Playlist::load(&path, config.repeat)?
+                }
+                Some(path) => playlist::Playlist::single(path, config.repeat),
+                None => playlist::Playlist::empty(config.repeat),
+            };
+            window::run(queue, false, None, config)?;
+        }
+        Some("--help" | "-h") => {
+            println!("rlc — a Rust media player\n\nUsage: rlc gui [file]\n       rlc play <file> [--sub <file>] [--config <file>] [--exit-at-eof]\n       rlc audio <file>\n       rlc playlist <list.m3u> [options]\n       rlc info <file>\n       rlc --version")
         }
         Some("--version" | "-V") => println!("rlc {}", env!("CARGO_PKG_VERSION")),
         Some("play" | "audio" | "playlist") => {
