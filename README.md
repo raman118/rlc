@@ -4,7 +4,7 @@ An original Rust desktop media player inspired by VLC architecture, **not a
 port**. No VLC implementation code is copied or mechanically translated.
 Licensed under LGPL-2.1-or-later; see [LICENSE](LICENSE).
 
-Status: Phase 5 audio/video playback, seek/sync hardening and audio track switching.
+Status: Phase 6 graphical playback controls, file opening and audio track selection.
 Linux is the first target; Windows and macOS support is planned, not verified.
 
 ## Build
@@ -39,3 +39,8 @@ pull requests are left for review rather than automatically merged.
 Keyboard controls: Space pauses, Left/Right seeks five seconds, Up/Down changes
 volume, q/Esc quits. Use F to toggle fullscreen in the window; the audio command uses terminal controls. Hardware smoke
 test (plays a generated tone): `cargo test -p rlc-player --test playback -- --ignored`.
+
+The window provides a seek bar, play/pause/replay, volume, track selectors and
+fullscreen. Type a local path and press Open, or drop a file onto the window.
+The window remains open at EOF; use `play <file> --exit-at-eof` for smoke tests.
+Subtitle rendering arrives with the next phase; its selector is already present.
