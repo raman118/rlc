@@ -261,3 +261,8 @@ T19 root cause (five lines):
 - Verification first: new old-container regression failed because glibc_requirement invented a 2.39 floor and gcc_requirement forced 13 even when actual symbols require 2.35/GCC11.
 - Changes: derive glibc minimum only from ELF symbols and extend existing GLIBCXX-to-GCC mapping for baseline-era symbols; retain rejection of unknown future versions. Do not pretend old artifacts support a lower ABI than their real symbols.
 - Local evidence: all distribution unit tests pass; GCC ABI mapping checked against https://gcc.gnu.org/onlinedocs/libstdc++/manual/abi.html. This corrects package requirements rather than weakening test/advisory thresholds.
+
+### T17 CI repair attempt 1
+- Actual baseline CI reached locked workspace tests, then the corpus Python subprocess failed to load libpython3.12.so.1.0: https://github.com/raman118/rlc/actions/runs/46677932317.
+- Cause: native-prefix LD_LIBRARY_PATH assignment discarded setup-python's shared-runtime path. Prepend the native directory while retaining the existing loader path; no test skipped or changed.
+- Local verification: matrix contract and actionlint pass; actual interpreter+corpus proof must come from the new baseline CI run.
