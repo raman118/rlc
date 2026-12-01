@@ -38,6 +38,11 @@ jobs:
       - uses: actions/attest-build-provenance@977bb373ede98d70efdf65b84cb5f73e068dcc2a # v3
         with:
           subject-path: target/distribution/artifacts/*
+      - name: Optional identity-gated checksum signature
+        if: vars.RLC_COSIGN_ENABLED == 'true'
+        run: |
+          command -v cosign
+          cosign sign-blob --yes --bundle target/distribution/artifacts/SHA256SUMS.sigstore.json target/distribution/artifacts/SHA256SUMS
       - name: Create draft only; never overwrite an existing release
         run: |
           gh release create "$RELEASE_TAG" target/distribution/artifacts/* --draft --verify-tag --title "RLC $RELEASE_TAG preview" --notes 'PREVIEW — NO-GO. Review RELEASE_TODO.md, platform runtime, signing and source/notice gates before any manual publication. macOS is deferred.'

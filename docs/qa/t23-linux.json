@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "backend": "PipeWire",
+      "stream_observed": true,
+      "switches": [
+        "rlc_release_a",
+        "rlc_release_b"
+      ],
+      "active_endpoint_removed": true,
+      "exit_code": 0
+    },
+    {
+      "backend": "ALSA",
+      "stream_observed": true,
+      "switches": [
+        "rlc_release_a",
+        "rlc_release_b"
+      ],
+      "active_endpoint_removed": true,
+      "exit_code": 0
+    }
+  ],
+  "default_sink_unchanged": true
+}

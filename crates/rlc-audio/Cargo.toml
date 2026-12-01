@@ -6,7 +6,10 @@ license.workspace = true
 repository.workspace = true
 
 [dependencies]
-cpal = "0.16"
+cpal = "0.18.2"
 rtrb = "0.3"
 rlc-core.workspace = true
 ffmpeg-next.workspace = true
+
+[features]
+pipewire = ["cpal/pipewire"]

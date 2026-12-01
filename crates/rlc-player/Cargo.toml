@@ -17,6 +17,7 @@ tracing.workspace = true
 [features]
 default = []
 vaapi = ["rlc-codec/vaapi"]
+pipewire = ["rlc-audio/pipewire"]
 
 [dev-dependencies]
 rtrb = "0.3"

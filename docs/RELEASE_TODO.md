@@ -22,11 +22,11 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [!] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
 - [~] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
 - [!] T18 Dependencies job green: upgrade stack pulling paste/ttf-parser, or propose dated ignore in PR body
-- [ ] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
-- [ ] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
-- [ ] T21 Wayland: native Wayland + XWayland, fractional scaling, mixed 144Hz+60Hz monitors, window move between displays
-- [ ] T22 Hybrid GPU: wgpu adapter selection Intel+NVIDIA (explicit pick, fallback, no crash if dGPU sleeps); VAAPI on Intel, check NVIDIA path
-- [ ] T23 Audio: cpal on native PipeWire and ALSA via pipewire-alsa; device switch and hotplug
+- [!] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
+- [~] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
+- [~] T21 Wayland: native Wayland + XWayland, fractional scaling, mixed 144Hz+60Hz monitors, window move between displays
+- [~] T22 Hybrid GPU: wgpu adapter selection Intel+NVIDIA (explicit pick, fallback, no crash if dGPU sleeps); VAAPI on Intel, check NVIDIA path
+- [~] T23 Audio: cpal on native PipeWire and ALSA via pipewire-alsa; device switch and hotplug
 
 ## Execution evidence
 
@@ -204,3 +204,47 @@ T18 root cause (five lines):
 3. The alternative without Crossfont still pulls ttf-parser; Crossfont introduces MPL-2.0 dwrote 0.11.5.
 4. Existing license policy rejects MPL-2.0; changing that policy just to make CI green is not authorized here.
 5. Needs dependency/license review or a backend migration without this new grant; no ignores applied. Proposed baseline-only dated advisory fallback is in the PR body, not configuration.
+
+### T19
+- Verification first: retain fail-closed configured-provider behavior; verify no raw secret values or fabricated GitHub secret names are introduced. Existing Windows certificate-store and macOS identity hooks already exist.
+- Changes: AzureSignTool managed-identity hook signs native binaries before bundling and EXE/MSI after creation, using non-secret vault/certificate configuration. Unknown providers or missing required configuration fail, never fall back unsigned. Optional protected-release OIDC cosign hook signs SHA256SUMS. No signing identity or account was invented/provisioned.
+- macOS/notarytool work deferred by explicit instruction; no notarization claim.
+
+T19 root cause (five lines):
+1. No configured signing identity/credential binding was supplied for SignPath/Azure, Apple notarization or cosign.
+2. Existing certificate-store hooks and new managed-identity/OIDC entry points remain gated by explicit configuration.
+3. AzureSignTool/cosign executables and a credentialed protected runner must be provisioned before enabling these hooks.
+4. No secret was read, changed, created or replaced with a fabricated value/name; native OS signature verification remains unproven.
+5. Signing/account setup and macOS notarization remain manual/deferred release gates; unsigned preview artifacts are not claimed signed.
+
+### T20
+- Located existing website in ../rlc-website (raman118/rlc-website); no matching connected Sites existed. Used existing repository, no site created or deployed.
+- Verification first: live homepage canonical is https://rlc-website.pages.dev/ and generated homepage/docs/usage routes match; reported mismatch did not reproduce, so no guessed domain change.
+- Changes: three explicitly qualified preview commands (Linux network, Windows PowerShell, Linux offline), unpublished-asset/NO-GO wording and responsive wrapping; macOS deferred.
+- Local evidence: website build succeeds, existing Playwright suite has 30 passes and six pre-existing platform-specific skips. No tests removed or newly skipped. Website PR is independent because GitHub cannot stack branches across repositories; no deployment performed.
+
+### T21
+- Verification first: require native Wayland and forced X11 client identity, actual moves to both 144 Hz/60 Hz monitors, fractional 1.25 scale on the window monitor, clean EOF and exact display restoration.
+- Local evidence: tools/desktop_matrix.py passed both real GUI backends on Intel Vulkan; docs/qa/t21-linux.json records monitor routing, window sizes, scale, clean exits and restoration. Original scales/positions restored; no desktop configuration file changed.
+- Real GUI regression discovered in T18: Egui 0.37 default fonts are opt-in, leaving controls blank. Enable default_fonts explicitly; update the existing exact font-package license exception to the same reviewed font grants at 0.37.0 (no policy threshold changed).
+- Limits: no physical sharpness/color measurement; local Linux evidence only. Windows/macOS claims are not made.
+- Website implementation PR: https://github.com/raman118/rlc-website/pull/3; T19 PR: https://github.com/raman118/rlc/pull/44.
+
+### T22
+- Verification first: adapter-order regression failed before adapter_priority existed; require explicit NVIDIA preference to win and an unavailable preference to fall back to Intel.
+- Changes: try each compatible adapter/device in preference order, integrated by default, warn/fallback after device initialization failure; never unwrap an absent adapter. Add native decoder hardware-state diagnostic for real VAAPI proof.
+- Local evidence: regression passes; actual GUI playback on Intel Vulkan and NVIDIA Vulkan plus unavailable-name fallback all reach EOF/exit 0. Intel VAAPI decodes six frames in hardware; NVIDIA VAAPI decodes eight 320x192 H264 frames in hardware. Unsupported 32x32 NVIDIA hardware frames fall back to software without crashing. docs/qa/t22-linux.json records results.
+- Limit: unavailable-device fallback is verified, but live dGPU suspend was not forced while a user display/session could depend on it. Physical sleep/wake remains a manual smoke condition.
+
+### T23
+- Verification first: inspect actual PipeWire server and controlled null endpoints; verify native PipeWire and ALSA-through-pipewire-alsa callback progress, device selection/switch and removal behavior without audible output or permanent system changes.
+- Changes in progress: CPAL 0.18.2, explicit audio host/device selection, opt-in native pipewire feature. Ubuntu 22.04 system PipeWire 0.3.48 is below CPAL native backend minimum 0.3.53, so old-baseline default remains ALSA; newer systems can build native backend explicitly.
+- Local evidence: native PipeWire and ALSA/pipewire-alsa each observed a real server stream, switched A→B, survived removal of active B, reached EOF and exited 0. Temporary null sinks removed and default sink unchanged; docs/qa/t23-linux.json records both paths. Fixture is silent: this does not claim acoustic loopback or listening quality.
+- New regression verifies CPAL DeviceChanged remains nonfatal while DeviceNotAvailable sets persistent device_error. Five audio unit tests pass. Ubuntu 24 CI now includes native PipeWire dev headers and validates combined vaapi,pipewire features; no old-baseline dependency requirement raised.
+
+## CI repair pass after independent items
+
+- T9 repair attempt 1: actual Ubuntu container failed because archive/security.ubuntu.com HTTP port 80 was unreachable. Switch apt sources to HTTPS, mount host public CA bundle read-only for bootstrap, require apt update errors to fail, and do the same in Debian 12 smoke. Contract failed before this implementation.
+- Windows matrix repair attempt 1: actual CI reached locked Rust tests but bindgen emitted conflicting packed/align for Clang AMX tile types included under Windows SDK packing. Preinclude immintrin.h before SDK pragmas; no header/type filtering, ABI test disabling or test removal. Await Windows CI proof.
+- T15 repair attempt 1: native-instrumented campaign failed before execution with incompatible ASan runtimes. Pass CC/CXX explicitly to FFmpeg configure and use external-clangrt so native and Rust instrumentation share Clang runtime; original 1024 MiB limit unchanged.
+- T9 repair attempt 2: HTTPS bootstrap succeeded, then clean Ubuntu image lacked make (run 46677058690, job 142747717603). Install build-essential in the baseline image; the targeted toolchain contract failed before this change and passes after. Windows/sanitizer runs on the prior branch are preserved rather than canceled.

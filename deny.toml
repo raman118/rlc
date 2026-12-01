@@ -30,5 +30,5 @@ version = "=9.1.1"
 allow = ["WTFPL"]
 [[licenses.exceptions]]
 name = "epaint_default_fonts"
-version = "=0.33.3"
+version = "=0.37.0"
 allow = ["OFL-1.1", "Ubuntu-font-1.0"]
