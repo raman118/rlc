@@ -18,7 +18,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [~] T12 Tag-triggered release workflow: all platforms, SHA256SUMS, provenance attestation, DRAFT release only
 - [~] T13 Sandbox design doc (max 10 lines) for SEC-02
 - [!] T14 Implement SEC-02 sandboxed demux/decode child process (after T13)
-- [ ] T15 REL-05: reproduce ASS fuzz RSS failure with sanitized native libs, fix, rerun same 1024 MiB limit
+- [!] T15 REL-05: reproduce ASS fuzz RSS failure with sanitized native libs, fix, rerun same 1024 MiB limit
 - [ ] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
 - [ ] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
 - [ ] T18 Dependencies job green: upgrade stack pulling paste/ttf-parser, or propose dated ignore in PR body
@@ -161,3 +161,16 @@ T14 root cause (five lines):
 3. T13 requires bounded versioned frame/audio/control IPC and syscall allowlists; those are not implemented by the harness.
 4. No Windows restricted-token/Job Object implementation or proof exists; substituting process spawning would not meet the design.
 5. SEC-02 remains NO-GO; the partial isolation experiment is a draft requiring careful review and completion before adoption.
+
+### T15
+- Verification first: preserve the exact REL-05 OOM artifact as an ASS corpus seed, verify ASan symbols in both native libass and avcodec, and rerun the same -runs=3000 -max_len=4096 -timeout=5 -rss_limit_mb=1024 gate.
+- Changes: Linux native sanitizer CI campaign with weekly schedule and retained failure artifacts. C/C++ native prefix is built with address sanitizer before Rust fuzzing; no thresholds or corpus limits relaxed.
+- CI prerequisite fix: earlier native source fetch failed with HTTP 618 jwt:expired; retry once using uncached URL after no-cache headers, while retaining exact SHA256 validation. No advisory ignore or digest change.
+- No clean native-sanitized campaign or RSS root-cause fix is yet proven. Existing single-input passes do not exonerate cumulative retention.
+
+T15 root cause (five lines):
+1. Recorded ASS campaign exceeded the unchanged 1024 MiB RSS budget (1626 MiB observed).
+2. The saved input alone/repeated previously passed; a cumulative retention root cause is not established.
+3. Original native libraries were not instrumented; this PR adds native ASan build and exact failure seed.
+4. A passing instrumented campaign and a demonstrated fix remain absent pending CI; no memory limit was increased.
+5. Keep REL-05 NO-GO until the same campaign reproduces, the cause is fixed, and the 1024 MiB gate passes.
