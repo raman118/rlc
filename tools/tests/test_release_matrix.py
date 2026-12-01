@@ -27,6 +27,8 @@ class ReleaseMatrixTests(unittest.TestCase):
         for platform in ('linux', 'windows', 'macos'):
             with self.subTest(platform=platform):
                 commands = '\n'.join(step.get('run', '') for step in jobs[platform]['steps'])
+                if platform == 'linux':
+                    self.assertIn('build-essential', commands)
                 self.assertIn('cargo build --locked', commands)
                 self.assertIn('cargo test --locked --workspace', commands)
         for path in (root / '.github/workflows').glob('*.yml'):
