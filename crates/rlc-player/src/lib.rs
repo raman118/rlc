@@ -248,6 +248,7 @@ impl Player {
     /// A full control queue returns an error; callers may retry. An audio-device
     /// reset failure stops playback and must be surfaced to the user.
     pub fn seek(&self, target_us: i64) -> Result<()> {
+        self.check_error()?;
         let target = target_us.max(0).min(self.duration_us.unwrap_or(i64::MAX));
         if self.commands.is_full() {
             return Err(MediaError::Backend("control queue full; retry seek".into()));
@@ -682,7 +683,7 @@ fn video_loop(
     runtime: &Runtime,
 ) -> Result<()> {
     let mut generation = 0;
-    let mut cursor_us = 0;
+    let mut cursor_us = Some(0);
     while !runtime.shared.stopped.load(Acquire) {
         let Ok(message) = input.recv_timeout(Duration::from_millis(10)) else {
             continue;
@@ -697,7 +698,7 @@ fn video_loop(
         if incoming != generation {
             generation = incoming;
             decoder.flush();
-            cursor_us = runtime.target_us.load(Acquire);
+            cursor_us = Some(runtime.target_us.load(Acquire));
         }
         let eof = matches!(message, Message::Eof(_));
         match message {
@@ -716,8 +717,17 @@ fn video_loop(
                 .timestamp()
                 .or(frame.pts())
                 .and_then(|p| tb.to_micros(p))
-                .unwrap_or(cursor_us);
-            cursor_us = pts.saturating_add(40_000);
+                .or(cursor_us)
+                .ok_or_else(|| {
+                    MediaError::Invalid(
+                        "video timestamps, duration and frame rate are unavailable".into(),
+                    )
+                })?;
+            cursor_us = tb
+                .to_micros(frame.duration())
+                .filter(|duration| *duration > 0)
+                .or_else(|| decoder.frame_duration_us())
+                .map(|duration| pts.saturating_add(duration));
             if pts < runtime.target_us.load(Acquire) {
                 continue;
             }

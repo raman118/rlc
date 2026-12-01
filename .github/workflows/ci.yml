@@ -28,6 +28,12 @@ jobs:
           echo "LIBRARY_PATH=$PWD/target/native-libass/install/lib" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=$PWD/target/native-libass/install/lib" >> "$GITHUB_ENV"
       - run: python3 tools/validate.py --stress 20
+      - name: Scheduled headless playback soak
+        if: github.event_name == 'schedule'
+        run: |
+          cargo build --locked -p rlc --bins
+          ffmpeg -v error -f lavfi -i testsrc2=size=64x48:rate=25 -t 60 -c:v ffv1 target/validation/soak-fixture.mkv
+          python3 tools/soak.py target/validation/soak-fixture.mkv --binary target/debug/rlc --headless --output target/validation/soak
       - name: Build public API documentation
         env:
           RUSTDOCFLAGS: '-D warnings'
