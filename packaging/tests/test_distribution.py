@@ -35,6 +35,24 @@ class DistributionTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 dist.elf_dependencies(Path('rlc'))
 
+    def test_native_ffmpeg_requires_lgpl_without_gpl_or_nonfree_flags(self):
+        native = self.base / 'native'
+        (native / 'lib').mkdir(parents=True)
+        (native / 'sources.json').write_bytes((ROOT / 'packaging/native/sources.json').read_bytes())
+        (native / 'lib/libavutil.so').touch()
+        cases = [('GPL version 3', '--disable-gpl'), ('LGPL version 2.1', '--enable-gpl'),
+                 ('LGPL version 2.1', '--enable-nonfree')]
+        for license_name, configuration in cases:
+            handle = types.SimpleNamespace(avutil_license=lambda: license_name.encode(),
+                                           avutil_configuration=lambda: configuration.encode())
+            with self.subTest(configuration=configuration), patch.object(dist.ctypes, 'CDLL', return_value=handle):
+                with self.assertRaisesRegex(ValueError, 'non-LGPL'):
+                    dist.require_lgpl(native)
+        handle = types.SimpleNamespace(avutil_license=lambda: b'LGPL version 2.1 or later',
+                                       avutil_configuration=lambda: b'--disable-gpl --disable-nonfree')
+        with patch.object(dist.ctypes, 'CDLL', return_value=handle):
+            self.assertEqual(dist.require_lgpl(native)['license'], 'LGPL version 2.1 or later')
+
     def test_copy_refuses_outside_destination(self):
         source = self.base / 'source'
         source.write_text('source')
