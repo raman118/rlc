@@ -53,13 +53,32 @@ fn backend(e: impl std::fmt::Display) -> MediaError {
 }
 impl AudioOutput {
     pub fn open(shared: Arc<PlaybackShared>) -> Result<(Self, Producer)> {
-        let device = cpal::default_host()
-            .default_output_device()
-            .ok_or_else(|| backend("no output device"))?;
+        let host = if let Ok(name) = std::env::var("RLC_AUDIO_HOST") {
+            let id = cpal::available_hosts()
+                .into_iter()
+                .find(|id| id.name().eq_ignore_ascii_case(&name))
+                .ok_or_else(|| backend(format!("audio host unavailable: {name}")))?;
+            cpal::host_from_id(id).map_err(backend)?
+        } else {
+            cpal::default_host()
+        };
+        let device = if let Ok(name) = std::env::var("RLC_AUDIO_DEVICE") {
+            host.output_devices()
+                .map_err(backend)?
+                .find(|device| {
+                    device
+                        .description()
+                        .is_ok_and(|description| description.name().contains(&name))
+                })
+                .ok_or_else(|| backend(format!("audio device unavailable: {name}")))?
+        } else {
+            host.default_output_device()
+                .ok_or_else(|| backend("no output device"))?
+        };
         let supported = device.default_output_config().map_err(backend)?;
         let format = supported.sample_format();
         let config: cpal::StreamConfig = supported.into();
-        let rate = config.sample_rate.0;
+        let rate = config.sample_rate;
         let channels = config.channels;
         let (producer, consumer) = rtrb::RingBuffer::new(rate as usize * channels as usize / 2);
         let (return_to, returned) = std::sync::mpsc::sync_channel(1);
@@ -114,14 +133,10 @@ where
     let errors = shared.clone();
     device
         .build_output_stream(
-            config,
+            *config,
             move |output: &mut [T], info| {
                 let ts = info.timestamp();
-                let latency = ts
-                    .playback
-                    .duration_since(&ts.callback)
-                    .unwrap_or_default()
-                    .as_micros() as i64;
+                let latency = ts.playback.duration_since(ts.callback).as_micros() as i64;
                 shared.latency_us.store(latency, Release);
                 let paused = shared.paused.load(Acquire);
                 let generation = shared.generation.load(Acquire);
@@ -159,12 +174,16 @@ where
                         .fetch_add(1, std::sync::atomic::Ordering::Relaxed);
                 }
             },
-            move |_| {
-                errors.device_error.store(true, Release);
-            },
+            move |error| report_stream_error(&errors, error),
             None,
         )
         .map_err(backend)
+}
+
+fn report_stream_error(shared: &PlaybackShared, error: cpal::Error) {
+    if error.kind() != cpal::ErrorKind::DeviceChanged {
+        shared.device_error.store(true, Release);
+    }
 }
 
 fn next_sample(
@@ -307,6 +326,17 @@ fn samples(frame: &ffmpeg::frame::Audio) -> Vec<f32> {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[test]
+    fn route_change_is_nonfatal_but_removed_device_is_persistent_failure() {
+        let shared = PlaybackShared::default();
+        report_stream_error(&shared, cpal::Error::new(cpal::ErrorKind::DeviceChanged));
+        assert!(!shared.device_error.load(Acquire));
+        report_stream_error(
+            &shared,
+            cpal::Error::new(cpal::ErrorKind::DeviceNotAvailable),
+        );
+        assert!(shared.device_error.load(Acquire));
+    }
     #[test]
     fn old_callback_preserves_new_seek_generation_even_when_paused() {
         let shared = PlaybackShared::default();
