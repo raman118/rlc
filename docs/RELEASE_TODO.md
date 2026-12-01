@@ -14,7 +14,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [~] T8 Generate winget manifest, Homebrew cask/tap, AUR PKGBUILD with real hashes (don't submit)
 - [~] T9 Linux release build in old-glibc container; test on Debian 12 + Fedora
 - [~] T10 CI assertion: bundled FFmpeg is LGPL only (fail on --enable-gpl/--enable-nonfree)
-- [ ] T11 Resolve the 57 missing notices; ship THIRD_PARTY_NOTICES + source offer in artifacts
+- [!] T11 Resolve the 57 missing notices; ship THIRD_PARTY_NOTICES + source offer in artifacts
 - [ ] T12 Tag-triggered release workflow: all platforms, SHA256SUMS, provenance attestation, DRAFT release only
 - [ ] T13 Sandbox design doc (max 10 lines) for SEC-02
 - [ ] T14 Implement SEC-02 sandboxed demux/decode child process (after T13)
@@ -128,3 +128,15 @@ T4 root cause (five lines):
 - Verification first: added negative tests for GPL license, --enable-gpl and --enable-nonfree, plus an allowed LGPL configuration.
 - Existing require_lgpl queries the actual native avutil library and rejects host source-manifest drift; Linux/Windows packaging already calls it. Minimum change is regression coverage, executed by infrastructure CI, with real native enforcement retained in distribution CI.
 - Local evidence: targeted require_lgpl test passes; no host FFmpeg bundled. Real native library provenance still requires successful distribution artifact jobs.
+
+### T11
+- Verification first: reran locked inventory and reproduced exactly 57 missing notice packages. Fetch exact upstream notices only at commits recorded inside published crate archives; retain hashes and URLs and reject provenance/digest drift.
+- Changes: curate upstream notices with commit/hash provenance; inventory includes validated curated texts; artifact license directories include factual SOURCE_OFFER.txt with source/rebuild instructions and explicit NO-GO for unresolved obligations.
+- Local evidence: rerun inventory recovered 49 exact-commit notices; all curated SHA256 values validated. Remaining: block@0.1.6, dispatch@0.2.0, ffmpeg-sys-next@9.1.1, hexf-parse@0.2.1, malloc_buf@0.0.6, r-efi@6.0.0, winapi-i686-pc-windows-gnu@0.4.0, winapi-x86_64-pc-windows-gnu@0.4.0.
+
+T11 root cause (five lines):
+1. Original locked inventory reproduced 57 missing notice packages; 49 now have verified upstream commit/hash notice records.
+2. Eight packages still lack published commit metadata or a located standalone notice at that exact commit.
+3. SPDX metadata alone was not substituted for package-specific notice obligations.
+4. Exact transitive bundled native source/notice obligations remain uncollected; SOURCE_OFFER.txt states this gate explicitly.
+5. Needs provenance review for those eight and native transitive source collection before redistribution; NO-GO remains.

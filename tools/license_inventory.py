@@ -16,6 +16,9 @@ metadata = json.loads(subprocess.check_output(['cargo', 'metadata', '--locked', 
 inventory = []
 notices = ['RLC third-party crate notices\nGenerated from Cargo.lock; see native-build.txt for system dependencies.\n']
 missing = []
+curated_root = ROOT / 'packaging/notices'
+curated_path = curated_root / 'provenance.json'
+curated = json.loads(curated_path.read_text()) if curated_path.exists() else {}
 for package in sorted(metadata['packages'], key=lambda p: (p['name'], p['version'])):
     base = Path(package['manifest_path']).parent
     files = []
@@ -25,6 +28,19 @@ for package in sorted(metadata['packages'], key=lambda p: (p['name'], p['version
         name = path.name.lower()
         if name.startswith(('license', 'licence', 'copyright', 'copying', 'notice')) or (path.suffix == '.txt' and name.startswith(('ofl', 'ufl'))):
             files.append(path)
+    key = package['name'] + '@' + package['version']
+    override = curated.get(key, {})
+    if not files and override.get('files'):
+        vcs = json.loads((base / '.cargo_vcs_info.json').read_text())
+        if override['declared_license'] != package['license']:
+            raise SystemExit('curated notice license mismatch: ' + key)
+        for record in override['files']:
+            path = (curated_root / record['file']).resolve()
+            if not path.is_relative_to(curated_root.resolve()) or record['commit'] != vcs['git']['sha1']:
+                raise SystemExit('curated notice provenance mismatch: ' + key)
+            if hashlib.sha256(path.read_bytes()).hexdigest() != record['sha256']:
+                raise SystemExit('curated notice checksum mismatch: ' + key)
+            files.append(path)
     # Registry packages normally contain license texts. A declared SPDX grant
     # alone is inventoried, but not silently treated as a complete notice bundle.
     if package['source'] and not files:
@@ -33,7 +49,7 @@ for package in sorted(metadata['packages'], key=lambda p: (p['name'], p['version
             'source': package['source'], 'repository': package['repository'], 'notices': []}
     for path in files:
         data = path.read_bytes()
-        label = str(path.relative_to(base))
+        label = str(path.relative_to(base) if path.is_relative_to(base) else path.relative_to(curated_root))
         item['notices'].append({'file': label, 'sha256': hashlib.sha256(data).hexdigest()})
         notices.append(f"\n===== {package['name']} {package['version']} / {label} =====\n" + data.decode('utf-8', errors='replace'))
     inventory.append(item)
