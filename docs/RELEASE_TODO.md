@@ -4,7 +4,7 @@ Release status: **NO-GO** until all release gates close. Never merge, tag, relea
 
 Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pending; [!] blocked with a five-line root cause.
 
-- [ ] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
+- [~] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
 - [ ] T2 Headless playback smoke test on fixture, all OSes, clean shutdown
 - [ ] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
 - [ ] T4 Lower macOS deployment target below 15 (or evidence why not)
@@ -34,3 +34,10 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - Assumptions: preserve existing Karpathy sections; stack each item on its predecessor; Linux host builds are checks only.
 - Verification first: verify all four guideline sections, exactly 23 checklist entries, clean bootstrap diff, and GitHub PR creation.
 - Existing AGENTS.md contains all four guideline sections; no append required.
+
+### T1
+- Verification first: `python3 -m unittest discover -s tools/tests -p test_release_matrix.py` failed on the filtered PR trigger before implementation.
+- Changes: distribution jobs now cover Ubuntu 22.04, windows-latest, macOS 14 ARM and macOS 15 Intel; locked workspace tests precede builds on every OS. All PRs run the matrix, including stacked PRs.
+- Assumptions: existing native build and installer jobs supply dependencies; the current macOS deployment target remains for T4.
+- Local evidence: targeted matrix contract passes; no release artifacts built on the host.
+- CI evidence pending. Windows artifact: distribution-windows; manually extract portable ZIP, run `rlc.exe play sample.mkv --exit-at-eof`, then install/uninstall EXE and MSI and verify removal.

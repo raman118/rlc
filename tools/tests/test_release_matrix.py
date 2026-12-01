@@ -1,0 +1,27 @@
+"""Release builds and tests must cover the supported runner baseline."""
+from pathlib import Path
+import sys
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from check_infrastructure import load_yaml
+
+
+class ReleaseMatrixTests(unittest.TestCase):
+    def test_locked_build_and_tests_on_each_platform(self):
+        root = Path(__file__).resolve().parents[2]
+        workflow = load_yaml((root / '.github/workflows/distribution.yml').read_text())
+        self.assertIsNone(workflow['on']['pull_request'])
+        jobs = workflow['jobs']
+        self.assertEqual(jobs['linux']['runs-on'], 'ubuntu-22.04')
+        self.assertEqual(jobs['windows']['runs-on'], 'windows-latest')
+        runners = {entry['runner'] for entry in jobs['macos']['strategy']['matrix']['include']}
+        self.assertEqual(runners, {'macos-14', 'macos-15-intel'})
+        for platform in ('linux', 'windows', 'macos'):
+            with self.subTest(platform=platform):
+                commands = '\n'.join(step.get('run', '') for step in jobs[platform]['steps'])
+                self.assertIn('cargo build --locked', commands)
+                self.assertIn('cargo test --locked --workspace', commands)
+        for path in (root / '.github/workflows').glob('*.yml'):
+            event = load_yaml(path.read_text()).get('on', {}).get('pull_request')
+            self.assertFalse(isinstance(event, dict) and ('branches' in event or 'branches-ignore' in event), path)
