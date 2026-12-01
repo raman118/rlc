@@ -279,3 +279,14 @@ T19 root cause (five lines):
 - Continued the Linux isolation experiment: explicit working directory /, no inherited stdin, dropped capabilities, x86_64 seccomp syscall allowlist, no new processes/ptrace/namespaces/non-Unix sockets, same CPU/memory/wall/log budgets.
 - Actual native five-frame decode passes under the allowlist. Adversarial probe verifies read-only selected media, hidden private host file, EPERM on Internet socket/fork, NoNewPrivs=1, and 1024 MiB address-space cap; docs/qa/t14-linux.json preserves evidence.
 - Rust CI now runs both native decode and denial probes; no unsandboxed fallback. Production Player IPC and Windows confinement remain missing, so SEC-02 is still NO-GO and PR remains NEEDS CAREFUL REVIEW.
+
+### T17 CI repair attempt 2
+- Loader-path fix passed; Ubuntu 22.04 host ffmpeg 4.4 does not support -fps_mode (run 46680273420). Use the equivalent long-supported -vsync vfr and retain assertions that generated packet intervals are variable.
+- Use 64x64 fixtures to meet baseline HEVC encoder minimum coding-unit requirements; no corpus category, frame count, metadata assertion, decode validation or RSS threshold removed. Verify generator on actual Ubuntu 22.04 in Podman before accepting.
+- Actual Ubuntu 22.04 Podman generator verification passed all five categories with distro FFmpeg 4.4. docs/qa/t17-ubuntu22.json records image digest, generation commands, fixture hashes and stream metadata. Only fixture data was generated locally, no release binaries/artifacts.
+- Full retained 43-seed sanitized campaign also passed: https://github.com/raman118/rlc/actions/runs/46680273378. Historical cumulative RSS attribution is still unproven; no code fix or full native-font sanitizer proof is claimed.
+
+### T14 bounded-termination correction
+- Verification first: an isolated sleeping child must hit the unchanged 15-second deadline and the supervisor must reap or report pending kernel I/O within five further seconds.
+- Removed the prototype's unbounded wait after SIGKILL. Uninterruptible kernel I/O cannot be promised forcibly reapable; report unreaped_after_kill rather than hang the supervisor. This limitation is another reason SEC-02/T16 stay open until complete production integration.
+- Host FFmpeg 9 removed legacy -vsync, so select the advertised VFR option from ffmpeg -h full: -fps_mode on newer CLI, -vsync on 4.4. This is one compatibility implementation, not a fallback that masks failed fixture generation. Both retain the same VFR assertions.
