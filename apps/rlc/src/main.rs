@@ -34,18 +34,20 @@ fn main() -> Result<()> {
             window::run(queue, false, None, config)?;
         }
         Some("--help" | "-h") => {
-            println!("rlc — a Rust media player\n\nUsage: rlc gui [file]\n       rlc play <file> [--sub <file>] [--config <file>] [--exit-at-eof]\n       rlc audio <file>\n       rlc playlist <list.m3u> [options]\n       rlc info <file>\n       rlc --version")
+            println!("rlc — a Rust media player\n\nUsage: rlc gui [file]\n       rlc play <file> [--headless] [--sub <file>] [--config <file>] [--exit-at-eof]\n       rlc audio <file>\n       rlc playlist <list.m3u> [options]\n       rlc info <file>\n       rlc --version")
         }
         Some("--version" | "-V") => println!("rlc {}", env!("CARGO_PKG_VERSION")),
         Some("play" | "audio" | "playlist") => {
             let terminal_audio = command.as_deref().is_some_and(|s| s == "audio");
             let path = args.next().context("usage: rlc play <file>")?;
             let mut exit_at_eof = false;
+            let mut headless = false;
             let mut subtitle = None;
             let mut config_path = None;
             while let Some(flag) = args.next() {
                 match flag.to_str() {
                     Some("--exit-at-eof") => exit_at_eof = true,
+                    Some("--headless") => headless = true,
                     Some("--config") => {
                         config_path = Some(std::path::PathBuf::from(
                             args.next().context("--config needs a file")?,
@@ -56,11 +58,18 @@ fn main() -> Result<()> {
                             args.next().context("--sub needs a file")?,
                         ))
                     }
-                    _ => bail!("usage: rlc play <file> [--exit-at-eof] [--sub <file>]"),
+                    _ => {
+                        bail!("usage: rlc play <file> [--headless] [--exit-at-eof] [--sub <file>]")
+                    }
                 }
             }
             let config = config::Config::load(config_path.as_deref())?;
-            if terminal_audio {
+            if headless {
+                if command.as_deref().is_none_or(|s| s != "play") || subtitle.is_some() {
+                    bail!("--headless requires play without subtitles");
+                }
+                play_headless(Path::new(&path))?;
+            } else if terminal_audio {
                 if subtitle.is_some() {
                     bail!("subtitles require the play window");
                 }
@@ -146,5 +155,21 @@ fn play(path: &Path) -> Result<()> {
         player.position_us() as f64 / 1_000_000.0,
         player.shared().underruns.load(Acquire)
     );
+    Ok(())
+}
+
+fn play_headless(path: &Path) -> Result<()> {
+    let player = rlc_player::Player::open(path)?;
+    let mut frames = 0usize;
+    while !player.finished() {
+        player.check_error()?;
+        if player.next_video_frame().is_some() {
+            frames += 1;
+        }
+        std::thread::sleep(std::time::Duration::from_millis(2));
+    }
+    player.check_error()?;
+    drop(player);
+    println!("Headless playback reached EOF; frames={frames}");
     Ok(())
 }
