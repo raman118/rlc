@@ -1,7 +1,8 @@
 RLC corresponding source and rebuild information
 
 The matching RLC source archive and exact FFmpeg/libass source archives accompany
-release artifacts. Cargo.lock pins Rust dependency versions and registry checksums;
+release artifacts. The matching -crate-sources.tar.gz archive includes exact locked Rust crates.
+Cargo.lock pins Rust dependency versions and registry checksums;
 `cargo vendor --locked --versioned-dirs` retrieves those exact source packages.
 Build instructions and native configure flags are in packaging/native/build.sh and
 the included native-build/configuration records. Native libraries remain shared
