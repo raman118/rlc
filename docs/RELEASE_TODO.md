@@ -266,3 +266,6 @@ T19 root cause (five lines):
 - Actual baseline CI reached locked workspace tests, then the corpus Python subprocess failed to load libpython3.12.so.1.0: https://github.com/raman118/rlc/actions/runs/46677932317.
 - Cause: native-prefix LD_LIBRARY_PATH assignment discarded setup-python's shared-runtime path. Prepend the native directory while retaining the existing loader path; no test skipped or changed.
 - Local verification: matrix contract and actionlint pass; actual interpreter+corpus proof must come from the new baseline CI run.
+
+### T15 retained campaign corpus
+- Keep all 43 local retained ASS inputs (19013 bytes, maximum 595) in the reproduced campaign rather than only basic plus the OOM artifact. The original 1024 MiB budget and 3000-run campaign remain unchanged. Passing the reduced seed set at 771 MiB did not establish the historical root cause.

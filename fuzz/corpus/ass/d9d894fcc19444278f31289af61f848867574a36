@@ -1,0 +1,12 @@
+[Script Info]
+ScriptTy+
+PlayResX: 12[80
+PlayResY: 720
+WrapStyle: 0
+
+[V4+ Styles]
+Fortart, End, Style,1,2,1,2,35,35,42,1
+
+[Events]
+Format: Layer, Start@@@@, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,ASS styled culign0,0ÿÿÿÿÿÿÿÿ:00:01.00,0:00:02.00,Default,,0,0,0,,ASS styled cue
