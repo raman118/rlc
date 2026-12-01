@@ -27,7 +27,7 @@ jobs:
         run: |
           sed -i 's|http://|https://|g' /etc/apt/sources.list
           apt-get -o Acquire::https::CaInfo=/host-ca-certificates.crt -o APT::Update::Error-Mode=any update
-          apt-get -o Acquire::https::CaInfo=/host-ca-certificates.crt install -y sudo curl ca-certificates git xz-utils
+          apt-get -o Acquire::https::CaInfo=/host-ca-certificates.crt install -y build-essential sudo curl ca-certificates git xz-utils
           curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.0
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
