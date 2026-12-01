@@ -8,7 +8,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [~] T2 Headless playback smoke test on fixture, all OSes, clean shutdown
 - [~] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
 - [!] T4 Lower macOS deployment target below 15 (or evidence why not)
-- [ ] T5 install.sh: network-aware, SHA256 hard-fail, per-user, --uninstall, keep offline mode
+- [~] T5 install.sh: network-aware, SHA256 hard-fail, per-user, --uninstall, keep offline mode
 - [ ] T6 install.ps1: same guarantees, Start menu, Open With, -Uninstall
 - [ ] T7 CI: run real one-liners per OS against a local fake release, launch, play, uninstall, assert clean
 - [ ] T8 Generate winget manifest, Homebrew cask/tap, AUR PKGBUILD with real hashes (don't submit)
@@ -95,3 +95,9 @@ T4 root cause (five lines):
 ### T3
 - Verification first: extend native ABI probe to assert header >=0.17.5 and runtime >=0.17.5, then run `cargo test --locked -p rlc-subs --lib abi_tests`. Windows CI must execute the same test; macOS deferred.
 - Local evidence: both ABI tests passed (header layout and runtime security floor); infrastructure/actionlint checks passed. Windows native include path exported for the same test in CI; macOS deferred.
+
+### T5
+- Verification first: new release transport test failed before release_base_url existed; existing checksum mismatch/offline/uninstall/rollback tests retained.
+- Changes: existing versioned network installer and offline entry point retained; add validated HTTPS release-base URL with loopback-only HTTP for real fake-release CI (T7). SHA256 missing/ambiguous/mismatched remains fatal before prefix creation.
+- Assumptions: explicit --version avoids guessing an unpublished latest release; per-user ~/.local and ownership-preserving --uninstall already implemented.
+- Local verification: packaging installer tests and shell syntax checks; network transport and offline safety tested without publishing or building artifacts.

@@ -50,6 +50,13 @@ class InstallerTests(unittest.TestCase):
                 tar.addfile(info, io.BytesIO(value))
         self.checksums.write_text(f'{installer.sha(self.archive)}  {self.archive.name}\n')
 
+    def test_release_url_requires_https_except_loopback(self):
+        for base in ['http://downloads.example.com', 'file:///tmp/release', 'http://localhost.example.com']:
+            with self.subTest(base=base), self.assertRaises(ValueError):
+                installer.release_base_url(base)
+        self.assertEqual(installer.release_base_url('http://127.0.0.1:8000/'), 'http://127.0.0.1:8000')
+        self.assertEqual(installer.release_base_url('https://example.com/releases/'), 'https://example.com/releases')
+
     def test_checksum_failure_does_not_create_installation(self):
         self.checksums.write_text('0' * 64 + '  fixture.tar.gz\n')
         with self.assertRaisesRegex(ValueError, 'checksum'):
