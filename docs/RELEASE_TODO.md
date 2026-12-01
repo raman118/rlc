@@ -10,7 +10,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [!] T4 Lower macOS deployment target below 15 (or evidence why not)
 - [~] T5 install.sh: network-aware, SHA256 hard-fail, per-user, --uninstall, keep offline mode
 - [~] T6 install.ps1: same guarantees, Start menu, Open With, -Uninstall
-- [ ] T7 CI: run real one-liners per OS against a local fake release, launch, play, uninstall, assert clean
+- [~] T7 CI: run real one-liners per OS against a local fake release, launch, play, uninstall, assert clean
 - [ ] T8 Generate winget manifest, Homebrew cask/tap, AUR PKGBUILD with real hashes (don't submit)
 - [ ] T9 Linux release build in old-glibc container; test on Debian 12 + Fedora
 - [ ] T10 CI assertion: bundled FFmpeg is LGPL only (fail on --enable-gpl/--enable-nonfree)
@@ -106,3 +106,10 @@ T4 root cause (five lines):
 - Verification first: added native PowerShell parser and checksum/transport rejection tests before install.ps1. Tests require Windows CI; no PowerShell is installed on this Linux host.
 - Changes: versioned HTTPS download (loopback fake-release support), exact single SHA256 match before execution, offline -Archive/-Checksums, per-user -Prefix and -Uninstall. Uses existing NSIS installer for owned files, Start menu and Open With; no privilege escalation. Release script copied into Windows artifacts before checksums.
 - Local evidence: workflow/actionlint and whitespace checks pass; native parsing, Start menu, Open With and cleanup remain Windows CI/manual gates.
+
+### T7
+- Verification first: define real curl|sh and Invoke-WebRequest|scriptblock smoke against a loopback fake release containing CI-built artifacts; require --version, headless playback, uninstall, integration cleanup, user-data preservation and SHA256 tamper rejection.
+- Changes: shared local HTTP release harness invokes actual released installer scripts on Linux/Windows; existing installer safety tests remain. macOS deferred.
+- Local evidence: Python compilation, existing installer tests and workflow/actionlint checks pass. Real binary/NSIS one-liner proof requires CI artifacts; no release artifacts built locally. Logs and exit codes uploaded as installer-smoke evidence.
+- Assumptions: video-only five-frame fixture from T2 avoids audio-device dependence; NSIS owns Windows Start menu/Open With integration.
+- T6 PR: https://github.com/raman118/rlc/pull/31 (initial GitHub GraphQL error recovered on retry).

@@ -60,6 +60,7 @@ jobs:
           printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' > target/distribution/alsa.conf
           export ALSA_CONFIG_PATH="$PWD/target/distribution/alsa.conf"
           python3 packaging/distribute.py checksums target/distribution/artifacts
+          python3 packaging/smoke_installers.py target/test-media/headless/fixture.mkv
           xvfb-run -a python3 packaging/smoke_linux.py target/distribution/sample.mkv
           xvfb-run -a python3 packaging/smoke_desktop.py target/distribution/sample.mkv
           sudo apt-get install -y ./target/distribution/artifacts/*.deb
@@ -80,6 +81,7 @@ jobs:
           path: |
             target/distribution/smoke
             target/distribution/desktop-smoke
+            target/distribution/installer-smoke
             target/distribution/native/*config.log
   windows:
     runs-on: windows-latest
@@ -132,6 +134,9 @@ jobs:
           python packaging/smoke_native.py target/distribution/windows-portable/rlc.exe target/distribution/sample.mkv --output target/distribution/smoke-portable
           if ($LASTEXITCODE -ne 0) { throw 'Portable probe failed' }
           Copy-Item install.ps1 target/distribution/artifacts/rlc-install.ps1
+          python packaging/distribute.py checksums target/distribution/artifacts
+          python packaging/smoke_installers.py target/test-media/headless/fixture.mkv
+          if ($LASTEXITCODE -ne 0) { throw 'Network installer smoke failed' }
           ./packaging/windows-smoke.ps1
           python packaging/distribute.py checksums target/distribution/artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
@@ -145,6 +150,7 @@ jobs:
           name: evidence-windows
           path: |
             target/distribution/smoke-*
+            target/distribution/installer-smoke
             target/distribution/*msi*.log
             target/distribution/native/*config.log
   macos:
