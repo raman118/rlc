@@ -71,6 +71,7 @@ def licenses(destination, native):
     run(['python3', ROOT / 'tools/license_inventory.py', '--output', output, '--native-info', native / 'sources.json'])
     shutil.copytree(output, destination, dirs_exist_ok=True)
     copy(ROOT / 'LICENSE', destination / 'RLC-LICENSE.txt')
+    copy(ROOT / 'packaging/SOURCE_OFFER.txt', destination / 'SOURCE_OFFER.txt')
     for item in json.loads((native / 'sources.json').read_text()).values():
         archive = WORK / 'downloads' / item['url'].rsplit('/', 1)[1]
         # Exact direct native source archives accompany every package; transitive

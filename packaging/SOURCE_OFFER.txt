@@ -1,0 +1,14 @@
+RLC corresponding source and rebuild information
+
+The matching RLC source archive and exact FFmpeg/libass source archives accompany
+release artifacts. Cargo.lock pins Rust dependency versions and registry checksums;
+`cargo vendor --locked --versioned-dirs` retrieves those exact source packages.
+Build instructions and native configure flags are in packaging/native/build.sh and
+the included native-build/configuration records. Native libraries remain shared
+and replaceable; the RLC source archive includes the build and packaging scripts.
+
+THIRD_PARTY_NOTICES.txt and inventory.json identify included crate notices and
+upstream sources. A release is NO-GO if inventory.json lists missing notices or
+if exact corresponding sources/notices for bundled transitive native libraries
+have not been collected. This document does not claim those unresolved release
+gates are satisfied. Do not redistribute an incomplete artifact set.
