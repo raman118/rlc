@@ -17,6 +17,11 @@ env:
 jobs:
   linux:
     runs-on: ubuntu-22.04
+    env:
+      # Container Git subprocesses must trust only this mounted checkout.
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: ${{ github.workspace }}
     container:
       image: ubuntu:22.04
       volumes:

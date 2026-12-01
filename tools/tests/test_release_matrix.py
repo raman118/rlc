@@ -17,6 +17,9 @@ class ReleaseMatrixTests(unittest.TestCase):
         python_steps = [step for step in jobs['linux']['steps'] if step.get('uses', '').startswith('actions/setup-python@')]
         self.assertEqual([step['with']['python-version'] for step in python_steps], ['3.12'])
         self.assertEqual(jobs['linux']['container']['image'], 'ubuntu:22.04')
+        self.assertEqual(jobs['linux']['env']['GIT_CONFIG_COUNT'], '1')
+        self.assertEqual(jobs['linux']['env']['GIT_CONFIG_KEY_0'], 'safe.directory')
+        self.assertEqual(jobs['linux']['env']['GIT_CONFIG_VALUE_0'], '${{ github.workspace }}')
         self.assertIn('/etc/ssl/certs/ca-certificates.crt:/host-ca-certificates.crt:ro', jobs['linux']['container']['volumes'])
         self.assertIn('debian-install', jobs['collect']['needs'])
         self.assertIn('debian:12', jobs['debian-install']['steps'][-1]['run'])

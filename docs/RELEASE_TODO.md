@@ -291,3 +291,17 @@ T19 root cause (five lines):
 - Removed the prototype's unbounded wait after SIGKILL. Uninterruptible kernel I/O cannot be promised forcibly reapable; report unreaped_after_kill rather than hang the supervisor. This limitation is another reason SEC-02/T16 stay open until complete production integration.
 - Host FFmpeg 9 removed legacy -vsync, so select the advertised VFR option from ffmpeg -h full: -fps_mode on newer CLI, -vsync on 4.4. This is one compatibility implementation, not a fallback that masks failed fixture generation. Both retain the same VFR assertions.
 - Actual sleeping-child verification: deadline enforced at 15.002 seconds, child killed/reaped, exit -9, unreaped_after_kill=false. docs/qa/t14-timeout.json records the observed bound; uninterruptible kernel I/O remains explicitly unproven.
+
+## Resumption audit (2026-12-02, current session)
+
+- Read-only GitHub inspection found no open RLC PRs. PRs #23–#60 were merged externally, many into intermediate stack branches; this does not mean their changes reached main. No merge/tag/release action was issued here.
+- Current main is 4a41021; the complete existing tree is retained at 0eb6a44 on rel/T17-baseline-corpus-cli. Continue from that tree and restore its review path to main, preserving the earlier macOS deferral and NO-GO.
+- Latest inspected distribution run 46683458236 failed before artifact upload: Linux packaging's Git timestamp lookup rejected checkout ownership; Windows ffmpeg-sys-next generated conflicting packed/aligned __tile1024i_str bindings. Debian/Fedora/package collection therefore did not execute.
+- Rust run 46685703667 still rejects dwrote MPL-2.0 under the unchanged license policy. T11's remaining Rust notice queue is dispatch and ffmpeg-sys-next; native transitive obligations remain open. T14/T16 require full production IPC/isolation; T15 has passing instrumented campaigns but no established historical RSS cause. Signing remains unconfigured.
+
+### T9 resumed: exact-path container Git trust
+- Verification before implementation: the new workflow contract failed on absent Linux job Git configuration. An actual temporary checkout with simulated different ownership fails with exit 128, then succeeds with exact-path safe.directory configuration.
+- Minimum change: Linux job passes safe.directory only for github.workspace to all Git subprocesses, including packaging tests/source collection. No wildcard trust or global host configuration change.
+- Local validation: release matrix contract and infrastructure/actionlint pass. No real release artifacts built locally; hosted distribution evidence remains pending. T9 stays [~].
+
+- Restored review path: https://github.com/raman118/rlc/pull/61 (draft, existing work only, base main).
