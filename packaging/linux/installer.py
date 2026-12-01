@@ -15,6 +15,7 @@ import tarfile
 import tempfile
 import urllib.error
 import urllib.request
+from urllib.parse import urlsplit
 
 APP_ID = 'io.github.raman118.rlc'
 PRIVATE = Path('lib/rlc-desktop')
@@ -206,12 +207,22 @@ def refresh(prefix):
         subprocess.run([executable, str(directory)], check=False, timeout=20)
 
 
+def release_base_url(value):
+    parsed = urlsplit(value)
+    if parsed.username or parsed.password or parsed.query or parsed.fragment or not parsed.hostname:
+        raise ValueError('invalid release base URL')
+    if parsed.scheme != 'https' and not (parsed.scheme == 'http' and parsed.hostname in {'localhost', '127.0.0.1', '::1'}):
+        raise ValueError('release downloads require HTTPS (HTTP allowed only for loopback CI)')
+    return value.rstrip('/')
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--prefix', type=Path, default=Path.home() / '.local')
     parser.add_argument('--archive', type=Path)
     parser.add_argument('--checksums', type=Path)
     parser.add_argument('--version', help='published numeric release version to download; never assumes latest exists')
+    parser.add_argument('--release-base-url', default='https://github.com/raman118/rlc/releases/download', help='release server; HTTPS or loopback HTTP for CI')
     parser.add_argument('--uninstall', action='store_true')
     args = parser.parse_args()
     if sys.version_info < (3, 9):
@@ -229,7 +240,7 @@ def main():
         with tempfile.TemporaryDirectory(prefix='rlc-download-') as temporary:
             output = Path(temporary)
             name = 'rlc-' + args.version + '-linux-x86_64.tar.gz'
-            base = 'https://github.com/raman118/rlc/releases/download/v' + args.version + '/'
+            base = release_base_url(args.release_base_url) + '/v' + args.version + '/'
             for file in [name, 'SHA256SUMS']:
                 with urllib.request.urlopen(base + file, timeout=60) as source, (output / file).open('wb') as target:
                     shutil.copyfileobj(source, target)

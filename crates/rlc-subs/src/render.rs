@@ -286,9 +286,14 @@ impl Drop for AssRenderer {
     }
 }
 
-#[cfg(all(test, unix))]
+#[cfg(test)]
 mod abi_tests {
     use super::*;
+    #[test]
+    fn native_library_meets_security_floor() {
+        // SAFETY: the version query takes no arguments and returns a value.
+        assert!(unsafe { ass_library_version() } >= 0x01705000);
+    }
     #[test]
     fn image_layout_matches_native_header() {
         use std::mem::{align_of, offset_of, size_of};
@@ -298,13 +303,16 @@ mod abi_tests {
             .join(std::process::id().to_string());
         std::fs::create_dir_all(&dir).unwrap();
         let source = dir.join("ass_layout.c");
-        let binary = dir.join("ass_layout");
+        let binary = dir.join(format!("ass_layout{}", std::env::consts::EXE_SUFFIX));
         std::fs::write(
             &source,
             r#"
 #include <stddef.h>
 #include <stdio.h>
 #include <ass/ass.h>
+#if LIBASS_VERSION < 0x01705000
+#error libass_0_17_5_or_newer_required
+#endif
 int main(void) {
   printf("%zu %zu %zu %zu %zu %zu %zu %zu %zu %zu %zu\n",
     sizeof(ASS_Image), _Alignof(ASS_Image), offsetof(ASS_Image, w),
@@ -316,7 +324,9 @@ int main(void) {
 "#,
         )
         .unwrap();
-        let mut cc = Command::new("cc");
+        let compiler = std::env::var_os("CC")
+            .unwrap_or_else(|| if cfg!(windows) { "gcc" } else { "cc" }.into());
+        let mut cc = Command::new(compiler);
         if let Some(include) = std::env::var_os("RLC_ASS_INCLUDE") {
             cc.arg("-I").arg(include);
         }
