@@ -1,0 +1,36 @@
+# RLC release checklist
+
+Release status: **NO-GO** until all release gates close. Never merge, tag, release, publish, or submit packages during this run.
+
+Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pending; [!] blocked with a five-line root cause.
+
+- [ ] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
+- [ ] T2 Headless playback smoke test on fixture, all OSes, clean shutdown
+- [ ] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
+- [ ] T4 Lower macOS deployment target below 15 (or evidence why not)
+- [ ] T5 install.sh: network-aware, SHA256 hard-fail, per-user, --uninstall, keep offline mode
+- [ ] T6 install.ps1: same guarantees, Start menu, Open With, -Uninstall
+- [ ] T7 CI: run real one-liners per OS against a local fake release, launch, play, uninstall, assert clean
+- [ ] T8 Generate winget manifest, Homebrew cask/tap, AUR PKGBUILD with real hashes (don't submit)
+- [ ] T9 Linux release build in old-glibc container; test on Debian 12 + Fedora
+- [ ] T10 CI assertion: bundled FFmpeg is LGPL only (fail on --enable-gpl/--enable-nonfree)
+- [ ] T11 Resolve the 57 missing notices; ship THIRD_PARTY_NOTICES + source offer in artifacts
+- [ ] T12 Tag-triggered release workflow: all platforms, SHA256SUMS, provenance attestation, DRAFT release only
+- [ ] T13 Sandbox design doc (max 10 lines) for SEC-02
+- [ ] T14 Implement SEC-02 sandboxed demux/decode child process (after T13)
+- [ ] T15 REL-05: reproduce ASS fuzz RSS failure with sanitized native libs, fix, rerun same 1024 MiB limit
+- [ ] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
+- [ ] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
+- [ ] T18 Dependencies job green: upgrade stack pulling paste/ttf-parser, or propose dated ignore in PR body
+- [ ] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
+- [ ] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
+- [ ] T21 Wayland: native Wayland + XWayland, fractional scaling, mixed 144Hz+60Hz monitors, window move between displays
+- [ ] T22 Hybrid GPU: wgpu adapter selection Intel+NVIDIA (explicit pick, fallback, no crash if dGPU sleeps); VAAPI on Intel, check NVIDIA path
+- [ ] T23 Audio: cpal on native PipeWire and ALSA via pipewire-alsa; device switch and hotplug
+
+## Execution evidence
+
+### T0
+- Assumptions: preserve existing Karpathy sections; stack each item on its predecessor; Linux host builds are checks only.
+- Verification first: verify all four guideline sections, exactly 23 checklist entries, clean bootstrap diff, and GitHub PR creation.
+- Existing AGENTS.md contains all four guideline sections; no append required.
