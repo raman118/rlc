@@ -17,7 +17,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [!] T11 Resolve the 57 missing notices; ship THIRD_PARTY_NOTICES + source offer in artifacts
 - [~] T12 Tag-triggered release workflow: all platforms, SHA256SUMS, provenance attestation, DRAFT release only
 - [~] T13 Sandbox design doc (max 10 lines) for SEC-02
-- [ ] T14 Implement SEC-02 sandboxed demux/decode child process (after T13)
+- [!] T14 Implement SEC-02 sandboxed demux/decode child process (after T13)
 - [ ] T15 REL-05: reproduce ASS fuzz RSS failure with sanitized native libs, fix, rerun same 1024 MiB limit
 - [ ] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
 - [ ] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
@@ -149,3 +149,15 @@ T11 root cause (five lines):
 ### T13
 - Verification first: require at most ten design lines covering OS enforcement, bounded IPC, ownership, resource budgets and adversarial verification.
 - Evidence: docs/SEC-02-DESIGN.md has exactly ten lines and retains SEC-02 NO-GO until full-path proof. User override allows committing the design without waiting for approval.
+
+### T14
+- Verification first: verify namespace launch is supported, run existing native audit_decode child against the T2 fixture with read-only media/runtime, no host home/network, 1024 MiB address-space cap, 10-second CPU and 15-second wall limit; require successful reap.
+- Changes: Linux fail-closed sandbox decode harness; no fallback without bwrap/prlimit, regular media descriptor only, bounded logs, explicit production_player_isolated=false and sec02_closed=false. This is a reviewable process-isolation experiment, not completion of SEC-02.
+- Local evidence: native audit_decode child decoded the real fixture and exited under isolation; adversarial probe could read selected media but could not read a host-private file or reach a host loopback listener. Results: target/sandbox/t14.json and denial.json.
+
+T14 root cause (five lines):
+1. The verified Linux harness isolates only the audit decode child, not the production Player pipeline.
+2. Production Player still owns native demux/codec parameters and subtitle/font parsing in-process.
+3. T13 requires bounded versioned frame/audio/control IPC and syscall allowlists; those are not implemented by the harness.
+4. No Windows restricted-token/Job Object implementation or proof exists; substituting process spawning would not meet the design.
+5. SEC-02 remains NO-GO; the partial isolation experiment is a draft requiring careful review and completion before adoption.
