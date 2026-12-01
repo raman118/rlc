@@ -41,3 +41,5 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - Assumptions: existing native build and installer jobs supply dependencies; the current macOS deployment target remains for T4.
 - Local evidence: targeted matrix contract passes; no release artifacts built on the host.
 - CI evidence pending. Windows artifact: distribution-windows; manually extract portable ZIP, run `rlc.exe play sample.mkv --exit-at-eof`, then install/uninstall EXE and MSI and verify removal.
+- CI fix attempt 1: macOS Intel exposed Bash 3.2 nounset failure on empty option arrays in packaging/native/build.sh; use unset-safe array expansion. Verify shell syntax locally and native build in CI.
+- Platform blocker observed: macOS 14 job annotation says `The configuration macos-14-arm64-us-default is not supported`; no OS evidence claimed.
