@@ -16,7 +16,8 @@ class ReleaseMatrixTests(unittest.TestCase):
         self.assertEqual(jobs['linux']['runs-on'], 'ubuntu-22.04')
         python_steps = [step for step in jobs['linux']['steps'] if step.get('uses', '').startswith('actions/setup-python@')]
         self.assertEqual([step['with']['python-version'] for step in python_steps], ['3.12'])
-        self.assertEqual(jobs['linux']['container'], 'ubuntu:22.04')
+        self.assertEqual(jobs['linux']['container']['image'], 'ubuntu:22.04')
+        self.assertIn('/etc/ssl/certs/ca-certificates.crt:/host-ca-certificates.crt:ro', jobs['linux']['container']['volumes'])
         self.assertIn('debian-install', jobs['collect']['needs'])
         self.assertIn('debian:12', jobs['debian-install']['steps'][-1]['run'])
         self.assertIn('rlc play', jobs['rpm-install']['steps'][-1]['run'])
@@ -26,6 +27,8 @@ class ReleaseMatrixTests(unittest.TestCase):
         for platform in ('linux', 'windows', 'macos'):
             with self.subTest(platform=platform):
                 commands = '\n'.join(step.get('run', '') for step in jobs[platform]['steps'])
+                if platform == 'linux':
+                    self.assertIn('build-essential', commands)
                 self.assertIn('cargo build --locked', commands)
                 self.assertIn('cargo test --locked --workspace', commands)
         for path in (root / '.github/workflows').glob('*.yml'):
