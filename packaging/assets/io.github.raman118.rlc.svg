@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-label="RLC play orbit">
+  <defs>
+    <linearGradient id="body" x1="0" y1="0" x2="1" y2="1">
+      <stop stop-color="#17375b"/><stop offset="1" stop-color="#0b172c"/>
+    </linearGradient>
+    <linearGradient id="orbit" x1="0" y1="1" x2="1" y2="0">
+      <stop stop-color="#2dd4bf"/><stop offset="1" stop-color="#70baff"/>
+    </linearGradient>
+  </defs>
+  <rect x="24" y="24" width="464" height="464" rx="112" fill="url(#body)"/>
+  <rect x="25" y="25" width="462" height="462" rx="111" fill="none" stroke="#a3caff" stroke-opacity=".18" stroke-width="2"/>
+  <path d="M369 146a158 158 0 1 0 0 220" fill="none" stroke="url(#orbit)" stroke-width="32" stroke-linecap="round"/>
+  <path d="M218 165c-9-6-21 1-21 12v158c0 11 12 18 21 12l125-79c9-6 9-18 0-24Z" fill="#f5fbff"/>
+</svg>

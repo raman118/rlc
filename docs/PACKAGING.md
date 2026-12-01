@@ -1,8 +1,13 @@
-# Building and packaging
+# Development builds and legacy staging
+
+For standalone packages, installers, CI and signing, see
+[DISTRIBUTION.md](DISTRIBUTION.md). The staging script described below is a
+development convenience; it does not produce the new bundled release packages.
 
 The project is LGPL-2.1-or-later. VLC is an architectural reference, not bundled
-source. Release archives currently contain rlc and its license/docs/desktop file;
-native libraries remain dynamically linked and must be supplied by the platform.
+source. The legacy staging archive contains rlc and its license/docs/desktop
+file; its native libraries remain dynamically linked and platform-supplied.
+The new distribution builder bundles reviewed native libraries separately.
 Do not redistribute the development machine's FFmpeg build without checking its
 actual enabled components and their corresponding redistribution obligations.
 
@@ -63,7 +68,7 @@ A bad file is shown as an open error; use Open to recover.
 
 The Rust architecture and device/window libraries are portable, but native
 FFmpeg/libass discovery, signing, installers and actual playback on these OSes
-have not been tested. Use native FFmpeg and libass development distributions and
+have not been tested. New distribution definitions are documented separately. Use native FFmpeg and libass development distributions and
 configure their linker/pkg-config paths. Do not advertise these builds as
 verified releases until cross-platform CI and playback tests exist.
 
@@ -87,4 +92,5 @@ the bundle is complete. The development FFmpeg package declares GPL-3.0-only and
 uses --enable-gpl --enable-version3. RLC source remains LGPL-2.1-or-later; the
 redistribution terms of a linked package depend on all components. Shipping needs
 complete notices/corresponding-source handling or a reviewed LGPL-only native
-build. Signing, SBOM attestation and platform installers remain release work.
+build. See DISTRIBUTION.md for the new installer definitions, signing procedures and
+remaining release verification work.

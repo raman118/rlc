@@ -1,0 +1,42 @@
+name: Flatpak artifact
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+    paths: ['packaging/flatpak/**', '.github/workflows/flatpak.yml']
+permissions:
+  contents: read
+jobs:
+  flatpak:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+      - name: SDK and offline source preparation
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y flatpak flatpak-builder ffmpeg
+          rustup toolchain install 1.100.0 --profile minimal
+          flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
+          flatpak install --user --noninteractive flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08 org.freedesktop.Sdk.Extension.rust-stable//25.08 org.freedesktop.Sdk.Extension.llvm20//25.08
+          python3 packaging/flatpak/prepare.py
+      - name: Build bundle, install, probe, uninstall
+        run: |
+          version=$(python3 packaging/distribute.py version)
+          flatpak-builder --user --force-clean --repo=target/distribution/flatpak-repo target/distribution/flatpak-build target/distribution/flatpak-input/io.github.raman118.rlc.json
+          mkdir -p target/distribution/artifacts
+          flatpak build-bundle target/distribution/flatpak-repo "target/distribution/artifacts/rlc-$version-linux-x86_64.flatpak" io.github.raman118.rlc
+          flatpak install --user --noninteractive "target/distribution/artifacts/rlc-$version-linux-x86_64.flatpak"
+          flatpak run io.github.raman118.rlc --version
+          ffmpeg -v error -f lavfi -i testsrc2=size=320x180:rate=24 -f lavfi -i sine=frequency=440 -t 2 -c:v mpeg4 -c:a pcm_s16le target/distribution/sample.mkv
+          flatpak run io.github.raman118.rlc info "$PWD/target/distribution/sample.mkv"
+          flatpak uninstall --user --noninteractive io.github.raman118.rlc
+          if flatpak info --user io.github.raman118.rlc; then exit 1; fi
+          cp target/distribution/flatpak-input/io.github.raman118.rlc.json target/distribution/artifacts/flatpak-build-manifest.json
+          python3 packaging/distribute.py checksums target/distribution/artifacts
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: flatpak-candidate
+          path: target/distribution/artifacts/*
+          if-no-files-found: error

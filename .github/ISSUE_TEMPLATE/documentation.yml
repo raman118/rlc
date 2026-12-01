@@ -1,0 +1,21 @@
+name: Documentation improvement
+description: Report unclear, incorrect or missing documentation.
+labels: [documentation, 'status: needs-triage']
+body:
+  - type: input
+    id: location
+    attributes:
+      label: Document and section
+    validations:
+      required: true
+  - type: textarea
+    id: problem
+    attributes:
+      label: What is unclear or incorrect?
+      description: Include the actual behavior or source reference when known.
+    validations:
+      required: true
+  - type: textarea
+    id: improvement
+    attributes:
+      label: Suggested improvement

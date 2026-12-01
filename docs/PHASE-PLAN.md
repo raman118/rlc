@@ -1,15 +1,14 @@
 # Delivery phases
 
-After every implementation phase: run cargo fmt, cargo clippy -- -D warnings,
-and cargo test; fix failures, commit, push a phase branch and open a pull request.
-Report what exists, what was actually verified, and what comes next, then
-continue to the next phase without requesting permission (updated user
-instruction). Never merge a PR without authorization.
-The user authorized pushes and PR creation on 2026-11-30.
+This is the historical implementation plan for Phases 0–8. Current contribution
+and release processes live in CONTRIBUTING.md, ROADMAP.md and DISTRIBUTION.md.
+Earlier session-specific push/PR authorization is superseded: do not push,
+merge, dispatch remote workflows or publish without current owner authorization.
 
-Phase 0 has no Cargo workspace: attempt the requested checks and record that
-no manifest exists rather than claiming a pass. An empty repository needs one
-empty bootstrap commit on main so the documentation branch can open a PR.
+The historical phase gates were formatting, warning-denied Clippy and tests,
+with phase-specific execution evidence. Their completion does not establish
+production readiness or verified cross-platform playback. Phase 0 predated the
+Cargo workspace; its lack of Cargo checks is recorded in RECON.md.
 
 | Phase | Deliverable | Validation gate |
 | --- | --- | --- |

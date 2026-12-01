@@ -1,0 +1,30 @@
+name: Feature or design proposal
+description: Explain the user problem and proposed scope.
+labels: [enhancement, 'status: needs-triage']
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: User problem
+      description: Who is affected, and what can they not do with the current implementation?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposal and alternatives
+      description: Include alternatives considered and architecture, dependency, license or platform implications.
+    validations:
+      required: true
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria and validation
+      description: Describe observable outcomes, tests and any devices/platforms needed.
+    validations:
+      required: true
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope and roadmap relationship
+      description: Link related issues or roadmap work; distinguish necessary changes from optional follow-ups.

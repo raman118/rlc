@@ -1,0 +1,4 @@
+#!/bin/sh
+set -eu
+rlc_appdir=${APPDIR:-$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)}
+exec "$rlc_appdir/usr/bin/rlc" "$@"

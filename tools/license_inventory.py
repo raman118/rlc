@@ -8,6 +8,7 @@ import subprocess
 
 ROOT = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--native-info', type=Path, help='pinned native build source manifest')
 parser.add_argument('--output', type=Path, default=ROOT / 'target/licenses')
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=True)
@@ -39,6 +40,11 @@ for package in sorted(metadata['packages'], key=lambda p: (p['name'], p['version
 (args.output / 'inventory.json').write_text(json.dumps({'packages': inventory, 'missing_notice_files': missing}, indent=2) + '\n')
 (args.output / 'THIRD_PARTY_NOTICES.txt').write_text('\n'.join(notices) + '\n')
 with (args.output / 'native-build.txt').open('w') as out:
-    for cmd in [['rustc', '-Vv'], ['ffmpeg', '-version'], ['pkg-config', '--modversion', 'libass', 'libavcodec', 'libavformat']]:
+    commands = [['rustc', '-Vv']]
+    if args.native_info:
+        out.write(args.native_info.read_text() + '\n')
+    else:
+        commands += [['ffmpeg', '-version'], ['pkg-config', '--modversion', 'libass', 'libavcodec', 'libavformat']]
+    for cmd in commands:
         subprocess.run(cmd, cwd=ROOT, stdout=out, stderr=subprocess.STDOUT, check=True)
 print(json.dumps({'packages': len(inventory), 'missing_notice_files': missing}))

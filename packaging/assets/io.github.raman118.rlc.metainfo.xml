@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>io.github.raman118.rlc</id>
+  <name>RLC</name>
+  <summary>Play local audio and video</summary>
+  <metadata_license>CC0-1.0</metadata_license>
+  <project_license>LGPL-2.1-or-later</project_license>
+  <description><p>An original Rust desktop media player with playback controls, seeking, audio track selection and text subtitles.</p></description>
+  <launchable type="desktop-id">io.github.raman118.rlc.desktop</launchable>
+  <url type="homepage">https://github.com/raman118/rlc</url>
+  <url type="bugtracker">https://github.com/raman118/rlc/issues</url>
+  <developer id="io.github.raman118"><name>RLC contributors</name></developer>
+  <content_rating type="oars-1.1"/>
+  <provides><binary>rlc</binary></provides>
+</component>

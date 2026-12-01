@@ -1,0 +1,315 @@
+{
+  "schema": 1,
+  "date": "2026-12-01",
+  "base_commit": "e42a7cbac89661b7ccd9e029b489ea112e61a787",
+  "branch": "chore/open-source-infrastructure",
+  "license": "LGPL-2.1-or-later; LICENSE and Cargo licensing unchanged",
+  "inspection": {
+    "repository": "raman118/rlc",
+    "method": "authenticated read-only GitHub REST via gh",
+    "default_branch": "main",
+    "public": true,
+    "issues_enabled": true,
+    "wiki_enabled": true,
+    "discussions_enabled": false,
+    "private_vulnerability_reporting_enabled": false,
+    "main_protection": "404 Branch not protected",
+    "repository_rulesets_returned": 0,
+    "labels_returned": 10,
+    "milestones_returned": 0,
+    "environments_returned": 0,
+    "releases_returned": 0,
+    "community_health_percentage": 42,
+    "workflow_permissions": "read",
+    "workflow_pr_approval_enabled": false
+  },
+  "local_configuration_check": {
+    "passed": true,
+    "markdown_files": 29,
+    "workflows": 7,
+    "managed_labels": 34,
+    "proposed_milestones": 3,
+    "errors": [],
+    "scope": "local syntax, links, policy and configuration consistency; no remote settings modified; ShellCheck integration disabled"
+  },
+  "infrastructure_tests": {
+    "passed": 11,
+    "skipped": 0,
+    "includes_four_mocked_javascript_scenarios": true,
+    "log_sha256": "3958afe20f9aec9cbe67065f860f2c14cb055fe06874b0d4c78f5d5712238c50"
+  },
+  "packaging_tests": {
+    "passed": 12,
+    "log_sha256": "ce3207d91ddd18906bfda8dbce97361895c1b706ec009a15bc344a89557cef0e"
+  },
+  "rust_validation": {
+    "passed": true,
+    "commands": [
+      {
+        "command": [
+          "rustc",
+          "-Vv"
+        ],
+        "exit_code": 0,
+        "seconds": 0.016,
+        "log": "00.log",
+        "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+      },
+      {
+        "command": [
+          "cargo",
+          "-V"
+        ],
+        "exit_code": 0,
+        "seconds": 0.016,
+        "log": "01.log",
+        "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+      },
+      {
+        "command": [
+          "pkg-config",
+          "--modversion",
+          "libavcodec",
+          "libavformat",
+          "libass"
+        ],
+        "exit_code": 0,
+        "seconds": 0.002,
+        "log": "02.log",
+        "sha256": "e2d587f71bf53a4039956811bb5889b8cc2fde2440634d9e9f41e9003da65c6e"
+      },
+      {
+        "command": [
+          "ffmpeg",
+          "-version"
+        ],
+        "exit_code": 0,
+        "seconds": 0.064,
+        "log": "03.log",
+        "sha256": "68d83057b5db53316f2f08774a5289be631ffa91cf35c708a4103fca50cc34d4"
+      },
+      {
+        "command": [
+          "git",
+          "rev-parse",
+          "HEAD"
+        ],
+        "exit_code": 0,
+        "seconds": 0.004,
+        "log": "04.log",
+        "sha256": "5b30cd188791392facebfd49c1a36b6a8de7f7a3bbd59e80dcf62c6d05d951e1"
+      },
+      {
+        "command": [
+          "git",
+          "diff",
+          "--stat"
+        ],
+        "exit_code": 0,
+        "seconds": 0.004,
+        "log": "05.log",
+        "sha256": "336526d275749a9a952eca17787efbe449406d06e29437db96be4a9f0981c076"
+      },
+      {
+        "command": [
+          "cargo",
+          "fmt",
+          "--check"
+        ],
+        "exit_code": 0,
+        "seconds": 0.114,
+        "log": "06.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "command": [
+          "cargo",
+          "clippy",
+          "--locked",
+          "--workspace",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "seconds": 0.565,
+        "log": "07.log",
+        "sha256": "cfa6569c2025d8ab6e0db414188340e63c7d03059006674b0ddd6cd6e5c72648"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "--workspace"
+        ],
+        "exit_code": 0,
+        "seconds": 3.126,
+        "log": "08.log",
+        "sha256": "b6a86a7fbf08ab3d3f38e24c7501140130a1d15c011274eba3aa94bd809e9fc9"
+      },
+      {
+        "command": [
+          "cargo",
+          "clippy",
+          "--locked",
+          "--workspace",
+          "--all-targets",
+          "--features",
+          "vaapi",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "seconds": 0.516,
+        "log": "09.log",
+        "sha256": "8f3b07e3ed11847bf9bbd55586440138eefea990487b51e4533b6ae0d324b0af"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "--workspace",
+          "--features",
+          "vaapi"
+        ],
+        "exit_code": 0,
+        "seconds": 3.931,
+        "log": "10.log",
+        "sha256": "6ef11aaa7fe81e3b3436403eeca0e5c76eeff18b1f42c727c88bd30db5008c0b"
+      }
+    ],
+    "test_counts": {
+      "default": {
+        "passed": 30,
+        "ignored": 4,
+        "includes": "one compile-only metadata rustdoc example"
+      },
+      "vaapi": {
+        "passed": 31,
+        "ignored": 4,
+        "includes": "one compile-only metadata rustdoc example"
+      }
+    },
+    "environment": "local Linux development libraries; no new native platform certification"
+  },
+  "rustdoc": {
+    "command": [
+      "cargo",
+      "doc",
+      "--locked",
+      "--workspace",
+      "--no-deps"
+    ],
+    "RUSTDOCFLAGS": "-D warnings",
+    "exit_code": 0,
+    "log_sha256": "76b581e43dba08202f3817d74de572c2ac9ef4ba2479fb1107237e18c9abc1b8",
+    "note": "Initial bare-URL rustdoc warning corrected in source; no lint suppression."
+  },
+  "additional_checks": [
+    "Python compileall for tools and packaging",
+    "git diff --check",
+    "actionlint 1.7.12 with ShellCheck integration disabled",
+    "checksum-pinned actionlint fetch/extraction"
+  ],
+  "dependency_license_source_check": {
+    "command": "cargo-deny check licenses sources",
+    "result": "licenses ok, sources ok",
+    "log_sha256": "a09bbb250feeb5c0d6ac91177e3a1730bf09901eefcec1269ea8d00949a8f1a4"
+  },
+  "strict_dependency_audit": {
+    "command": "cargo-audit audit --deny warnings --db target/advisory-db --no-fetch",
+    "exit_code": 1,
+    "result": "Existing blocking unmaintained warnings retained; not a fresh database fetch",
+    "advisories": [
+      "RUSTSEC-2024-0436",
+      "RUSTSEC-2026-0192"
+    ],
+    "database_commit": "8cfccd2c20916f01964332b40623bc7cb8e1f211",
+    "log_sha256": "53e6fddf7eb64aaf99ec9006ed1f63b5b5dcdace9716c67d28acd5db33c4cf64"
+  },
+  "metadata_preview": {
+    "applied": false,
+    "operations": [
+      {
+        "method": "PATCH",
+        "resource": "labels",
+        "count": 9
+      },
+      {
+        "method": "POST",
+        "resource": "labels",
+        "count": 24
+      },
+      {
+        "method": "POST",
+        "resource": "milestones",
+        "count": 3
+      }
+    ]
+  },
+  "remote_mutations_performed": false,
+  "remote_workflows_dispatched": false,
+  "pushed": false,
+  "published": false,
+  "manual_followup": [
+    "Merge reviewed files only with authorization",
+    "Apply reviewed labels/milestones after authorization",
+    "Enable and verify private security reporting and a real confidential conduct contact",
+    "Configure main protection and verify exact hosted status contexts",
+    "Preconfigure protected release and repository-administration environments",
+    "Enable Discussions/categories/moderation after authorization",
+    "Review Dependabot/security alert and project settings",
+    "Execute external-fork PR and hosted workflow/form validation"
+  ],
+  "unverified": [
+    "GitHub server-side schema acceptance and active settings",
+    "Live metadata writes or actual issue labels",
+    "Remote workflow runs at this commit",
+    "Windows/macOS native runtime and Flatpak execution; unchanged distribution gates"
+  ],
+  "production_verdict": "NO-GO unchanged; infrastructure does not resolve engineering/distributor release gates",
+  "source_sha256": {
+    ".github/CODEOWNERS": "723d07bad7b8a8ff1347bd1be18103b99225c4d6c8bd245636297ca5f1f8b0fc",
+    ".github/DISCUSSION_TEMPLATE/ideas.yml": "ab2ec71fd5813ce2a6bc052411da0b4ccc60777320a32831c02faefa5e4251c0",
+    ".github/DISCUSSION_TEMPLATE/q-a.yml": "f4eb7fd73b9e3612b803632b0d2db4ce81219b98a766f99998b7cfd0a2fd599d",
+    ".github/ISSUE_TEMPLATE/bug_report.yml": "7db8dd96b2a412ee56c53a46d9d2675d9e4a0405d14e54053c454ffb57b0aff4",
+    ".github/ISSUE_TEMPLATE/config.yml": "2fd6556d105403b302053098247c33bae08296f78d0c356f28d49f21647958d9",
+    ".github/ISSUE_TEMPLATE/documentation.yml": "3e65d16eda347a8941b2b5316c5693d40f1bfa4c886def3a7265787b928aebe9",
+    ".github/ISSUE_TEMPLATE/feature_request.yml": "2efa28346733d822befb1930509089abacece5ceec2bafeb282d110f24130f69",
+    ".github/ISSUE_TEMPLATE/support.yml": "4c56488b7336b4bef0ce5f192c22013fdfdfd2ff93568012ea9982a0221a117b",
+    ".github/PULL_REQUEST_TEMPLATE.md": "0acdfb0498a37c1f7e8c7cc0a25360c00cf44ccd3d545173c6dbf5f72aa7b521",
+    ".github/actionlint.json": "ba1096dad959ba26ab58ba010b7b56f0a6270b6e6fea19c0e281760b6eac813b",
+    ".github/branch-protection.json": "463b3d3e27b852601703f805d9bb7d0223fd1bb76a73a5d39116fbe1ba43f1d7",
+    ".github/dependabot.yml": "4932c47fd5246cdfae4a35adb332ad3298d7d675899a88b36025d61389ccf7f6",
+    ".github/labels.json": "9d547a2949ff69605149f7df4b1cf20a3573078b482381a0a7ea4c8d05808e4a",
+    ".github/milestones.json": "2c4c0b3407174ec88940c8dd0b042eff54eb3fad445767db2481396e92126d84",
+    ".github/workflows/ci.yml": "42e34a830d718f6c76d60e82b8673b0fb5d8081f6a7da06e976b0b4b424ecc84",
+    ".github/workflows/distribution.yml": "be00665e2e14cd9c1f4ba05c7b1f2855d1f26b6c8d1453a010b2cb17e6cdbfa9",
+    ".github/workflows/flatpak.yml": "052060c1c133e0483daa3604d4be6bc67133182c101199ed5a1478ac15f75d43",
+    ".github/workflows/infrastructure.yml": "2b1beac7653687803d4710b24bd7011c4221060ff8ae807a4d908377b95a040e",
+    ".github/workflows/publish-release.yml": "a447b6d4e83a1aada2912450556d4eab2fa5d4783e12a80bfed05689257e2c8b",
+    ".github/workflows/repository-metadata.yml": "1a9fe530bb74d75e2973768116a2cd68b57fcd41d34a35b24ae9d3ad6fb079d1",
+    ".github/workflows/triage.yml": "327862dbf1ce815e6a9290301ec1751e7b2b0eb79443d9062d29e64500e69a70",
+    "crates/rlc-demux/src/lib.rs": "c99fe6819f495d11db2d25527d77ebad27e6b335dc69247e1ea5b215b17d2e12",
+    "crates/rlc-player/src/lib.rs": "89539a3a32d525d68d9ec0205847313ef4ccd5a4d33966308fb18a777f2eb89e",
+    "crates/rlc-subs/src/render.rs": "10c8e1a0303f7463145e3ae119d7447e2fb8085e96e913ba77725cfeb91e2e8b",
+    "tools/benchmark.py": "e5d2943ff69ce111a8413a4d3949bc51e353966d367b20bf00ff7ee2e5363992",
+    "tools/benchmark.toml": "243b32c444038d065011806f6a4bccb965afd5b792d3adbd13bb0cc37e0476ed",
+    "tools/build-libass.sh": "bee6790e4b58062ad04c882c1a908184535c583905ae320508465b143370e1ab",
+    "tools/check_infrastructure.py": "b73165caef71e624dd3aefdc5e702c3d987132054703e101ac7397182e804416",
+    "tools/fetch_actionlint.py": "b638f71108c8e40be9addab42f1e1f1874a27a14ae422bebc8518313d4c1a6e5",
+    "tools/github_metadata.py": "e39d1f9c564253e20ad0be3bd88cee4bbf3943e5682f3dffe42321e999de306f",
+    "tools/license_inventory.py": "999d1d61861ad2c210654709808db37fbfa4313973e6cef1f1107c5b15bb4365",
+    "tools/mpv-benchmark.lua": "697874a1921b25b56d6f22d291b386c7c5a1b9c4ddb61267ca78fcad50f8edaf",
+    "tools/mutate_media.py": "48ac449316a770e2797a615385a80cc6b82339e28ed8dfeb932c22cf83556e8d",
+    "tools/requirements-infrastructure.txt": "b328eca2345b3fabee172a93ef7dc224c5191e8a90648b31f39546b003b9858f",
+    "tools/soak.py": "75a62d437d464ceeaa0ace6518885eb0aeb2ee8504445ad663f65ffe77587377",
+    "tools/tests/test_infrastructure.py": "8f18c22564e60c3e13df74d6cdf68dd86c2678ea4913546d07512be9a4ff9e86",
+    "tools/tests/triage.test.mjs": "400ea4b7ca3016032ccbc0d64b1af7f567cc86ebfcf05c371bf9397aed3ee489",
+    "tools/validate.py": "9fb8262e24971bb72bb194397ffbc95a0c2442bdd6c9158c0d835cb42e522eca"
+  }
+}

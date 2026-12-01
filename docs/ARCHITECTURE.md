@@ -1,7 +1,10 @@
 # rlc architecture
 
-Status: Phase 8 implementation; Linux playback, controls, subtitles and optional
-VAAPI have actual run evidence. Cross-platform playback remains unverified.
+Status: Linux playback, controls, subtitles and optional VAAPI have execution
+evidence, followed by production hardening and distribution tooling. Production
+release remains NO-GO; cross-platform playback remains unverified. The named phase
+sections below retain historical design/evidence; audit follow-ups describe current
+bounds. See the documentation index and roadmap for contributor navigation.
 rlc is an original Rust media player inspired by VLC architecture, not a port.
 VLC source is read-only reference; do not copy or mechanically translate it.
 Project license: LGPL-2.1-or-later (see LICENSE and workspace Cargo metadata).
@@ -10,18 +13,16 @@ Project license: LGPL-2.1-or-later (see LICENSE and workspace Cargo metadata).
 
 Linux first, with portable interfaces for Windows and macOS. Local audio/video,
 seek, pause, volume, and subtitles are the initial product scope.
-Use a stable Rust Cargo workspace, edition 2021 or newer. Keep FFmpeg behind
-Demuxer and audio/video Decoder traits. Start by building ffmpeg-next against the
-installed libraries; evaluate ffmpeg-the-third if that fails. Neither binding's
-compatibility with this machine's FFmpeg 9 is verified yet. Do not select a
-binding based only on its name or assumed version support.
+The workspace uses edition 2021 and is validated with stable Rust 1.100.0.
+FFmpeg stays behind Demuxer and Decoder traits; ffmpeg-next 9.1 is the implemented
+backend and has built/run against this machine's FFmpeg 9. Distribution tooling
+builds its own pinned shared LGPL FFmpeg rather than shipping the host build.
+No ffmpeg-the-third backend is implemented.
 
 Keep cpal, winit + wgpu, thiserror in libraries, anyhow in the binary, and tracing.
-Start with swresample for channel/sample format/rate conversion. Consider rubato
-only if a concrete need arises. Evaluate symphonia as an optional audio backend
-in Phase 3: compare format coverage, timestamp/seek behavior, dependencies, and
-maintenance cost; it is not required for initial playback. Start with keyboard
-controls; integrate egui after the pipeline is stable.
+swresample implements channel/sample format/rate conversion; rubato is not used.
+Symphonia was evaluated in Phase 3 and remains a possible future backend, not an
+implemented feature. egui provides the current controls in the winit/wgpu window.
 
 ## Crate boundaries
 
@@ -39,15 +40,32 @@ controls; integrate egui after the pipeline is stable.
   queue budgets, error handling and command coordination.
 - rlc-subs: subtitle timelines, parsers, embedded/external track handling and
   rendering hooks; no dependency on the player orchestration.
-- apps/rlc: CLI, window event loop on main thread, input mapping and later egui.
+- apps/rlc: CLI, main-thread window event loop, input mapping and egui controls.
 
 Dependencies point toward core; player composes the backend crates. Core must
-not expose FFmpeg types. Determine an explicit owned buffer/codec-parameter
-adapter before implementing the backend, retaining timing metadata and avoiding
-unnecessary pixel copies. Traits cover actual backend needs, not a VLC plugin
+not expose FFmpeg types. Backend packets own their FFmpeg payload and preserve timing metadata; decoded
+video frames own checked plane buffers. FFmpeg codec parameters currently cross
+the demux/codec adapter boundary, while core remains backend-independent. Traits cover actual backend needs, not a VLC plugin
 system. Any FFI unsafe code must be isolated and documented.
 
 ## Data flow and control
+
+Current pipeline (the phase-history sections below retain earlier budgets):
+
+```mermaid
+flowchart LR
+    File[Local regular file] --> Demux[Demux worker]
+    Demux --> AQ[Audio packets: capacity 8]
+    Demux --> VQ[Video packets: capacity 8]
+    AQ --> Audio[Audio decode and resample worker]
+    Audio --> PCM[Bounded PCM ring]
+    PCM --> Device[cpal callback and device]
+    VQ --> Video[Video decode worker]
+    Video --> Frames[Video frames: capacity 3]
+    Frames --> Window[Window thread: schedule and render]
+    Device -. Clock observations .-> Window
+    Controls[Player controls: capacity 8] --> Demux
+```
 
 Local file -> demux worker -> bounded audio/video packet queues -> separate
 codec workers -> bounded PCM ring / bounded video-frame queue -> outputs.
@@ -58,15 +76,18 @@ then measure stalls, latency and memory before tuning them.
 
 Player commands travel separately from media data. Full packet queues must not
 prevent seek, stop or shutdown: workers need interruptible sends and control
-checks. Keep a fixed small command capacity, coalesce repetitive seeks/volume
-updates, and preserve stop/flush delivery. Never block the audio callback: no
+checks. The implemented command channel has capacity eight; seek uses nonblocking send
+and returns an error when full, rather than coalescing requests. Atomic stop
+observations also allow workers to exit when queues are full. Never block the audio callback: no
 allocation, locking, logging, resampling or decoder work there. On underrun,
 write silence and report it through bounded/atomic observations.
 
-States: Idle -> Opening -> Playing <-> Paused; Seeking returns to the requested
-playing/paused state. Draining -> Ended occurs only after decoder and output
-drains. Fatal errors enter Error; stop cancels work and joins all workers.
-The UI submits commands and observes events; it does not mutate codecs.
+The exposed PlayerState values are Playing, Paused, Draining, Ended and Error.
+Opening is synchronous; the application represents empty startup with no Player.
+Seeking preserves the pause selection and changes the generation rather than
+exposing a separate Seeking state. EOF enters Ended after queues and the estimated
+audio tail drain. Drop cancels work and joins workers. The UI uses player control
+methods and observations rather than mutating codecs.
 
 ## Clock and synchronization
 
@@ -286,3 +307,19 @@ silence non-finite PCM. Subtitle FFI validates sources, checks runtime libass
 >=0.17.5 and has a C/Rust layout regression. Parser process isolation, hard
 native resource budgets and cross-platform runtime verification remain open;
 see PRODUCTION_READINESS.md for evidence and the NO-GO release decision.
+
+## Distribution boundary
+
+`packaging/` builds shared LGPL FFmpeg/libass prefixes, stages platform-native
+libraries, and creates packages without changing the crate dependency graph.
+The binary's `gui [file]` entry supports empty startup and desktop Open With;
+Windows has a console-free Rust launcher and macOS a Swift document-event shell.
+Platform shells start the same Rust player process. Original icons, file
+associations, AppStream metadata and installer ownership manifests stay outside
+the media pipeline. See [DISTRIBUTION.md](DISTRIBUTION.md) for native dependency
+policies, automated build workflows and the limits of platform verification.
+
+The desktop installer consumes the same staged Linux payload as DEB/RPM and
+Pacman packages. Its ownership manifest, rollback and scoped MIME cache update
+are outside the media pipeline. Repository generation stages APT/DNF/Pacman
+metadata without hosting it; the release workflow still requires authorization.

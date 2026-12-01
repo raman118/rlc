@@ -1,4 +1,17 @@
 //! Demux contracts and the FFmpeg implementation.
+//!
+//! Metadata inspection does not create an audio device or a window:
+//!
+//! ```no_run
+//! use std::path::Path;
+//! use rlc_demux::{Demuxer, FfmpegDemuxer};
+//!
+//! # fn main() -> rlc_core::Result<()> {
+//! let demux = FfmpegDemuxer::open(Path::new("local-media.mkv"))?;
+//! println!("{}: {} streams", demux.info().container, demux.info().streams.len());
+//! # Ok(())
+//! # }
+//! ```
 #![forbid(unsafe_code)]
 use ffmpeg_next as ffmpeg;
 use rlc_core::{MediaError, MediaInfo, Packet, Result, StreamInfo, StreamKind, TimeBase};
@@ -34,6 +47,10 @@ impl Deadline {
     }
 }
 
+/// A single-owner source of backend-owned packets and stream metadata.
+///
+/// Timestamps retain their stream time base. Seeking takes signed microseconds
+/// and tags subsequent packets with the caller's discontinuity generation.
 pub trait Demuxer {
     type Payload: Send;
     fn info(&self) -> &MediaInfo;

@@ -66,24 +66,45 @@ pub fn run(
 }
 impl App {
     fn start(&mut self, event_loop: &ActiveEventLoop) -> Result<()> {
-        let window = Arc::new(
-            event_loop.create_window(
-                Window::default_attributes()
-                    .with_title("rlc")
-                    .with_inner_size(winit::dpi::LogicalSize::new(
-                        self.config.window_width,
-                        self.config.window_height,
-                    )),
-            )?,
-        );
+        let icon = winit::window::Icon::from_rgba(
+            include_bytes!("../../../packaging/assets/rlc-32.rgba").to_vec(),
+            32,
+            32,
+        )?;
+        let attributes = Window::default_attributes()
+            .with_title("RLC")
+            .with_window_icon(Some(icon))
+            .with_inner_size(winit::dpi::LogicalSize::new(
+                self.config.window_width,
+                self.config.window_height,
+            ));
+        #[cfg(target_os = "linux")]
+        let attributes = {
+            let attributes = winit::platform::wayland::WindowAttributesExtWayland::with_name(
+                attributes,
+                "io.github.raman118.rlc",
+                "RLC",
+            );
+            winit::platform::x11::WindowAttributesExtX11::with_name(
+                attributes,
+                "io.github.raman118.rlc",
+                "RLC",
+            )
+        };
+        let window = Arc::new(event_loop.create_window(attributes)?);
         let renderer = rlc_video::Renderer::new(window.clone())?;
-        let player = rlc_player::Player::open(&self.path)?;
-        player.set_volume(self.config.volume);
-        player.set_paused(self.config.start_paused);
+        let player = if self.playlist.is_empty() {
+            None
+        } else {
+            let player = rlc_player::Player::open(&self.path)?;
+            player.set_volume(self.config.volume);
+            player.set_paused(self.config.start_paused);
+            Some(player)
+        };
         self.ui = Some(Ui::new(&window, &renderer));
         self.window = Some(window);
         self.renderer = Some(renderer);
-        self.player = Some(player);
+        self.player = player;
         if let Some(path) = self.initial_subtitle.take() {
             self.action(Action::LoadSubtitle(path))?;
         }
@@ -260,6 +281,10 @@ impl App {
         Ok(())
     }
     fn key(&mut self, code: KeyCode, event_loop: &ActiveEventLoop) -> Result<()> {
+        if matches!(code, KeyCode::Escape | KeyCode::KeyQ) {
+            event_loop.exit();
+            return Ok(());
+        }
         let Some(player) = &self.player else {
             return Ok(());
         };

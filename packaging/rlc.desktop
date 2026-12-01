@@ -1,9 +1,13 @@
 [Desktop Entry]
 Type=Application
-Name=rlc
+Name=RLC
 Comment=Play local audio and video
-Exec=rlc play %f
-Icon=multimedia-video-player
+Exec=rlc gui %f
+TryExec=rlc
+Icon=io.github.raman118.rlc
 Terminal=false
 Categories=AudioVideo;Player;
-MimeType=video/mp4;video/x-matroska;video/webm;audio/mpeg;audio/flac;audio/x-wav;audio/ogg;
+MimeType=video/mp4;video/x-matroska;video/webm;video/quicktime;video/x-msvideo;video/mpeg;video/mp2t;audio/mpeg;audio/flac;audio/x-wav;audio/ogg;application/ogg;audio/aac;audio/mp4;application/vnd.apple.mpegurl;audio/x-mpegurl;
+StartupNotify=false
+StartupWMClass=io.github.raman118.rlc
+Keywords=Media;Video;Audio;Player;
