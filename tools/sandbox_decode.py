@@ -62,15 +62,24 @@ with args.media.open('rb') as media, tempfile.TemporaryFile() as log, tempfile.T
     started = time.monotonic()
     process = subprocess.Popen(command, pass_fds=(media.fileno(), policy.fileno()), stdin=subprocess.DEVNULL, stdout=log, stderr=log, start_new_session=True)
     timed_out = False
+    unreaped = False
     try:
         process.wait(timeout=15)
     except subprocess.TimeoutExpired:
         timed_out = True
-        os.killpg(process.pid, signal.SIGKILL)
-        process.wait()
+        try:
+            os.killpg(process.pid, signal.SIGKILL)
+        except ProcessLookupError:
+            pass
+        try:
+            process.wait(timeout=5)
+        except subprocess.TimeoutExpired:
+            # An uninterruptible kernel I/O task may not reap until I/O returns.
+            # Report that limitation rather than hanging the supervising process.
+            unreaped = True
     log.seek(0)
     result = {'exit_code': process.returncode, 'timed_out': timed_out,
-              'elapsed_s': time.monotonic() - started, 'memory_limit_bytes': 1073741824,
+              'unreaped_after_kill': unreaped, 'elapsed_s': time.monotonic() - started, 'memory_limit_bytes': 1073741824,
               'profile': 'Linux namespaces; read-only selected media/runtime; no network namespace access',
               'seccomp_allowlist': True, 'production_player_isolated': False, 'sec02_closed': False,
               'log': log.read(1048576).decode(errors='replace')}
