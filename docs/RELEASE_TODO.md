@@ -241,3 +241,9 @@ T19 root cause (five lines):
 - Changes in progress: CPAL 0.18.2, explicit audio host/device selection, opt-in native pipewire feature. Ubuntu 22.04 system PipeWire 0.3.48 is below CPAL native backend minimum 0.3.53, so old-baseline default remains ALSA; newer systems can build native backend explicitly.
 - Local evidence: native PipeWire and ALSA/pipewire-alsa each observed a real server stream, switched A→B, survived removal of active B, reached EOF and exited 0. Temporary null sinks removed and default sink unchanged; docs/qa/t23-linux.json records both paths. Fixture is silent: this does not claim acoustic loopback or listening quality.
 - New regression verifies CPAL DeviceChanged remains nonfatal while DeviceNotAvailable sets persistent device_error. Five audio unit tests pass. Ubuntu 24 CI now includes native PipeWire dev headers and validates combined vaapi,pipewire features; no old-baseline dependency requirement raised.
+
+## CI repair pass after independent items
+
+- T9 repair attempt 1: actual Ubuntu container failed because archive/security.ubuntu.com HTTP port 80 was unreachable. Switch apt sources to HTTPS, mount host public CA bundle read-only for bootstrap, require apt update errors to fail, and do the same in Debian 12 smoke. Contract failed before this implementation.
+- Windows matrix repair attempt 1: actual CI reached locked Rust tests but bindgen emitted conflicting packed/align for Clang AMX tile types included under Windows SDK packing. Preinclude immintrin.h before SDK pragmas; no header/type filtering, ABI test disabling or test removal. Await Windows CI proof.
+- T15 repair attempt 1: native-instrumented campaign failed before execution with incompatible ASan runtimes. Pass CC/CXX explicitly to FFmpeg configure and use external-clangrt so native and Rust instrumentation share Clang runtime; original 1024 MiB limit unchanged.

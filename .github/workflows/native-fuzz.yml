@@ -33,7 +33,7 @@ jobs:
           export PKG_CONFIG_PATH="$PWD/target/distribution/native/lib/pkgconfig"
           export LIBRARY_PATH="$PWD/target/distribution/native/lib"
           export LD_LIBRARY_PATH="$LIBRARY_PATH"
-          export RUSTFLAGS='-C linker=clang'
+          export RUSTFLAGS='-C linker=clang -Z external-clangrt -C link-arg=-fsanitize=address'
           cargo +nightly fuzz run ass -- -runs=3000 -max_len=4096 -timeout=5 -rss_limit_mb=1024
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
