@@ -7,6 +7,6 @@ repository.workspace = true
 
 [dependencies]
 cpal = "0.16"
-rtrb = "0.3"
+rtrb = "0.4"
 rlc-core.workspace = true
 ffmpeg-next.workspace = true

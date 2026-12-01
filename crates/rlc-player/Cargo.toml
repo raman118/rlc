@@ -19,4 +19,4 @@ default = []
 vaapi = ["rlc-codec/vaapi"]
 
 [dev-dependencies]
-rtrb = "0.3"
+rtrb = "0.4"
