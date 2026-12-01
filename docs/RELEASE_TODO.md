@@ -4,7 +4,7 @@ Release status: **NO-GO** until all release gates close. Never merge, tag, relea
 
 Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pending; [!] blocked with a five-line root cause.
 
-- [~] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
+- [!] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
 - [ ] T2 Headless playback smoke test on fixture, all OSes, clean shutdown
 - [ ] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
 - [ ] T4 Lower macOS deployment target below 15 (or evidence why not)
@@ -48,3 +48,12 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - Evidence: Infrastructure checks passed at https://github.com/raman118/rlc/actions/runs/46665341756; Rust check passed at https://github.com/raman118/rlc/actions/runs/46665342394. Neither proves Windows/macOS.
 - Separate existing T18 gate: dependencies failed on RUSTSEC-2024-0436 (paste) and RUSTSEC-2026-0192 (ttf-parser); no ignores added.
 - CI fix attempt 2: Ubuntu 22.04 packaging tests failed because system Python 3.10 lacks tomllib. First added a failing Python-version contract, then provisioned Python 3.12 with the existing pinned setup action. No tests skipped.
+
+T1 root cause (five lines):
+1. Required macOS 14 hosted runner is rejected before any steps execute.
+2. Evidence: https://github.com/raman118/rlc/actions/runs/46665341856/job/142705819158 reports unsupported macos-14-arm64-us-default.
+3. Two code fixes were attempted: Bash 3.2 array compatibility and Ubuntu 22.04 Python 3.12 provisioning; local checks pass.
+4. Required OS evidence is absent; existing dependency audit also fails on paste/ttf-parser (T18). No gate was waived.
+5. Needs an available macOS 14 runner or an explicitly revised platform requirement; NO-GO remains.
+
+External state change: GitHub reports raman118 merged T0 PR #23 at 14:15:53 UTC and T1 PR #24 at 14:20:02 UTC on 2026-12-01. This agent issued no merge command. The second T1 fix was pushed after #24 closed and needs a follow-up PR.
