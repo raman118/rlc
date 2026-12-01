@@ -19,13 +19,13 @@ cd "$rlc_root/target/distribution/native-build/ffmpeg"
   --prefix="$rlc_prefix" --disable-static --enable-shared --enable-pic \
   --disable-gpl --disable-nonfree --disable-version3 --disable-autodetect \
   --disable-doc --disable-programs --disable-network --disable-avdevice --disable-avfilter \
-  --enable-avcodec --enable-avformat --enable-swresample --enable-swscale "${rlc_extra[@]}"
+  --enable-avcodec --enable-avformat --enable-swresample --enable-swscale ${rlc_extra[@]+"${rlc_extra[@]}"}
 make -j"$rlc_jobs"
 make install
 cp ffbuild/config.log "$rlc_prefix/ffmpeg-config.log"
 cd "$rlc_root/target/distribution/native-build/libass"
 "$rlc_root/target/distribution/sources/libass-0.17.5/configure" \
-  --prefix="$rlc_prefix" --disable-static --enable-shared "${rlc_ass_extra[@]}"
+  --prefix="$rlc_prefix" --disable-static --enable-shared ${rlc_ass_extra[@]+"${rlc_ass_extra[@]}"}
 make -j"$rlc_jobs"
 make install
 cp config.log "$rlc_prefix/libass-config.log"
