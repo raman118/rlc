@@ -12,7 +12,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [~] T6 install.ps1: same guarantees, Start menu, Open With, -Uninstall
 - [~] T7 CI: run real one-liners per OS against a local fake release, launch, play, uninstall, assert clean
 - [~] T8 Generate winget manifest, Homebrew cask/tap, AUR PKGBUILD with real hashes (don't submit)
-- [ ] T9 Linux release build in old-glibc container; test on Debian 12 + Fedora
+- [~] T9 Linux release build in old-glibc container; test on Debian 12 + Fedora
 - [ ] T10 CI assertion: bundled FFmpeg is LGPL only (fail on --enable-gpl/--enable-nonfree)
 - [ ] T11 Resolve the 57 missing notices; ship THIRD_PARTY_NOTICES + source offer in artifacts
 - [ ] T12 Tag-triggered release workflow: all platforms, SHA256SUMS, provenance attestation, DRAFT release only
@@ -118,3 +118,8 @@ T4 root cause (five lines):
 - Verification first: existing catalog checksum/refusal tests pass; added Windows-only recipe test requiring exact SHA256 of supplied bytes and no deferred macOS asset requirement.
 - Changes: collect Linux AUR and Windows winget recipes from actual CI-built assets without requiring deferred macOS DMGs. Existing Homebrew cask generator preserved for later macOS artifacts; never fabricate hashes.
 - Local evidence: targeted catalog/recipe tests pass. CI artifact registry-recipes.tar.gz contains generated manifests and actual hashes when active platform builds pass. No packages submitted; Homebrew runtime/artifact generation deferred.
+
+### T9
+- Verification first: assert Linux build job runs inside Ubuntu 22.04 and both Debian 12 and Fedora install/play/remove checks gate collection. Do not build release artifacts on the Arch host.
+- Changes: build/packaging runs only in Ubuntu 22.04 CI container, with pinned Rust; Debian 12 and Fedora jobs install actual packages, play a five-frame fixture headlessly and remove them. Both gate artifact collection.
+- Local evidence: matrix contract, workflow/actionlint and whitespace checks pass. Container build and runtime evidence pending CI; no host release build or host FFmpeg bundling.
