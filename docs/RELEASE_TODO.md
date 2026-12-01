@@ -31,11 +31,13 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 ## Execution evidence
 
 ### T0
+- PR: https://github.com/raman118/rlc/pull/23 (base main).
 - Assumptions: preserve existing Karpathy sections; stack each item on its predecessor; Linux host builds are checks only.
 - Verification first: verify all four guideline sections, exactly 23 checklist entries, clean bootstrap diff, and GitHub PR creation.
 - Existing AGENTS.md contains all four guideline sections; no append required.
 
 ### T1
+- PR: https://github.com/raman118/rlc/pull/24 (base rel/T0-bootstrap).
 - Verification first: `python3 -m unittest discover -s tools/tests -p test_release_matrix.py` failed on the filtered PR trigger before implementation.
 - Changes: distribution jobs now cover Ubuntu 22.04, windows-latest, macOS 14 ARM and macOS 15 Intel; locked workspace tests precede builds on every OS. All PRs run the matrix, including stacked PRs.
 - Assumptions: existing native build and installer jobs supply dependencies; the current macOS deployment target remains for T4.
@@ -43,3 +45,6 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - CI evidence pending. Windows artifact: distribution-windows; manually extract portable ZIP, run `rlc.exe play sample.mkv --exit-at-eof`, then install/uninstall EXE and MSI and verify removal.
 - CI fix attempt 1: macOS Intel exposed Bash 3.2 nounset failure on empty option arrays in packaging/native/build.sh; use unset-safe array expansion. Verify shell syntax locally and native build in CI.
 - Platform blocker observed: macOS 14 job annotation says `The configuration macos-14-arm64-us-default is not supported`; no OS evidence claimed.
+- Evidence: Infrastructure checks passed at https://github.com/raman118/rlc/actions/runs/46665341756; Rust check passed at https://github.com/raman118/rlc/actions/runs/46665342394. Neither proves Windows/macOS.
+- Separate existing T18 gate: dependencies failed on RUSTSEC-2024-0436 (paste) and RUSTSEC-2026-0192 (ttf-parser); no ignores added.
+- CI fix attempt 2: Ubuntu 22.04 packaging tests failed because system Python 3.10 lacks tomllib. First added a failing Python-version contract, then provisioned Python 3.12 with the existing pinned setup action. No tests skipped.
