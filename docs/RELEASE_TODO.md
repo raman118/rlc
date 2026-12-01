@@ -269,3 +269,13 @@ T19 root cause (five lines):
 
 ### T15 retained campaign corpus
 - Keep all 43 local retained ASS inputs (19013 bytes, maximum 595) in the reproduced campaign rather than only basic plus the OOM artifact. The original 1024 MiB budget and 3000-run campaign remain unchanged. Passing the reduced seed set at 771 MiB did not establish the historical root cause.
+
+### T11 code-verified release-tag notices
+- Egui archived base SHA was unavailable, so matched every published code file against the actual 0.37.0 release tag (841a328ba2dd8f6996beb7189ebb7fc00e668a2a). Four package trees match exactly; egui uses the repository-root README copied by Cargo, and epaint manifest differences are comments only (TOML values identical). Preserved tag MIT notices and every published-file digest for runtime inventory verification.
+- dwrote published source matches its recorded upstream commit; preserved its exact three-line MPL notice and source digest. No MPL license-policy allowance was added.
+- Current Rust notice queue is now only dispatch@0.2.0 and ffmpeg-sys-next@9.1.1 (415 default-release packages scanned). Native transitive obligations remain open; no complete-licensing claim.
+
+### T14 syscall-profile follow-up
+- Continued the Linux isolation experiment: explicit working directory /, no inherited stdin, dropped capabilities, x86_64 seccomp syscall allowlist, no new processes/ptrace/namespaces/non-Unix sockets, same CPU/memory/wall/log budgets.
+- Actual native five-frame decode passes under the allowlist. Adversarial probe verifies read-only selected media, hidden private host file, EPERM on Internet socket/fork, NoNewPrivs=1, and 1024 MiB address-space cap; docs/qa/t14-linux.json preserves evidence.
+- Rust CI now runs both native decode and denial probes; no unsandboxed fallback. Production Player IPC and Windows confinement remain missing, so SEC-02 is still NO-GO and PR remains NEEDS CAREFUL REVIEW.

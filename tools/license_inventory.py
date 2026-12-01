@@ -44,7 +44,7 @@ for package in sorted(metadata['packages'], key=lambda p: (p['name'], p['version
             raise SystemExit('curated notice license mismatch: ' + key)
         for record in override['files']:
             path = (curated_root / record['file']).resolve()
-            if not path.is_relative_to(curated_root.resolve()) or (vcs and record['commit'] != vcs['git']['sha1']):
+            if not path.is_relative_to(curated_root.resolve()) or (vcs and not published_files and record['commit'] != vcs['git']['sha1']):
                 raise SystemExit('curated notice provenance mismatch: ' + key)
             if hashlib.sha256(path.read_bytes()).hexdigest() != record['sha256']:
                 raise SystemExit('curated notice checksum mismatch: ' + key)

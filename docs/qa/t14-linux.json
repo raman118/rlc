@@ -1,0 +1,24 @@
+{
+  "decode": {
+    "exit_code": 0,
+    "timed_out": false,
+    "elapsed_s": 0.0318458429974271,
+    "memory_limit_bytes": 1073741824,
+    "profile": "Linux namespaces; read-only selected media/runtime; no network namespace access",
+    "seccomp_allowlist": true,
+    "production_player_isolated": false,
+    "sec02_closed": false,
+    "log": "decoded_video_frames=5 hardware_video=false\n"
+  },
+  "denial": {
+    "exit_code": 0,
+    "timed_out": false,
+    "elapsed_s": 0.0318206910014851,
+    "memory_limit_bytes": 1073741824,
+    "profile": "Linux namespaces; read-only selected media/runtime; no network namespace access",
+    "seccomp_allowlist": true,
+    "production_player_isolated": false,
+    "sec02_closed": false,
+    "log": "read-only file, hidden host data, socket/fork denial and resource limits verified\n"
+  }
+}
