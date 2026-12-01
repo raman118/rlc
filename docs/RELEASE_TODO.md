@@ -4,9 +4,9 @@ Release status: **NO-GO** until all release gates close. Never merge, tag, relea
 
 Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pending; [!] blocked with a five-line root cause.
 
-- [~] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
-- [~] T2 Headless playback smoke test on fixture, all OSes, clean shutdown
-- [~] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
+- [!] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
+- [!] T2 Headless playback smoke test on fixture, all OSes, clean shutdown
+- [!] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
 - [!] T4 Lower macOS deployment target below 15 (or evidence why not)
 - [~] T5 install.sh: network-aware, SHA256 hard-fail, per-user, --uninstall, keep offline mode
 - [~] T6 install.ps1: same guarantees, Start menu, Open With, -Uninstall
@@ -305,3 +305,33 @@ T19 root cause (five lines):
 - Local validation: release matrix contract and infrastructure/actionlint pass. No real release artifacts built locally; hosted distribution evidence remains pending. T9 stays [~].
 
 - Restored review path: https://github.com/raman118/rlc/pull/61 (draft, existing work only, base main).
+
+### T1–T3 resumed audit: Windows binding prerequisite
+- Restored-stack PR #61 is draft; Linux checkout repair is https://github.com/raman118/rlc/pull/62 (draft, base rel/T17-baseline-corpus-cli).
+- Verification before any Windows implementation: retained CI failure 46683458236 shows E0587/E0080 in __tile1024i_str. A minimal bindgen 0.73.2 aligned-vector struct reproduces both errors with the Windows GNU target on Linux, without FFmpeg or Windows SDK headers. docs/qa/t1-binding-reproducer.json preserves the complete source, generated assertions and compiler diagnostics.
+- Preloading intrinsics is therefore insufficient. Four additional Clang ABI/extension flag variants retain the failure. No generated field/layout assertion was removed, no dependency source patched, and no speculative workaround committed.
+
+T1 resumed root cause (five lines):
+1. Windows distribution compilation fails in generated ffmpeg-sys-next bindings before workspace tests can run.
+2. CI evidence: https://github.com/raman118/rlc/actions/runs/46683458236/job/142770856955.
+3. Linux reproduces the generator defect independently; this is not native Windows execution evidence.
+4. The existing header-preload workaround and four compiler-flag experiments do not fix it; macOS remains explicitly deferred.
+5. T1 stays [!] pending a verified binding/toolchain correction and required OS CI evidence; no runner/platform substitution is claimed.
+
+T2 resumed root cause (five lines):
+1. The headless regression passes locally, but the requested all-OS gate is not met.
+2. The same Windows compilation failure prevents execution of the Windows headless test and artifact upload.
+3. No Windows portable artifact was produced by the inspected failing run.
+4. macOS remains deferred; Linux results cannot be substituted for either native OS.
+5. T2 stays [!] until native CI reaches EOF/shutdown assertions; existing tests remain enabled.
+
+T3 resumed root cause (five lines):
+1. Linux libass header/runtime/ABI tests pass, but native Windows evidence is absent.
+2. Windows compilation fails before the shared workspace test command can execute the libass probe.
+3. The libass >=0.17.5 floor and complete layout assertions remain unchanged.
+4. macOS remains deferred; Linux ABI agreement does not prove Windows/macOS layout.
+5. T3 stays [!] until native CI executes the existing checks successfully.
+
+- Three consecutive audited items T1/T2/T3 end [!], satisfying the user's stop rule. Stop after recording this checkpoint; remaining items are not represented as completed. NO-GO remains.
+- Local follow-up validation: 13 tooling tests pass; 25 packaging tests pass. Infrastructure/actionlint passed. Only synthetic unit fixtures were generated, no real release artifacts built locally.
+- Hosted follow-up: distribution 46759920126 and Rust 46759920000 are still running at this checkpoint; Infrastructure 46759919816 passed. Do not infer success from queued/in-progress steps.
