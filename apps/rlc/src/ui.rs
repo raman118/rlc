@@ -55,20 +55,22 @@ impl Ui {
     ) -> (egui::FullOutput, Vec<Action>) {
         let input = self.state.take_egui_input(window);
         let mut actions = Vec::new();
-        let output = self.context.run(input, |ctx| {
+        let output = self.context.run_ui(input, |root_ui| {
             if let Some(overlay) = overlay {
-                ctx.layer_painter(egui::LayerId::new(
-                    egui::Order::Background,
-                    egui::Id::new("subtitle raster"),
-                ))
-                .image(
-                    overlay.texture,
-                    overlay.rect,
-                    egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
-                    egui::Color32::WHITE,
-                );
+                root_ui
+                    .ctx()
+                    .layer_painter(egui::LayerId::new(
+                        egui::Order::Background,
+                        egui::Id::unique("subtitle raster"),
+                    ))
+                    .image(
+                        overlay.texture,
+                        overlay.rect,
+                        egui::Rect::from_min_max(egui::Pos2::ZERO, egui::pos2(1.0, 1.0)),
+                        egui::Color32::WHITE,
+                    );
             }
-            egui::TopBottomPanel::top("open").show(ctx, |ui| {
+            egui::Panel::top("open").show(root_ui, |ui| {
                 ui.horizontal(|ui| {
                     ui.strong("rlc");
                     let edit = ui.add(
@@ -92,7 +94,7 @@ impl Ui {
                     ui.label(egui::RichText::new(status).color(egui::Color32::LIGHT_RED));
                 }
             });
-            egui::TopBottomPanel::bottom("controls").show(ctx, |ui| {
+            egui::Panel::bottom("controls").show(root_ui, |ui| {
                 let Some(player) = player else {
                     ui.label("Open a local audio or video file to begin.");
                     return;
@@ -225,16 +227,21 @@ impl Ui {
     pub fn paint(
         &mut self,
         video: &mut rlc_video::Renderer,
-        output: egui::FullOutput,
+        mut output: egui::FullOutput,
     ) -> Result<()> {
         let frame = match video.surface.get_current_texture() {
-            Ok(frame) => frame,
-            Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
+            wgpu::CurrentSurfaceTexture::Success(frame)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(frame) => frame,
+            wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
                 video.resize(video.config.width, video.config.height);
                 return Ok(());
             }
-            Err(wgpu::SurfaceError::Timeout) => return Ok(()),
-            Err(error) => return Err(error.into()),
+            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
+                return Ok(())
+            }
+            wgpu::CurrentSurfaceTexture::Validation => {
+                return Err(anyhow::anyhow!("surface validation failed"))
+            }
         };
         let view = frame.texture.create_view(&Default::default());
         let jobs = self
@@ -244,9 +251,11 @@ impl Ui {
             size_in_pixels: [video.config.width, video.config.height],
             pixels_per_point: output.pixels_per_point,
         };
-        for (id, delta) in output.textures_delta.set {
-            self.renderer
-                .update_texture(&video.device, &video.queue, id, &delta);
+        for (id, deltas) in std::mem::take(&mut output.textures_delta.set) {
+            for delta in deltas {
+                self.renderer
+                    .update_texture(&video.device, &video.queue, id, &delta);
+            }
         }
         let mut encoder = video.device.create_command_encoder(&Default::default());
         let buffers = self.renderer.update_buffers(
@@ -277,8 +286,8 @@ impl Ui {
         video
             .queue
             .submit(buffers.into_iter().chain([encoder.finish()]));
-        frame.present();
-        for id in output.textures_delta.free {
+        video.queue.present(frame);
+        for id in std::mem::take(&mut output.textures_delta.free) {
             self.renderer.free_texture(&id);
         }
         Ok(())

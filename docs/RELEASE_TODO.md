@@ -21,7 +21,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [!] T15 REL-05: reproduce ASS fuzz RSS failure with sanitized native libs, fix, rerun same 1024 MiB limit
 - [!] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
 - [~] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
-- [ ] T18 Dependencies job green: upgrade stack pulling paste/ttf-parser, or propose dated ignore in PR body
+- [!] T18 Dependencies job green: upgrade stack pulling paste/ttf-parser, or propose dated ignore in PR body
 - [ ] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
 - [ ] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
 - [ ] T21 Wayland: native Wayland + XWayland, fractional scaling, mixed 144Hz+60Hz monitors, window move between displays
@@ -192,3 +192,15 @@ T16 root cause (five lines):
 - Changes: prefer actual frame duration, then coded frame rate; never invent 40 ms when timing is unavailable. Added generated corpus for nonzero start, VFR, missing PTS, six-channel maps and real 10-bit PQ/BT.2020 HEVC metadata; generator asserts fixture properties with ffprobe and hashes them.
 - Local evidence: PTS-less regression, seek/device regressions and corpus decode/frame-bound validation pass without display/audio devices. HDR fixture metadata verified; this is not physical HDR display or tone-mapping proof. Fixtures are regenerated under target/compatibility, no GPL encoder is bundled.
 - T17 verification correction: PQ transfer is present on decoded HEVC frames, not the stream summary on this FFmpeg version. Corpus now verifies decoded-frame metadata; rerun corpus and regressions before accepting the earlier local-evidence line.
+
+### T18
+- Verification first: strict audit reproduces the unmaintained paste/ttf-parser gate. Registry metadata for egui-wgpu 0.37.0 identifies wgpu 30.0; attempt coordinated graphics/font-stack upgrade, then locked build/tests and strict audit. No advisory ignore will be added.
+- Attempt 1: egui 0.37/wgpu 30 removes paste but retains ttf-parser through Winit Adwaita fonts. Attempt 2: supported Crossfont CSD backend preserves decorations and removes both advisories. Full locked workspace build/tests/Clippy pass, strict cargo-audit passes.
+- Remaining policy gate: Crossfont introduces dwrote 0.11.5 (MPL-2.0) on Windows; existing cargo-deny license policy rejects it. No license-policy exception, advisory ignore or threshold change was added. Draft retains the working migration for review.
+
+T18 root cause (five lines):
+1. Baseline strict audit rejects paste and ttf-parser as unmaintained.
+2. Coordinated egui/wgpu upgrade plus Crossfont eliminates both advisories and passes local locked workspace tests/Clippy.
+3. The alternative without Crossfont still pulls ttf-parser; Crossfont introduces MPL-2.0 dwrote 0.11.5.
+4. Existing license policy rejects MPL-2.0; changing that policy just to make CI green is not authorized here.
+5. Needs dependency/license review or a backend migration without this new grant; no ignores applied. Proposed baseline-only dated advisory fallback is in the PR body, not configuration.
