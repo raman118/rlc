@@ -335,3 +335,6 @@ T3 resumed root cause (five lines):
 - Three consecutive audited items T1/T2/T3 end [!], satisfying the user's stop rule. Stop after recording this checkpoint; remaining items are not represented as completed. NO-GO remains.
 - Local follow-up validation: 13 tooling tests pass; 25 packaging tests pass. Infrastructure/actionlint passed. Only synthetic unit fixtures were generated, no real release artifacts built locally.
 - Hosted follow-up: distribution 46759920126 and Rust 46759920000 are still running at this checkpoint; Infrastructure 46759919816 passed. Do not infer success from queued/in-progress steps.
+
+- Final hosted update: Rust run https://github.com/raman118/rlc/actions/runs/46759920000 passed the workspace validation harness, then failed isolated decode before denial probes. Downloaded validation-linux/sandbox-decode.json reports `bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted`, exit 1. This is a new hosted sandbox prerequisite failure, not a successful isolation test; no fallback or policy change applied. The dependency job independently rejects dwrote MPL-2.0. Distribution 46759920126 remains in progress.
+- Audit evidence PR: https://github.com/raman118/rlc/pull/63 (draft, base rel/T9-resume-ci). Review order is #61, #62, #63; no merge performed.
