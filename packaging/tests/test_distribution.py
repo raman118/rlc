@@ -109,6 +109,17 @@ class DistributionTests(unittest.TestCase):
         self.assertEqual(data['Installers'][0]['InstallerSha256'], expected)
         self.assertIn('glibc>=2.42', (self.base / 'catalog/aur/rlc-bin/PKGBUILD').read_text())
 
+    def test_windows_recipe_does_not_require_deferred_macos_assets(self):
+        assets = self.base / 'windows-assets'
+        assets.mkdir()
+        binary = assets / f'rlc-{dist.version()}-windows-x86_64-setup.exe'
+        binary.write_bytes(b'real fixture bytes for hash verification')
+        output = self.base / 'catalog'
+        catalog.generate(assets, output, ('windows',))
+        manifest = json.loads(next((output / 'winget').rglob('*.yaml')).read_text())
+        self.assertEqual(manifest['Installers'][0]['InstallerSha256'], dist.sha256(binary).upper())
+        self.assertFalse((output / 'homebrew').exists())
+
     def test_glibc_floor_uses_numeric_version_order(self):
         with patch.object(dist.subprocess, 'check_output', return_value='GLIBC_2.9 GLIBC_2.42 GLIBC_2.3'):
             self.assertEqual(dist.glibc_requirement([Path('test')]), '2.42')
