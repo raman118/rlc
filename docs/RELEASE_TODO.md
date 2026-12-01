@@ -6,7 +6,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 
 - [~] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
 - [~] T2 Headless playback smoke test on fixture, all OSes, clean shutdown
-- [ ] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
+- [~] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
 - [!] T4 Lower macOS deployment target below 15 (or evidence why not)
 - [ ] T5 install.sh: network-aware, SHA256 hard-fail, per-user, --uninstall, keep offline mode
 - [ ] T6 install.ps1: same guarantees, Start menu, Open With, -Uninstall
@@ -91,3 +91,7 @@ T4 root cause (five lines):
 5. Resume target reduction and runtime checks when macOS work is authorized again.
 - Resumption verification correction: actionlint rejects a constant false job condition; use explicit opt-in repository variable RLC_ENABLE_MACOS instead (unset means deferred). This is not a secret and none was created. Infrastructure checks rerun before pushing.
 - Resume PR: https://github.com/raman118/rlc/pull/28; base rel/T2-headless-playback.
+
+### T3
+- Verification first: extend native ABI probe to assert header >=0.17.5 and runtime >=0.17.5, then run `cargo test --locked -p rlc-subs --lib abi_tests`. Windows CI must execute the same test; macOS deferred.
+- Local evidence: both ABI tests passed (header layout and runtime security floor); infrastructure/actionlint checks passed. Windows native include path exported for the same test in CI; macOS deferred.
