@@ -28,12 +28,14 @@ impl Renderer {
     }
     async fn init(window: Arc<Window>) -> Result<Self> {
         let size = window.inner_size();
-        let descriptor = wgpu::InstanceDescriptor::from_env_or_default();
-        let instance = wgpu::Instance::new(&descriptor);
+        let descriptor = wgpu::InstanceDescriptor::new_without_display_handle_from_env();
+        let backends = descriptor.backends;
+        let instance = wgpu::Instance::new(descriptor);
         let surface = instance.create_surface(window).map_err(backend)?;
         let adapter = if let Ok(name) = std::env::var("RLC_GPU_NAME") {
             instance
-                .enumerate_adapters(descriptor.backends)
+                .enumerate_adapters(backends)
+                .await
                 .into_iter()
                 .find(|a| {
                     a.get_info()
@@ -111,8 +113,8 @@ impl Renderer {
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: None,
-            bind_group_layouts: &[&layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&layout)],
+            immediate_size: 0,
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("YUV conversion"),
@@ -140,7 +142,7 @@ impl Renderer {
             primitive: Default::default(),
             depth_stencil: None,
             multisample: Default::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
         let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -314,19 +316,24 @@ impl Renderer {
     }
     pub fn present(&mut self) -> Result<()> {
         let output = match self.surface.get_current_texture() {
-            Ok(t) => t,
-            Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
+            wgpu::CurrentSurfaceTexture::Success(t)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
+            wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
                 self.surface.configure(&self.device, &self.config);
                 return Ok(());
             }
-            Err(wgpu::SurfaceError::Timeout) => return Ok(()),
-            Err(e) => return Err(backend(e)),
+            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
+                return Ok(())
+            }
+            wgpu::CurrentSurfaceTexture::Validation => {
+                return Err(backend("surface validation failed"))
+            }
         };
         let view = output.texture.create_view(&Default::default());
         let mut encoder = self.device.create_command_encoder(&Default::default());
         self.render_video(&mut encoder, &view);
         self.queue.submit([encoder.finish()]);
-        output.present();
+        self.queue.present(output);
         Ok(())
     }
 }
