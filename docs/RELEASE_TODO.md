@@ -16,7 +16,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [~] T10 CI assertion: bundled FFmpeg is LGPL only (fail on --enable-gpl/--enable-nonfree)
 - [!] T11 Resolve the 57 missing notices; ship THIRD_PARTY_NOTICES + source offer in artifacts
 - [~] T12 Tag-triggered release workflow: all platforms, SHA256SUMS, provenance attestation, DRAFT release only
-- [ ] T13 Sandbox design doc (max 10 lines) for SEC-02
+- [~] T13 Sandbox design doc (max 10 lines) for SEC-02
 - [ ] T14 Implement SEC-02 sandboxed demux/decode child process (after T13)
 - [ ] T15 REL-05: reproduce ASS fuzz RSS failure with sanitized native libs, fix, rerun same 1024 MiB limit
 - [ ] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
@@ -145,3 +145,7 @@ T11 root cause (five lines):
 - Verification first: new workflow contract failed before implementation (no tag trigger/reusable build or draft-only enforcement).
 - Changes: tag-triggered reusable distribution build; exact tag/version and SHA256SUMS validation; pinned official provenance attestation; release environment gating; gh release create always --draft, no overwrite/publication path. No tags or workflow dispatches performed.
 - Local evidence: draft-only workflow contract and actionlint checks pass. macOS deferred; real tag/attestation/draft creation not executed because tagging/releases are prohibited in this run. Native artifact and licensing gates remain prerequisites; NO-GO wording retained.
+
+### T13
+- Verification first: require at most ten design lines covering OS enforcement, bounded IPC, ownership, resource budgets and adversarial verification.
+- Evidence: docs/SEC-02-DESIGN.md has exactly ten lines and retains SEC-02 NO-GO until full-path proof. User override allows committing the design without waiting for approval.
