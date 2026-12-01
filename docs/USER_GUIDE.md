@@ -77,3 +77,9 @@ Optional VAAPI builds use `RLC_VAAPI_DEVICE` to select a Linux render device;
 frames still pass through CPU memory. See distribution and benchmark docs for
 what has actually been tested and the [troubleshooting guide](TROUBLESHOOTING.md)
 for diagnostics.
+
+### Linux audio backends
+
+The default build uses ALSA, including `pipewire-alsa` when the system routes ALSA to PipeWire. Build with `--features pipewire` for CPAL native PipeWire (requires PipeWire >=0.3.53 development libraries; Ubuntu 22.04 default release builds keep ALSA for baseline compatibility).
+
+Set `RLC_AUDIO_HOST=PipeWire` or `RLC_AUDIO_HOST=ALSA` to select an available backend. `RLC_AUDIO_DEVICE` selects an output device by its reported name. Without a device override, the default stream can follow server device changes; a specifically selected device disappearing is reported as a device error. Unknown hosts/devices fail with an explicit error.

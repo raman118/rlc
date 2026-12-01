@@ -26,7 +26,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [~] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
 - [~] T21 Wayland: native Wayland + XWayland, fractional scaling, mixed 144Hz+60Hz monitors, window move between displays
 - [~] T22 Hybrid GPU: wgpu adapter selection Intel+NVIDIA (explicit pick, fallback, no crash if dGPU sleeps); VAAPI on Intel, check NVIDIA path
-- [ ] T23 Audio: cpal on native PipeWire and ALSA via pipewire-alsa; device switch and hotplug
+- [~] T23 Audio: cpal on native PipeWire and ALSA via pipewire-alsa; device switch and hotplug
 
 ## Execution evidence
 
@@ -235,3 +235,9 @@ T19 root cause (five lines):
 - Changes: try each compatible adapter/device in preference order, integrated by default, warn/fallback after device initialization failure; never unwrap an absent adapter. Add native decoder hardware-state diagnostic for real VAAPI proof.
 - Local evidence: regression passes; actual GUI playback on Intel Vulkan and NVIDIA Vulkan plus unavailable-name fallback all reach EOF/exit 0. Intel VAAPI decodes six frames in hardware; NVIDIA VAAPI decodes eight 320x192 H264 frames in hardware. Unsupported 32x32 NVIDIA hardware frames fall back to software without crashing. docs/qa/t22-linux.json records results.
 - Limit: unavailable-device fallback is verified, but live dGPU suspend was not forced while a user display/session could depend on it. Physical sleep/wake remains a manual smoke condition.
+
+### T23
+- Verification first: inspect actual PipeWire server and controlled null endpoints; verify native PipeWire and ALSA-through-pipewire-alsa callback progress, device selection/switch and removal behavior without audible output or permanent system changes.
+- Changes in progress: CPAL 0.18.2, explicit audio host/device selection, opt-in native pipewire feature. Ubuntu 22.04 system PipeWire 0.3.48 is below CPAL native backend minimum 0.3.53, so old-baseline default remains ALSA; newer systems can build native backend explicitly.
+- Local evidence: native PipeWire and ALSA/pipewire-alsa each observed a real server stream, switched A→B, survived removal of active B, reached EOF and exited 0. Temporary null sinks removed and default sink unchanged; docs/qa/t23-linux.json records both paths. Fixture is silent: this does not claim acoustic loopback or listening quality.
+- New regression verifies CPAL DeviceChanged remains nonfatal while DeviceNotAvailable sets persistent device_error. Five audio unit tests pass. Ubuntu 24 CI now includes native PipeWire dev headers and validates combined vaapi,pipewire features; no old-baseline dependency requirement raised.

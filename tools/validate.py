@@ -33,8 +33,8 @@ def main():
         ['cargo', 'fmt', '--check'],
         ['cargo', 'clippy', '--locked', '--workspace', '--all-targets', '--', '-D', 'warnings'],
         ['cargo', 'test', '--locked', '--workspace'],
-        ['cargo', 'clippy', '--locked', '--workspace', '--all-targets', '--features', 'vaapi', '--', '-D', 'warnings'],
-        ['cargo', 'test', '--locked', '--workspace', '--features', 'vaapi'],
+        ['cargo', 'clippy', '--locked', '--workspace', '--all-targets', '--features', 'vaapi,pipewire', '--', '-D', 'warnings'],
+        ['cargo', 'test', '--locked', '--workspace', '--features', 'vaapi,pipewire'],
     ]
     commands += [['cargo', 'test', '--locked', '-p', 'rlc-player', '--test', 'sync']] * (args.stress - 1)
     if args.device:
