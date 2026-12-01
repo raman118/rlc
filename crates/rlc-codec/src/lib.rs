@@ -72,6 +72,10 @@ impl Decoder for FfmpegAudioDecoder {
 
 pub struct FfmpegVideoDecoder(ffmpeg::decoder::Video);
 impl FfmpegVideoDecoder {
+    /// Whether the codec context is actually producing VAAPI hardware frames.
+    pub fn is_hardware_accelerated(&self) -> bool {
+        self.0.format() == ffmpeg::format::Pixel::VAAPI
+    }
     /// Nominal coded frame duration, when supplied by the decoder.
     pub fn frame_duration_us(&self) -> Option<i64> {
         let rate = self.0.frame_rate()?;

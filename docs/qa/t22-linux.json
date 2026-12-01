@@ -1,0 +1,25 @@
+{
+  "checks": [
+    {
+      "requested": "intel",
+      "exit_code": 0,
+      "selected": "2026-12-01T15:06:45.860065Z  INFO rlc_video: render adapter gpu=Intel(R) Graphics (RPL-P) backend=Vulkan driver=Intel open-source Mesa driver device_type=IntegratedGpu"
+    },
+    {
+      "requested": "nvidia",
+      "exit_code": 0,
+      "selected": "2026-12-01T15:06:46.572693Z  INFO rlc_video: render adapter gpu=NVIDIA GeForce RTX 5050 Laptop GPU backend=Vulkan driver=NVIDIA device_type=DiscreteGpu"
+    },
+    {
+      "requested": "unavailable-sleeping-adapter",
+      "exit_code": 0,
+      "selected": "2026-12-01T15:06:47.180047Z  INFO rlc_video: render adapter gpu=Intel(R) Graphics (RPL-P) backend=Vulkan driver=Intel open-source Mesa driver device_type=IntegratedGpu"
+    }
+  ],
+  "sleep_limit": "Unavailable preference simulated; live dGPU suspend not forced because monitor/session use must be preserved.",
+  "vaapi": {
+    "intel": "decoded_video_frames=6 hardware_video=true",
+    "nvidia": "decoded_video_frames=8 hardware_video=true",
+    "nvidia_small_frame_fallback": "decoded_video_frames=6 hardware_video=false"
+  }
+}
