@@ -25,7 +25,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [!] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
 - [~] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
 - [~] T21 Wayland: native Wayland + XWayland, fractional scaling, mixed 144Hz+60Hz monitors, window move between displays
-- [ ] T22 Hybrid GPU: wgpu adapter selection Intel+NVIDIA (explicit pick, fallback, no crash if dGPU sleeps); VAAPI on Intel, check NVIDIA path
+- [~] T22 Hybrid GPU: wgpu adapter selection Intel+NVIDIA (explicit pick, fallback, no crash if dGPU sleeps); VAAPI on Intel, check NVIDIA path
 - [ ] T23 Audio: cpal on native PipeWire and ALSA via pipewire-alsa; device switch and hotplug
 
 ## Execution evidence
@@ -229,3 +229,9 @@ T19 root cause (five lines):
 - Real GUI regression discovered in T18: Egui 0.37 default fonts are opt-in, leaving controls blank. Enable default_fonts explicitly; update the existing exact font-package license exception to the same reviewed font grants at 0.37.0 (no policy threshold changed).
 - Limits: no physical sharpness/color measurement; local Linux evidence only. Windows/macOS claims are not made.
 - Website implementation PR: https://github.com/raman118/rlc-website/pull/3; T19 PR: https://github.com/raman118/rlc/pull/44.
+
+### T22
+- Verification first: adapter-order regression failed before adapter_priority existed; require explicit NVIDIA preference to win and an unavailable preference to fall back to Intel.
+- Changes: try each compatible adapter/device in preference order, integrated by default, warn/fallback after device initialization failure; never unwrap an absent adapter. Add native decoder hardware-state diagnostic for real VAAPI proof.
+- Local evidence: regression passes; actual GUI playback on Intel Vulkan and NVIDIA Vulkan plus unavailable-name fallback all reach EOF/exit 0. Intel VAAPI decodes six frames in hardware; NVIDIA VAAPI decodes eight 320x192 H264 frames in hardware. Unsupported 32x32 NVIDIA hardware frames fall back to software without crashing. docs/qa/t22-linux.json records results.
+- Limit: unavailable-device fallback is verified, but live dGPU suspend was not forced while a user display/session could depend on it. Physical sleep/wake remains a manual smoke condition.
