@@ -103,6 +103,9 @@ jobs:
             mingw-w64-x86_64-freetype mingw-w64-x86_64-fribidi
             mingw-w64-x86_64-harfbuzz mingw-w64-x86_64-libunibreak
             mingw-w64-x86_64-nsis mingw-w64-x86_64-ffmpeg
+      - name: Verify PowerShell installer fail-closed behavior
+        shell: pwsh
+        run: ./packaging/tests/test_powershell_installer.ps1
       - name: WiX and Rust toolchain
         shell: pwsh
         run: |
@@ -128,6 +131,7 @@ jobs:
         run: |
           python packaging/smoke_native.py target/distribution/windows-portable/rlc.exe target/distribution/sample.mkv --output target/distribution/smoke-portable
           if ($LASTEXITCODE -ne 0) { throw 'Portable probe failed' }
+          Copy-Item install.ps1 target/distribution/artifacts/rlc-install.ps1
           ./packaging/windows-smoke.ps1
           python packaging/distribute.py checksums target/distribution/artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
