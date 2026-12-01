@@ -89,3 +89,5 @@ T4 root cause (five lines):
 3. macOS 14 hosted configuration was rejected in recorded CI.
 4. Linux cannot supply macOS deployment/runtime proof.
 5. Resume target reduction and runtime checks when macOS work is authorized again.
+- Resumption verification correction: actionlint rejects a constant false job condition; use explicit opt-in repository variable RLC_ENABLE_MACOS instead (unset means deferred). This is not a secret and none was created. Infrastructure checks rerun before pushing.
+- Resume PR: https://github.com/raman118/rlc/pull/28; base rel/T2-headless-playback.

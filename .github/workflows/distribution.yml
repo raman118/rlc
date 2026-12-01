@@ -144,7 +144,7 @@ jobs:
             target/distribution/native/*config.log
   macos:
     # Deferred by user on 2026-12-01; retain configuration without claiming proof.
-    if: ${{ false }}
+    if: vars.RLC_ENABLE_MACOS == 'true'
     strategy:
       fail-fast: false
       matrix:
