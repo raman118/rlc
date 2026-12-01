@@ -1,2 +1,2 @@
 # Parses GitHub YAML and issue/discussion forms in the local infrastructure check.
-PyYAML==6.0.3
+PyYAML==6.0.4
