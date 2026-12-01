@@ -10,7 +10,10 @@ use std::{
 fn video_fixture() -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/test-media");
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("seek-stress.mkv");
+    let path = dir.join(format!(
+        "seek-stress-{}.mkv",
+        thread::current().name().unwrap_or("main")
+    ));
     assert!(Command::new("ffmpeg")
         .args([
             "-v",
@@ -67,4 +70,20 @@ fn repeated_seeks_interrupt_full_queues_and_allow_paused_preview() {
         thread::sleep(Duration::from_millis(2));
     }
     assert_eq!(player.state(), PlayerState::Ended);
+}
+
+#[test]
+fn device_error_is_persistent_and_drop_reaps_workers() {
+    use std::sync::atomic::Ordering::Release;
+    let player = Player::open(&video_fixture()).unwrap();
+    player.shared().device_error.store(true, Release);
+    assert_eq!(player.state(), PlayerState::Error);
+    assert!(player.check_error().is_err());
+    assert!(player.seek(0).is_err());
+    let start = Instant::now();
+    drop(player);
+    assert!(
+        start.elapsed() < Duration::from_secs(2),
+        "worker shutdown stalled after device error"
+    );
 }

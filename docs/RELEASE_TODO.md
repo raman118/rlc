@@ -19,7 +19,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [~] T13 Sandbox design doc (max 10 lines) for SEC-02
 - [!] T14 Implement SEC-02 sandboxed demux/decode child process (after T13)
 - [!] T15 REL-05: reproduce ASS fuzz RSS failure with sanitized native libs, fix, rerun same 1024 MiB limit
-- [ ] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
+- [!] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
 - [ ] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
 - [ ] T18 Dependencies job green: upgrade stack pulling paste/ttf-parser, or propose dated ignore in PR body
 - [ ] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
@@ -174,3 +174,15 @@ T15 root cause (five lines):
 3. Original native libraries were not instrumented; this PR adds native ASan build and exact failure seed.
 4. A passing instrumented campaign and a demonstrated fix remain absent pending CI; no memory limit was increased.
 5. Keep REL-05 NO-GO until the same campaign reproduces, the cause is fixed, and the 1024 MiB gate passes.
+
+### T16
+- Verification first: existing repeated seek/EOF regression retained; new persistent-device-error/shutdown test plus weekly bounded headless soak. Each test gets an independent fixture to avoid concurrent ffmpeg overwrite.
+- Reproduced bug: device-error regression failed because seek still accepted commands after persistent device failure. Minimum fix calls check_error before mutating generation or queues.
+- Added weekly 60-second headless EOF soak with bounded deadline and RSS evidence; existing full seek/EOF test retained.
+
+T16 root cause (five lines):
+1. Seek/device-error regressions and scheduled decode soak are implemented and locally verified.
+2. Actual device hotplug requires a real or controlled removable audio endpoint (T23).
+3. Kernel-blocked filesystem reads cannot be preempted by the existing FFmpeg interrupt callback.
+4. Guaranteed stalled-filesystem recovery depends on production process cancellation/kill/reap from T14, which remains incomplete.
+5. Recovery/hotplug gate remains NO-GO until T14 isolation and real endpoint removal proof close; do not call these tests full stalled-FS recovery.

@@ -248,6 +248,7 @@ impl Player {
     /// A full control queue returns an error; callers may retry. An audio-device
     /// reset failure stops playback and must be surfaced to the user.
     pub fn seek(&self, target_us: i64) -> Result<()> {
+        self.check_error()?;
         let target = target_us.max(0).min(self.duration_us.unwrap_or(i64::MAX));
         if self.commands.is_full() {
             return Err(MediaError::Backend("control queue full; retry seek".into()));
