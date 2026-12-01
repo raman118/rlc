@@ -22,7 +22,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [!] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
 - [~] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
 - [!] T18 Dependencies job green: upgrade stack pulling paste/ttf-parser, or propose dated ignore in PR body
-- [ ] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
+- [!] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
 - [ ] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
 - [ ] T21 Wayland: native Wayland + XWayland, fractional scaling, mixed 144Hz+60Hz monitors, window move between displays
 - [ ] T22 Hybrid GPU: wgpu adapter selection Intel+NVIDIA (explicit pick, fallback, no crash if dGPU sleeps); VAAPI on Intel, check NVIDIA path
@@ -204,3 +204,15 @@ T18 root cause (five lines):
 3. The alternative without Crossfont still pulls ttf-parser; Crossfont introduces MPL-2.0 dwrote 0.11.5.
 4. Existing license policy rejects MPL-2.0; changing that policy just to make CI green is not authorized here.
 5. Needs dependency/license review or a backend migration without this new grant; no ignores applied. Proposed baseline-only dated advisory fallback is in the PR body, not configuration.
+
+### T19
+- Verification first: retain fail-closed configured-provider behavior; verify no raw secret values or fabricated GitHub secret names are introduced. Existing Windows certificate-store and macOS identity hooks already exist.
+- Changes: AzureSignTool managed-identity hook signs native binaries before bundling and EXE/MSI after creation, using non-secret vault/certificate configuration. Unknown providers or missing required configuration fail, never fall back unsigned. Optional protected-release OIDC cosign hook signs SHA256SUMS. No signing identity or account was invented/provisioned.
+- macOS/notarytool work deferred by explicit instruction; no notarization claim.
+
+T19 root cause (five lines):
+1. No configured signing identity/credential binding was supplied for SignPath/Azure, Apple notarization or cosign.
+2. Existing certificate-store hooks and new managed-identity/OIDC entry points remain gated by explicit configuration.
+3. AzureSignTool/cosign executables and a credentialed protected runner must be provisioned before enabling these hooks.
+4. No secret was read, changed, created or replaced with a fabricated value/name; native OS signature verification remains unproven.
+5. Signing/account setup and macOS notarization remain manual/deferred release gates; unsigned preview artifacts are not claimed signed.

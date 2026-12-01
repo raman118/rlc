@@ -317,6 +317,18 @@ def windows(args):
 
 
 def sign_windows(paths):
+    provider = os.environ.get('RLC_WINDOWS_SIGN_PROVIDER')
+    if provider:
+        if provider != 'azure-managed-identity':
+            raise ValueError('unsupported Windows signing provider; refusing silent unsigned fallback')
+        vault = os.environ.get('RLC_AZURE_VAULT_URL')
+        certificate = os.environ.get('RLC_AZURE_CERTIFICATE')
+        if not vault or not certificate:
+            raise ValueError('Azure signing requires a configured vault, certificate and runner managed identity')
+        for path in paths:
+            run(['AzureSignTool', 'sign', '-kvm', '-kvu', vault, '-kvc', certificate,
+                 '-fd', 'sha256', '-tr', 'https://timestamp.digicert.com', '-td', 'sha256', path])
+        return
     thumbprint = os.environ.get('RLC_WINDOWS_CERT_THUMBPRINT')
     if thumbprint:
         for path in paths:

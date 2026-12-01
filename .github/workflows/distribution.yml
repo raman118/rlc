@@ -93,6 +93,10 @@ jobs:
             target/distribution/native/*config.log
   windows:
     runs-on: windows-latest
+    env:
+      RLC_WINDOWS_SIGN_PROVIDER: ${{ vars.RLC_WINDOWS_SIGN_PROVIDER }}
+      RLC_AZURE_VAULT_URL: ${{ vars.RLC_AZURE_VAULT_URL }}
+      RLC_AZURE_CERTIFICATE: ${{ vars.RLC_AZURE_CERTIFICATE }}
     timeout-minutes: 120
     defaults:
       run:
