@@ -153,7 +153,7 @@ def archive_tree(source, output):
 
 
 def glibc_requirement(paths):
-    versions = [(2, 39)]
+    versions = []
     for path in paths:
         text = subprocess.check_output(['readelf', '--version-info', str(path)], text=True)
         versions += [tuple(map(int, v.split('.'))) for v in re.findall(r'GLIBC_(\d+\.\d+)', text)]
@@ -161,15 +161,15 @@ def glibc_requirement(paths):
 
 
 def gcc_requirement(paths):
-    required = 13
+    required = 5
     # Highest GLIBCXX symbol versions introduced by each supported GCC major.
-    thresholds = {31: 13, 32: 13, 33: 14, 34: 15, 35: 16}
+    thresholds = {22: 6, 23: 7, 24: 7, 25: 8, 26: 9, 27: 9, 28: 9, 29: 11, 30: 12, 31: 13, 32: 13, 33: 14, 34: 15, 35: 16}
     for path in paths:
         text = subprocess.check_output(['readelf', '--version-info', str(path)], text=True)
         for revision in map(int, re.findall(r'GLIBCXX_3\.4\.(\d+)', text)):
             if revision > max(thresholds):
                 raise ValueError(f'unreviewed GLIBCXX symbol version: 3.4.{revision}')
-            required = max(required, thresholds.get(revision, 13))
+            required = max(required, thresholds.get(revision, 5))
     return required
 
 

@@ -153,6 +153,12 @@ class DistributionTests(unittest.TestCase):
         self.assertFalse((output / 'homebrew').exists())
         self.assertIn("options=('!strip' '!debug')", (output / 'aur/rlc-bin/PKGBUILD').read_text())
 
+    def test_old_container_requirements_come_from_actual_symbols(self):
+        with patch.object(dist.subprocess, 'check_output', return_value='GLIBC_2.17 GLIBC_2.35'):
+            self.assertEqual(dist.glibc_requirement([Path('baseline-fixture')]), '2.35')
+        with patch.object(dist.subprocess, 'check_output', return_value='GLIBCXX_3.4.29'):
+            self.assertEqual(dist.gcc_requirement([Path('baseline-fixture')]), 11)
+
     def test_gcc_requirement_tracks_bundled_cpp_dependencies(self):
         with patch.object(dist.subprocess, 'check_output', return_value='GLIBCXX_3.4.30 GLIBCXX_3.4.34'):
             self.assertEqual(dist.gcc_requirement([Path('test')]), 15)
