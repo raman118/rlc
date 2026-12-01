@@ -11,6 +11,7 @@ import time
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('file', type=Path)
+parser.add_argument('--headless', action='store_true', help='bounded decode/EOF soak without a window')
 parser.add_argument('--binary', type=Path, default=Path('target/release/rlc'))
 parser.add_argument('--output', type=Path, default=Path('target/soak'))
 args = parser.parse_args()
@@ -25,7 +26,10 @@ env['RUST_LOG'] = 'rlc=info'
 samples = []
 start = time.monotonic()
 with (args.output / 'playback.log').open('w') as log:
-    process = subprocess.Popen([str(args.binary.resolve()), 'play', str(args.file.resolve()), '--exit-at-eof', '--config', 'tools/benchmark.toml'],
+    command = [str(args.binary.resolve()), 'play', str(args.file.resolve()), '--exit-at-eof', '--config', 'tools/benchmark.toml']
+    if args.headless:
+        command.append('--headless')
+    process = subprocess.Popen(command,
                                stdout=log, stderr=subprocess.STDOUT, env=env, start_new_session=True)
     while process.poll() is None:
         elapsed = time.monotonic() - start
