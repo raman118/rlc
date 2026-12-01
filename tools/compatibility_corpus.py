@@ -34,6 +34,7 @@ for name, options in cases.items():
     elif name == 'channel-map.mkv':
         assert probe['streams'][0]['channels'] == 6
     elif name == 'hdr.mkv':
-        assert probe['streams'][0]['color_transfer'] == 'smpte2084'
+        frames = json.loads(subprocess.check_output(['ffprobe', '-v', 'error', '-show_frames', '-select_streams', 'v', '-of', 'json', str(path)], timeout=30))['frames']
+        assert frames and all(frame['color_transfer'] == 'smpte2084' for frame in frames)
     manifest.append({'file': name, 'sha256': hashlib.sha256(path.read_bytes()).hexdigest(), 'command': command, 'streams': probe['streams']})
 (args.output / 'manifest.json').write_text(json.dumps(manifest, indent=2) + '\n')
