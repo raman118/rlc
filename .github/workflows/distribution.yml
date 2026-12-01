@@ -44,7 +44,7 @@ jobs:
         run: |
           export PKG_CONFIG_PATH="$PWD/target/distribution/native/lib/pkgconfig"
           export LIBRARY_PATH="$PWD/target/distribution/native/lib"
-          export LD_LIBRARY_PATH="$LIBRARY_PATH"
+          export LD_LIBRARY_PATH="$LIBRARY_PATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export RLC_ASS_INCLUDE="$PWD/target/distribution/native/include"
           cargo fmt --check
           cargo clippy --locked --workspace --all-targets -- -D warnings
