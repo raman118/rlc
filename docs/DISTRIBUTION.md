@@ -9,11 +9,13 @@ entry. The repository's production-readiness findings still apply.
 
 | Platform | Implemented output | Verification on 2026-12-01 |
 | --- | --- | --- |
-| Linux x86_64 | AppImage, DEB, RPM, relocatable tar.gz | Built locally; 13 format/extraction/probe/playback checks passed on this Arch Linux desktop. Extracted payloads removed afterward. |
-| Linux x86_64 | Flatpak bundle and offline Cargo build manifest | Manifest preparation tested; Flatpak/SDK unavailable locally. Build, install and probe workflow added, not executed remotely. |
-| Arch Linux x86_64 | AUR `rlc-bin` PKGBUILD + .SRCINFO | Generator tests pass with fixture assets; actual recipe requires all platform release assets. No AUR submission or makepkg installation. |
-| Windows x64 | Portable ZIP, NSIS EXE, WiX MSI, WinGet manifest | Generators tested on Linux; native compilation, installer execution, launch and playback unverified. |
-| macOS Intel and Apple Silicon | Separate native RLC.app ZIPs and DMGs, Homebrew cask | Bundle/relocation generator tests pass; native build, Finder launch, signing and playback unverified. |
+| Linux x86_64 | AppImage, DEB, RPM, tar.gz, Pacman .pkg.tar.zst | Built locally. Version/probe/playback and isolated dpkg/RPM/Pacman install/remove exercised; dependency/signature checks were bypassed in isolated package-manager tests. No host package changes. |
+| Linux x86_64 | Standalone shell installer | Eight real install/desktop-launch/playback/uninstall checks passed; ownership/checksum/rollback regressions tested separately. |
+| Linux x86_64 | APT/DNF/Pacman repository staging | APT update/download accepted the local index and exact DEB hash. DNF repodata checksums verified; repo-add created Pacman indexes. Public signing/hosting not configured. |
+| Linux x86_64 | Flatpak bundle and offline Cargo build manifest | Manifest preparation tested; Flatpak/SDK unavailable locally. Native build/install/playback remains unverified. |
+| Arch Linux x86_64 | AUR rlc-bin PKGBUILD + .SRCINFO | Built with makepkg using the actual local binary archive, a private build directory and --nodeps. No AUR submission. |
+| Windows x64 | Portable ZIP, NSIS EXE, WiX MSI, WinGet | Generators/container structures tested; native build/install/launch/playback/uninstall remain unverified. |
+| macOS Intel and Apple Silicon | Separate native RLC.app ZIP/DMG, Homebrew cask | Native container/relocation definitions tested structurally; actual builds, Finder, signing and playback remain unverified. |
 
 Local Linux artifacts were built on glibc 2.44; they are **not portable to older
 glibc systems**. Every Linux package records its measured glibc and libstdc++
@@ -46,6 +48,13 @@ sudo apt remove rlc
 sudo dnf install ./rlc-VERSION-linux-x86_64.rpm
 sudo dnf remove rlc
 
+sudo pacman -U ./rlc-bin-VERSION-1-x86_64.pkg.tar.zst
+sudo pacman -R rlc-bin
+
+# Per-user installation, Python >= 3.9; no sudo or Rust needed.
+sh ./rlc-install.sh --archive ./rlc-VERSION-linux-x86_64.tar.gz --checksums ./SHA256SUMS
+~/.local/bin/rlc-uninstall
+
 flatpak install --user ./rlc-VERSION-linux-x86_64.flatpak
 flatpak run io.github.raman118.rlc
 flatpak uninstall --user io.github.raman118.rlc
@@ -65,7 +74,10 @@ use an AppImage integration tool for launcher registration, or run it directly.
 Remove the AppImage file to uninstall it. The tar.gz contains `usr/`; it can be
 extracted into a private directory and run with `./usr/bin/rlc`.
 
-AUR recipes are generated from real artifact hashes in `registry-recipes.tar.gz`.
+AUR recipes are generated from real hashes in `rlc-VERSION-aur-recipes.tar.gz`
+and the combined `registry-recipes.tar.gz`. Linux-only generation does not wait
+for Windows/macOS artifacts. Recipes disable stripping/debug postprocessing to
+preserve the reviewed prebuilt native libraries.
 Until a maintainer submits `rlc-bin`, use its reviewed PKGBUILD locally with
 `makepkg -si` (packages precompiled RLC; does not compile RLC). Remove it with
 `sudo pacman -R rlc-bin`. Do not advertise an AUR listing before it exists.
@@ -76,7 +88,10 @@ Run `rlc-VERSION-windows-x86_64-setup.exe` or install the MSI. Both install for 
 current user under `%LOCALAPPDATA%\Programs\RLC`, add a Start menu shortcut and
 register supported media extensions under Open With. Install **one installer
 format at a time**; changing formats requires uninstalling the previous one.
-Silent installation: `setup.exe /S` or `msiexec /i rlc.msi /qn`.
+Silent installation: `setup.exe /S` or `msiexec /i rlc.msi /qn`. The EXE offers
+an optional desktop shortcut and finish-page launch. MSI accepts
+`INSTALLDESKTOPSHORTCUT=1` to create a desktop shortcut. Installer/UI/default icons
+use RLC artwork. These definitions have not been exercised on Windows.
 
 The portable executable is distributed in a ZIP **with its DLLs**. Extract the
 whole ZIP; launch `rlc-launcher.exe` for the graphical app or use `rlc.exe` for
@@ -138,7 +153,7 @@ export LD_LIBRARY_PATH="$LIBRARY_PATH"
 export RLC_ASS_INCLUDE="$PWD/target/distribution/native/include"
 cargo build --locked --release -p rlc --bins
 python3 packaging/native/fetch-appimage.py
-python3 packaging/distribute.py linux --binary target/release/rlc --rpm \
+python3 packaging/distribute.py linux --binary target/release/rlc --rpm --pacman \
   --appimagetool target/distribution/tools/appimagetool-x86_64.AppImage \
   --runtime target/distribution/tools/runtime-x86_64
 python3 packaging/distribute.py checksums target/distribution/artifacts
@@ -245,35 +260,115 @@ add missing notices/sources and AppImage runtime obligations, and preserve the
 ability to modify/relink LGPL components. RLC's own source license is unchanged.
 Do not publish artifacts on the basis of inventory generation alone.
 
+## Shell installer behavior
+
+`install.sh` runs the installer from a source checkout. Release builds also emit
+standalone `rlc-install.sh` and `rlc-VERSION-install.sh`; users need only that
+script, the prebuilt Linux tar.gz and its SHA256SUMS. Python >= 3.9, a glibc Linux
+x86_64 desktop and suitable host runtimes/drivers are required. The installer
+never builds Rust, invokes sudo or changes system package databases.
+
+It installs under `~/.local` by default; `--prefix PATH` selects a private prefix.
+It validates the archive's checksum, rejects links/unsafe paths/excessive archive
+members, checks the measured glibc requirement and runs the staged binary's
+version command before replacing files. Installation registers RLC under
+share/applications and hicolor icons, and refreshes the MIME cache when the desktop
+utility is available. A custom prefix must be in your desktop's XDG data search
+path to be discovered automatically. Default ~/.local/share is the normal user
+location. CLI use of a custom prefix does not require PATH changes if invoked
+by its absolute path.
+
+The generated desktop entry uses an absolute launcher and passes media as
+positional arguments, with desktop-entry and shell quoting kept separate. Actual
+GIO launch tests cover prefixes and media paths containing spaces, $ and %.
+Launching with no file opens the existing empty player. Open With launches a
+selected local file. Neither path changes the user's default media player.
+
+A hash manifest records ownership. Conflicting/modified files block replacement;
+failed writes roll back replaced files. The uninstaller removes only unchanged
+owned files and empty directories, preserves modified/unrelated data and config,
+and removes the app association from its scoped MIME cache. A preserved modified
+file can require manual review before reinstalling into that prefix. Close RLC
+before replacing or removing an installation.
+
+`--version VERSION` downloads an explicitly selected published GitHub release
+and its checksums; it never assumes that a latest release exists. No such release
+is currently published. An HTTP failure is an error, not an installation success.
+Checksums downloaded from the same origin detect corruption, not a separate
+publisher identity; use reviewed/authenticated release material. Do not curl-pipe
+a script or silently disable repository signature verification.
+
+## APT, DNF and Pacman repository preparation
+
+The Linux workflow creates a native Pacman package, a standalone installer,
+Linux-only AUR recipes and `rlc-VERSION-linux-repositories.tar.gz` containing
+**unsigned staging** APT/DNF trees. APT is also usable with a local DEB via
+`apt install ./FILE.deb`; DNF accepts local RPMs, and Pacman accepts the native
+package via `pacman -U`. None of these commands means a remote RLC repository is
+already configured.
+
+Maintainers can stage the current actual packages locally:
+
+```sh
+python3 packaging/catalog.py target/distribution/artifacts --platform linux --output target/distribution/catalog-linux
+python3 packaging/repositories.py apt
+python3 packaging/repositories.py dnf
+python3 packaging/repositories.py pacman
+# On an authorized signing host, each accepts --sign-key APPROVED_FINGERPRINT.
+```
+
+APT writes pool packages, Packages/Packages.gz, Release and SHA-256 index hashes;
+a signing key adds InRelease and Release.gpg. DNF uses createrepo_c and can sign
+repomd.xml; RPM package signatures still require the separately documented
+rpmsign process. Pacman uses repo-add and can sign both packages and its database.
+No tool hosts/uploads repositories, imports keys on users' systems or changes
+live sources. Reviewed GPG identities, independently verified public-key
+fingerprints and an approved HTTPS host are required before publication.
+
+For a public APT repository, distribute a dedicated keyring and a source entry
+with Signed-By scoped to that keyring. For DNF, keep both gpgcheck and
+repo_gpgcheck enabled and sign RPMs before generating metadata. For Pacman,
+require package/database signatures and distribute the reviewed signing key.
+Do not replace these requirements with trusted=yes or SigLevel=Never on a user's
+machine. Hosting URLs and public signing keys are intentionally not invented.
+
+Desktop-file-utils and hicolor-icon-theme are native package dependencies so
+normal distribution file triggers can refresh desktop/MIME/icon metadata. The
+shell installer performs its own scoped desktop cache update. Windows/macOS and
+Flatpak retain their existing native shell/export integration.
+
 ## Local evidence and remaining gates
 
-`target/distribution/artifacts/` contains local Linux AppImage, DEB, RPM and tar.gz.
-`target/distribution/smoke/results.json` records all 13 passing checks: DEB/RPM
-format inspection, extraction, version, probe, windowed A/V playback to EOF;
-AppImage extracted-runtime version/probe/windowed playback. The fixture is
-`target/test-media/av-smoke.mkv`. Temporary extraction trees were removed; no host
-DEB/RPM package-manager install/uninstall was performed. FUSE mounting itself was
-not tested. Playback exit success does not measure visual correctness or sync.
+The latest desktop-installation record is
+[desktop-2026-12-01.json](distribution/desktop-2026-12-01.json). Earlier
+[Linux package evidence](distribution/linux-2026-12-01.json) remains a historical
+snapshot and is not rewritten to describe the new code.
 
-`target/distribution/validation-host/results.json` records successful formatting,
-Clippy with warnings denied, and workspace tests with and without VAAPI using
-the development system libraries. Packaged playback used the isolated LGPL
-libraries. An initial validation attempt with the distribution loader path failed:
-the host ffmpeg CLI needed symbols absent from the reduced bundled FFmpeg build.
-The host validation was rerun without that path and passed. Do not put the
-reduced prefix in a global loader configuration.
+Actual local checks include the shell installer, desktop syntax and MIME cache,
+GIO launch without a file, Open With a media path, probe/playback to EOF, and
+uninstall with unowned-file preservation. The reusable script is
+`python3 packaging/smoke_desktop.py target/test-media/av-smoke.mkv` (requires an
+X11 display and audio). `packaging/smoke_linux.py` separately exercises DEB/RPM
+extraction and AppImage extracted-runtime version/probe/playback.
 
-Local verification also passed 12 packaging regression tests, actionlint 1.7.12
-for all workflows (ShellCheck integration disabled because ShellCheck is not
-installed), Python compilation, shell syntax and desktop-entry validation.
-Workspace tests passed 29 tests (4 ignored) normally and 30 (4 ignored) with
-VAAPI. The AppImage's empty GUI created an X11 window and exited with status 0
-on WM_DELETE_WINDOW; pixels were not visually inspected. Machine-readable
-summary: [distribution/linux-2026-12-01.json](distribution/linux-2026-12-01.json).
+The local native package-manager tests used private databases/roots: dpkg with
+--force-not-root/--force-depends, RPM with forced /usr relocation and skipped
+scripts/dependencies/signatures, and Pacman under fakeroot with dependency/signature
+checks bypassed. Each installed payload ran version/probe/playback, then was
+removed. These are real package-manager transactions, **not** proof of normal
+APT/DNF/Pacman dependency resolution, signed installation or host integration.
+The AUR recipe was built using the actual local archive with makepkg --nodeps;
+it has not been submitted. APT update/download against the unsigned local test
+repository validated indexes and the downloaded DEB checksum in a private config;
+its trusted test fixture is never installed as a user's repository source.
+DNF client testing is blocked; createrepo metadata hashes were checked independently.
 
-Additional blockers: no Windows/macOS execution host, no local Flatpak/SDK,
-Docker daemon access denied (so no container package-manager tests here), no
-signing credentials and no registry publication. Native playback, install,
-uninstall, upgrades, clean-machine dependency resolution, WinGet schema validation,
-Homebrew auditing and Flathub review remain unverified until actually run.
-These limitations prevent a verified cross-platform release verdict.
+Formatting, warning-denied Clippy, workspace tests with/without VAAPI, packaging
+regressions and workflow/link checks are recorded in the verification JSON. The
+icon export containers and all common Linux sizes are checked, but Windows/macOS
+shell rendering is not certified. Normal FUSE mounting, Flatpak/SDK execution,
+Windows/macOS native hosts, signing/notarization, clean-machine compatibility and
+remote workflow runs remain unverified. Docker daemon access is denied locally.
+No registry entry, hosted package repository, tag or release has been published.
+Native notice/source review and engineering release gates remain open; source
+licensing stays LGPL-2.1-or-later and the production verdict remains NO-GO.

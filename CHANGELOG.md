@@ -15,6 +15,9 @@ workspace development version; the entries below do not imply a released binary.
 - Desktop launch entry points and original application icons.
 - Distribution tooling for Linux AppImage/Flatpak/DEB/RPM/AUR, Windows portable
   ZIP/EXE/MSI/WinGet and Intel/ARM macOS app bundles/DMGs/Homebrew recipes.
+- Per-user verified shell installation, native Pacman packages, repository
+  staging, an original play-orbit icon with reproducible exports, optional
+  Windows desktop shortcuts and a user-first installation README.
 - Contribution, conduct, security and governance policies; issue/PR templates,
   dependency update configuration and locally validated infrastructure automation.
 

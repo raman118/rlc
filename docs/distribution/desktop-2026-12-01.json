@@ -1,0 +1,590 @@
+{
+  "schema": 1,
+  "date": "2026-12-01",
+  "branch": "feat/desktop-installation",
+  "base_commit": "3a7b902ae73c6c91726e91296b2ff48db10ae33a",
+  "icon_commit": "e0c49d8f291df962ee2a250a23f1decd5bb0d8c0",
+  "license": "LGPL-2.1-or-later; original SVG artwork; no VLC implementation/branding copied",
+  "source_sha256": {
+    ".github/workflows/ci.yml": "42e34a830d718f6c76d60e82b8673b0fb5d8081f6a7da06e976b0b4b424ecc84",
+    ".github/workflows/distribution.yml": "46269d89cf238e02bc4d7459026eff51eb5bedb959cca5a01288d3760b0f366f",
+    ".github/workflows/flatpak.yml": "052060c1c133e0483daa3604d4be6bc67133182c101199ed5a1478ac15f75d43",
+    ".github/workflows/infrastructure.yml": "2b1beac7653687803d4710b24bd7011c4221060ff8ae807a4d908377b95a040e",
+    ".github/workflows/publish-release.yml": "a447b6d4e83a1aada2912450556d4eab2fa5d4783e12a80bfed05689257e2c8b",
+    ".github/workflows/repository-metadata.yml": "1a9fe530bb74d75e2973768116a2cd68b57fcd41d34a35b24ae9d3ad6fb079d1",
+    ".github/workflows/triage.yml": "327862dbf1ce815e6a9290301ec1751e7b2b0eb79443d9062d29e64500e69a70",
+    "README.md": "a4f3aa65684755439dda16ff365b4108d48bdb7736b3b67c85ccfb360d27dd78",
+    "install.sh": "1f85668c29e45c2d4454b64959168cfeec138761dbd325586710592734897a9e",
+    "packaging/NATIVE-LICENSES.md": "2ef6c1505e19a8da44d467fecbfa6ac864bdaa8604b5d361abb1e63ca19ba10c",
+    "packaging/assets/README.md": "18e0fd6534d615b8f5eb574d97acf31b9f8f0238879bab1a145dd3e6d2ed1253",
+    "packaging/assets/generate.py": "edb41c235634050b517edcfbdf0e0ba79d81c20f7918ce66229d9ea18f55fbef",
+    "packaging/assets/icons/1024.png": "8aa864b232322784be1f8d9bcd680760e972857fec9a3e70bd8863e861f3ff00",
+    "packaging/assets/icons/128.png": "401f9104376a569b8d8f350610c451aecb5b97980ee78c82a3fdd9af3c947cd8",
+    "packaging/assets/icons/16.png": "1bb3df95311d636bcf4a4837b45d37b7d615722cac3bb242d95dca60275110db",
+    "packaging/assets/icons/24.png": "d3ad04ed9fb80429c25d20fa5386990a6688d6968baf502d3ba5cd3c24ee2b62",
+    "packaging/assets/icons/256.png": "f72d69e8db35e243c6bfa6d370f053a715b981dd36e0fb59c2605eb7ced5622f",
+    "packaging/assets/icons/32.png": "ac1e5fcbd136d77e5328f0eb4ee2cb450689a0a77d2488e71128247c91e4bd43",
+    "packaging/assets/icons/48.png": "df87e20f8ca55e994524b542c701f96d74ad47ff1b94f5aca56d62680571ef43",
+    "packaging/assets/icons/512.png": "a98256739ff6a5633d3532f928a9abcb03acc48ab692bf92224dfe5184d8c8f0",
+    "packaging/assets/icons/64.png": "cad26b809fd67a56352864c2ff1d37205a739afdc0bce02aa8041e630d49ec37",
+    "packaging/assets/io.github.raman118.rlc.metainfo.xml": "6ad5f4f1fabf9cc1a59c83dc0c0a99282e078045d160fd066628644680612555",
+    "packaging/assets/io.github.raman118.rlc.png": "f72d69e8db35e243c6bfa6d370f053a715b981dd36e0fb59c2605eb7ced5622f",
+    "packaging/assets/io.github.raman118.rlc.svg": "35b95af403a92fbb9f97950d371bdc87c8db68f2a10c7160629853e10eb1f937",
+    "packaging/assets/rlc-32.rgba": "158e0491fb8f9d234b58813736b7f63ec59ed05fae63944703335ff0a754e9c2",
+    "packaging/assets/rlc.icns": "21f2aa5a6c99b8b858550fec544b406ec89df7b7195f001d390d640fa7879051",
+    "packaging/assets/rlc.ico": "24bdf78f047e867063d4b53a7436ed4c8038ffdbfcfd7e3d6cfe6b0cebbeeb1c",
+    "packaging/catalog.py": "9a7b9d9fe6498b0a1d23dd7def6777f2b60c51e4318256aba1ed00e77cf1849e",
+    "packaging/distribute.py": "9e0cf9684c593921d2364ae129622c188914553329b44c54f67e1f5582d10d7c",
+    "packaging/flatpak/prepare.py": "574fd1c4719e077ec06a3fa66e8671aa6ac8c2209a52541b89a019784262981a",
+    "packaging/gui_smoke.py": "af755cc20e4bd39bd185d0873258820d3f2f9015b9859af6b37fb8f801ad31f5",
+    "packaging/linux/AppRun": "9d107ad75ec2ceaf1b2c0eaddda2a70dad7d31ff84aba1a91495ac38d6be86fa",
+    "packaging/linux/installer.py": "b59abb9cb8354da6cb34d3d7c4d21bdff45847e8702aa716b9c3601fb1b337d8",
+    "packaging/linux/make-installer.py": "86e574a3ef1d14e7f92f6d418911293c107ee691cf6a50a54981328e2374f612",
+    "packaging/linux/rlc.spec": "f609ffe0c0aee37e0b7cbd37b6641e6946255e2e1ec26b07962ad1cf332c18ed",
+    "packaging/macos/Launcher.swift": "daaacc2fdb537c94c6d92af0304a63ce18edeacdda3af4da36c4dbcefc9a9c1d",
+    "packaging/macos/entitlements.plist": "54b2ec6347872bf62fd1c070eaa748ca8de1c13d584bcf71787a63ebb84a052c",
+    "packaging/macos/notarize.sh": "b17316d312148a8159370098d746204c20f911a818a24b859331b773b324f472",
+    "packaging/native/appimage-tools.json": "4c76cc69931c53771d4988f25ae93d79ed4a5676c1cd8cf25c6f109c69620445",
+    "packaging/native/build.sh": "15dd9b4c573f7c8723d6be8b9b35f0ace3e282e00449f96012467f34b7cf6b81",
+    "packaging/native/fetch-appimage.py": "703388da1c4ecfb1d5d8878a2f1f85d2d97d58b15725e1e4ad8f5eaad6dbdf80",
+    "packaging/native/fetch.py": "81d73cc7b257cf5c15e53bba2ee8015165b956a9e2d66764de074c836ed98db3",
+    "packaging/native/sources.json": "0639db5a2140a5d7045951394f504a9480ade8587eeab6f55ca42809e88bc1b7",
+    "packaging/pacman.py": "4d1fabeb215c59fccc67ce9eb098266dcf42d5ecfa920a3cfcfbf84ca6bf7ff3",
+    "packaging/release_sources.py": "c56304f59e30505c7dd508677581807a2a11cd53670b583c2add3eff5e9b3fa9",
+    "packaging/repositories.py": "d02ecdc7b1ba8fd49c46611962639617cb9e3853b51ce6e09ca9c1453b160763",
+    "packaging/rlc.desktop": "607a01132b81123a08ff83038f5692888d0e63afc19e7e9805f8a35f57cad05b",
+    "packaging/smoke_desktop.py": "0eebe411ba57522053fdc77c0c093c8476575a38b1b3a63c652d0401fd371432",
+    "packaging/smoke_linux.py": "2f06239f588448f42b47d2195d68168458791c9e05b3c9463f320e859940393c",
+    "packaging/smoke_native.py": "c2d1d13d27a16761fcb2a81ccdb84205eeef7e176a059859793ae29269f9a727",
+    "packaging/stage-linux.sh": "8ac07bccee65469105171d482bcfd402f03bb2089fcd5e8b82bc5f4b6560ad7c",
+    "packaging/tests/test_distribution.py": "a1c6ce34e2d34a763bf8ae69ff655f40fcb42fde9ddfef6cd57489ddd44e6472",
+    "packaging/tests/test_installation.py": "b5e3d43feef09b0d0a68d5d24adfbf29f6536962b89a3d249e32136124d0394e",
+    "packaging/windows-smoke.ps1": "1b4a42338077149994dccdbb55956d649038ada4fb08b0b145a893bca164e62d",
+    "packaging/windows_installer.py": "95570a43340c54e92c06e1cdb7965ffe5776f359b1bcb2f83fdd1711e50e803a"
+  },
+  "checks": {
+    "payload_smoke": {
+      "scope": "extract/launch/remove; not a host package-manager installation",
+      "checks": [
+        {
+          "test": "DEB independent format validation",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "00.log"
+        },
+        {
+          "test": "DEB extract",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "01.log"
+        },
+        {
+          "test": "deb version without build prefix",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "02.log"
+        },
+        {
+          "test": "deb media probe",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "03.log"
+        },
+        {
+          "test": "deb window playback to EOF",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "04.log"
+        },
+        {
+          "test": "RPM independent format validation",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "05.log"
+        },
+        {
+          "test": "RPM extract",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "06.log"
+        },
+        {
+          "test": "rpm version without build prefix",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "07.log"
+        },
+        {
+          "test": "rpm media probe",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "08.log"
+        },
+        {
+          "test": "rpm window playback to EOF",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "09.log"
+        },
+        {
+          "test": "AppImage extracted runtime version",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "10.log"
+        },
+        {
+          "test": "AppImage media probe",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "11.log"
+        },
+        {
+          "test": "AppImage window playback to EOF",
+          "exit_code": 0,
+          "expected": 0,
+          "log": "12.log"
+        }
+      ]
+    },
+    "shell_desktop_smoke": {
+      "scope": "real shell install/desktop launch/playback/uninstall into isolated prefix; no host package-manager changes",
+      "checks": [
+        {
+          "test": "standalone shell install",
+          "exit_code": 0,
+          "log": "00.log"
+        },
+        {
+          "test": "installed desktop syntax",
+          "exit_code": 0,
+          "log": "01.log"
+        },
+        {
+          "test": "installed runtime version",
+          "exit_code": 0,
+          "log": "02.log"
+        },
+        {
+          "test": "installed media probe",
+          "exit_code": 0,
+          "log": "03.log"
+        },
+        {
+          "test": "installed media playback to EOF",
+          "exit_code": 0,
+          "log": "04.log"
+        },
+        {
+          "test": "desktop launcher without file",
+          "exit_code": 0,
+          "log": "05.log"
+        },
+        {
+          "test": "desktop Open With media path",
+          "exit_code": 0,
+          "log": "06.log"
+        },
+        {
+          "test": "shell uninstall",
+          "exit_code": 0,
+          "log": "07.log"
+        }
+      ]
+    },
+    "native_package_installation": {
+      "scope": "isolated databases and roots; forced dependency/signature/script bypasses; not host installation or normal resolver validation",
+      "checks": [
+        {
+          "format": "deb",
+          "test": "install-final",
+          "exit_code": 0,
+          "log": "deb-smoke/install-final.log"
+        },
+        {
+          "format": "deb",
+          "test": "version-final",
+          "exit_code": 0,
+          "log": "deb-smoke/version-final.log"
+        },
+        {
+          "format": "deb",
+          "test": "probe-final",
+          "exit_code": 0,
+          "log": "deb-smoke/probe-final.log"
+        },
+        {
+          "format": "deb",
+          "test": "playback-final",
+          "exit_code": 0,
+          "log": "deb-smoke/playback-final.log"
+        },
+        {
+          "format": "deb",
+          "test": "uninstall-final",
+          "exit_code": 0,
+          "log": "deb-smoke/uninstall-final.log",
+          "installed_binary_removed": true,
+          "tested_artifact_sha256": "240eb9528b273d92c5d822d2aadc4d1c4ff37bda3a3c1552aea0002ae45d3e53"
+        },
+        {
+          "format": "rpm",
+          "test": "install-final",
+          "exit_code": 0,
+          "log": "rpm-smoke/install-final.log"
+        },
+        {
+          "format": "rpm",
+          "test": "version-final",
+          "exit_code": 0,
+          "log": "rpm-smoke/version-final.log"
+        },
+        {
+          "format": "rpm",
+          "test": "probe-final",
+          "exit_code": 0,
+          "log": "rpm-smoke/probe-final.log"
+        },
+        {
+          "format": "rpm",
+          "test": "playback-final",
+          "exit_code": 0,
+          "log": "rpm-smoke/playback-final.log"
+        },
+        {
+          "format": "rpm",
+          "test": "uninstall-final",
+          "exit_code": 0,
+          "log": "rpm-smoke/uninstall-final.log",
+          "installed_binary_removed": true,
+          "tested_artifact_sha256": "016a60f1bc2c894d1beb593828ca30dad1ca2e8433377cbf2b0e1bb067813b15"
+        },
+        {
+          "format": "pacman",
+          "test": "install-final",
+          "exit_code": 0,
+          "log": "pacman-smoke/install-final.log"
+        },
+        {
+          "format": "pacman",
+          "test": "version-final",
+          "exit_code": 0,
+          "log": "pacman-smoke/version-final.log"
+        },
+        {
+          "format": "pacman",
+          "test": "probe-final",
+          "exit_code": 0,
+          "log": "pacman-smoke/probe-final.log"
+        },
+        {
+          "format": "pacman",
+          "test": "playback-final",
+          "exit_code": 0,
+          "log": "pacman-smoke/playback-final.log"
+        },
+        {
+          "format": "pacman",
+          "test": "uninstall-final",
+          "exit_code": 0,
+          "log": "pacman-smoke/uninstall-final.log",
+          "installed_binary_removed": true,
+          "tested_artifact_sha256": "11ea999323d389f1589d150e9f1fccf21728e7be3117efc0d24666ce3f759314"
+        }
+      ]
+    },
+    "apt_repository": {
+      "apt_version": "3.0.4",
+      "update_exit_code": 0,
+      "download_exit_code": 0,
+      "download_sha256": "240eb9528b273d92c5d822d2aadc4d1c4ff37bda3a3c1552aea0002ae45d3e53",
+      "scope": "isolated unsigned file repository explicitly trusted for this test only; no host sources changed; dependency resolution and full APT install unverified"
+    },
+    "dnf_repository": {
+      "dnf_repodata": [
+        {
+          "file": "repodata/a942f5812650cdccb0fadb3b1db018be7c564ab50f037b61ae489930c2d757ee-primary.xml.zst",
+          "checksum": "a942f5812650cdccb0fadb3b1db018be7c564ab50f037b61ae489930c2d757ee"
+        },
+        {
+          "file": "repodata/e037425f53ee7265bfa38ef57f18fc1b053fc7f602fbd652bc720aeeb35c7d99-filelists.xml.zst",
+          "checksum": "e037425f53ee7265bfa38ef57f18fc1b053fc7f602fbd652bc720aeeb35c7d99"
+        },
+        {
+          "file": "repodata/7efa43c7daeea77bc4f0be19429ad2742a4584174b2377f259ecee46f7b40c6b-other.xml.zst",
+          "checksum": "7efa43c7daeea77bc4f0be19429ad2742a4584174b2377f259ecee46f7b40c6b"
+        }
+      ],
+      "scope": "independent checksums; DNF client unavailable"
+    },
+    "aur_build": {
+      "makepkg_exit_code": 0,
+      "sourceinfo_matches": true,
+      "prebuilt_binary_preserved": true,
+      "package_sha256": "95b45644b04a07c4e1088745d22ee307aa243aa2fa816d74dbf36a4c9a51c76d",
+      "scope": "actual cached binary archive; isolated build config; --nodeps; no AUR submission"
+    },
+    "empty-window.json": {
+      "window_created": true,
+      "window_closed": true,
+      "launch_command_exit_code": 0,
+      "window_icon_dimensions": [
+        32,
+        32
+      ],
+      "desktop_identity_verified": true,
+      "scope": "X11 launch/close; a detached desktop launcher status is not the player exit status; pixels not inspected"
+    },
+    "media-window.json": {
+      "window_created": true,
+      "window_closed": true,
+      "launch_command_exit_code": 0,
+      "window_icon_dimensions": [
+        32,
+        32
+      ],
+      "desktop_identity_verified": true,
+      "scope": "X11 launch/close; a detached desktop launcher status is not the player exit status; pixels not inspected"
+    }
+  },
+  "packaging_regressions": {
+    "passed": 21,
+    "log_sha256": "d9040676301158809975936669da7388026f259bba4957c3c3e1d9b2fbf8a317"
+  },
+  "infrastructure_regressions": {
+    "passed": 11,
+    "log_sha256": "ab74a7c17f889a72e9a2c37e1b352e0635485d81b4bc311de9dba1057f60c442"
+  },
+  "rust_validation": {
+    "passed": true,
+    "tests": {
+      "default": {
+        "passed": 30,
+        "ignored": 4
+      },
+      "vaapi": {
+        "passed": 31,
+        "ignored": 4
+      }
+    },
+    "commands": [
+      {
+        "command": [
+          "rustc",
+          "-Vv"
+        ],
+        "exit_code": 0,
+        "seconds": 0.016,
+        "log": "00.log",
+        "sha256": "be69adad9137eaa0bdac1dd07e2fe286b1831fc8bad193ea27806ca0c7c8e7c6"
+      },
+      {
+        "command": [
+          "cargo",
+          "-V"
+        ],
+        "exit_code": 0,
+        "seconds": 0.016,
+        "log": "01.log",
+        "sha256": "d62bac2223cd9bd1a54c0ccd82d4084b7d1d60044855e2f6a1b49f4f77e6f41c"
+      },
+      {
+        "command": [
+          "pkg-config",
+          "--modversion",
+          "libavcodec",
+          "libavformat",
+          "libass"
+        ],
+        "exit_code": 0,
+        "seconds": 0.004,
+        "log": "02.log",
+        "sha256": "e2d587f71bf53a4039956811bb5889b8cc2fde2440634d9e9f41e9003da65c6e"
+      },
+      {
+        "command": [
+          "ffmpeg",
+          "-version"
+        ],
+        "exit_code": 0,
+        "seconds": 0.065,
+        "log": "03.log",
+        "sha256": "68d83057b5db53316f2f08774a5289be631ffa91cf35c708a4103fca50cc34d4"
+      },
+      {
+        "command": [
+          "git",
+          "rev-parse",
+          "HEAD"
+        ],
+        "exit_code": 0,
+        "seconds": 0.005,
+        "log": "04.log",
+        "sha256": "26943de4be0ed5f1b8442b462bec07a3a6b94918b6ff4ccb522f05b8c8b8d07e"
+      },
+      {
+        "command": [
+          "git",
+          "diff",
+          "--stat"
+        ],
+        "exit_code": 0,
+        "seconds": 0.017,
+        "log": "05.log",
+        "sha256": "06d9e19cdf05455c15850be048fa41616e532058591209409a87fa1fa5dfc839"
+      },
+      {
+        "command": [
+          "cargo",
+          "fmt",
+          "--check"
+        ],
+        "exit_code": 0,
+        "seconds": 0.115,
+        "log": "06.log",
+        "sha256": "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
+      },
+      {
+        "command": [
+          "cargo",
+          "clippy",
+          "--locked",
+          "--workspace",
+          "--all-targets",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "seconds": 0.365,
+        "log": "07.log",
+        "sha256": "cffc36b31ddddbd74b71212590b7a8a9c2cf5f09cdf287c3776cdf1b69811088"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "--workspace"
+        ],
+        "exit_code": 0,
+        "seconds": 2.574,
+        "log": "08.log",
+        "sha256": "21cfe2f9ea83ead9a1be14a049b2737aa6c8ae97d4f351629f49dca0f2b5ac41"
+      },
+      {
+        "command": [
+          "cargo",
+          "clippy",
+          "--locked",
+          "--workspace",
+          "--all-targets",
+          "--features",
+          "vaapi",
+          "--",
+          "-D",
+          "warnings"
+        ],
+        "exit_code": 0,
+        "seconds": 0.365,
+        "log": "09.log",
+        "sha256": "55cb92e0d452190d76f8ea0770b4a6ab73b5d49b2901420ffa156f50ccf9ac04"
+      },
+      {
+        "command": [
+          "cargo",
+          "test",
+          "--locked",
+          "--workspace",
+          "--features",
+          "vaapi"
+        ],
+        "exit_code": 0,
+        "seconds": 3.526,
+        "log": "10.log",
+        "sha256": "e7a3c68db9ea765383e5c81d26a804974e37d643e3ed76a5885d1d0b5aa71919"
+      }
+    ],
+    "scope": "host development libraries; native release separately built against pinned shared LGPL FFmpeg"
+  },
+  "desktop_icon": {
+    "asset_preview_inspected": true,
+    "png_sizes": [
+      16,
+      24,
+      32,
+      48,
+      64,
+      128,
+      256,
+      512,
+      1024
+    ],
+    "ico_entries": 7,
+    "icns_entries": 7,
+    "window_icon_rgba_bytes": 4096,
+    "native_container_validation": true,
+    "linux_window_property_verified": [
+      32,
+      32
+    ]
+  },
+  "package_artifacts_sha256": {
+    "ffmpeg-9.0.2.tar.xz": "8c3850283eb25fa026482078a04051e0be17347b09ef81a0849bec15a96e002e",
+    "libass-0.17.5.tar.xz": "2dca25c0e0c837ddf00b52011b3f82cac1e4ddd3ad018227806b0c2288864acc",
+    "rlc-0.1.0-aur-recipes.tar.gz": "8c6aee5438dfaa5563c7198d6907c60a5de2f130897d69e545a2b3e4fc7aa159",
+    "rlc-0.1.0-install.sh": "e50d502d4b0e89ac8419914c6625bfe0684fadbc3c203b3046ed154ff1183dd3",
+    "rlc-0.1.0-linux-build.json": "0455fd5e735acd4f5ae9d98e444f998bce399a4505abe4d050473171b4c5f0f2",
+    "rlc-0.1.0-linux-repositories.tar.gz": "89d341891d1e91ccafc8d581b2def0daf49b4da9b96b639b17ad12eac218c88f",
+    "rlc-0.1.0-linux-x86_64.AppImage": "7f4e54238306839037da9e4274eafd827accc35ffb651e5c4053cbf398f498a0",
+    "rlc-0.1.0-linux-x86_64.deb": "240eb9528b273d92c5d822d2aadc4d1c4ff37bda3a3c1552aea0002ae45d3e53",
+    "rlc-0.1.0-linux-x86_64.rpm": "016a60f1bc2c894d1beb593828ca30dad1ca2e8433377cbf2b0e1bb067813b15",
+    "rlc-0.1.0-linux-x86_64.tar.gz": "ae34cc9050edac6be126b80849a81d9991c0467e619dd0b5adc118c48583225d",
+    "rlc-bin-0.1.0-1-x86_64.pkg.tar.zst": "11ea999323d389f1589d150e9f1fccf21728e7be3117efc0d24666ce3f759314",
+    "rlc-install.sh": "e50d502d4b0e89ac8419914c6625bfe0684fadbc3c203b3046ed154ff1183dd3"
+  },
+  "repository_tool_sources": [
+    {
+      "Package": "apt",
+      "Version": "3.0.4",
+      "Filename": "pool/main/a/apt/apt_3.0.4_amd64.deb",
+      "SHA256": "15c2030e0fb46580af4f1b4cc303f4bd26da781b004e99763bc9eff7cf8e19b8"
+    },
+    {
+      "Package": "libapt-pkg7.0",
+      "Version": "3.0.4",
+      "Filename": "pool/main/a/apt/libapt-pkg7.0_3.0.4_amd64.deb",
+      "SHA256": "577eb8f489de419290102364892dbd13ca256297b61f96d61b114fd4ac18be41"
+    }
+  ],
+  "registry_observations": {
+    "github_releases": [],
+    "winget_manifest_path": "404",
+    "homebrew_official_cask_path": "404",
+    "flathub_app_repository": "404",
+    "aur_rlc_bin_resultcount": 0,
+    "owner_homebrew_taps_returned": 0,
+    "scope": "read-only observations during this task, not continuous monitoring"
+  },
+  "unverified": [
+    "Normal signed APT/DNF/Pacman dependency resolution and installation on clean supported distributions",
+    "DNF client execution; repository metadata independently verified",
+    "Windows native EXE/MSI/portable launch/install/playback/uninstall",
+    "macOS Intel/Apple Silicon builds, Finder/Dock rendering and playback",
+    "Flatpak build/install/playback; local SDK unavailable",
+    "Native signing, GPG identities, notarization and hosting",
+    "Remote workflows not dispatched; Docker daemon access denied locally",
+    "Full transitive distributor notices/source obligations and prior engineering release gates",
+    "AppImage FUSE mounting; extracted runtime tested"
+  ],
+  "scope_notes": [
+    "dpkg/RPM/Pacman tests use isolated roots/databases and bypass dependencies/signatures/scripts as documented",
+    "GIO test verifies launch, close, window icon/class; detached launcher exit status is not player exit status",
+    "Only generated test media used for these playback checks",
+    "All tracked/source changes remain inside rlc; no host package database changed",
+    "Strict dependency audit remains blocked by existing maintenance warnings; not waived"
+  ],
+  "pushed": false,
+  "published": false,
+  "remote_settings_changed": false,
+  "production_verdict": "NO-GO unchanged"
+}

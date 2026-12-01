@@ -19,13 +19,16 @@ def nsis_script(stage, output, version):
     files = sorted(p for p in stage.rglob('*') if p.is_file())
     script = [
         'Unicode true', '!include "MUI2.nsh"', f'Name "RLC {version}"',
+        f'!define MUI_ICON "{nsis_quote(stage / "rlc.ico")}"',
+        f'!define MUI_UNICON "{nsis_quote(stage / "rlc.ico")}"',
         f'OutFile "{nsis_quote(output)}"', 'RequestExecutionLevel user',
         'InstallDir "$LOCALAPPDATA\\Programs\\RLC"',
         f'InstallDirRegKey HKCU "Software\\{APP_ID}" "InstallDir"',
         '!insertmacro MUI_PAGE_WELCOME', f'!insertmacro MUI_PAGE_LICENSE "{nsis_quote(stage / "licenses/RLC-LICENSE.txt")}"',
-        '!insertmacro MUI_PAGE_DIRECTORY', '!insertmacro MUI_PAGE_INSTFILES', '!insertmacro MUI_PAGE_FINISH',
+        '!insertmacro MUI_PAGE_COMPONENTS', '!insertmacro MUI_PAGE_DIRECTORY', '!insertmacro MUI_PAGE_INSTFILES',
+        '!define MUI_FINISHPAGE_RUN "$INSTDIR\\rlc-launcher.exe"', '!insertmacro MUI_PAGE_FINISH',
         '!insertmacro MUI_UNPAGE_CONFIRM', '!insertmacro MUI_UNPAGE_INSTFILES', '!insertmacro MUI_LANGUAGE "English"',
-        'Section "RLC"', 'SetShellVarContext current', 'SetRegView 64',
+        'Section "RLC"', 'SectionIn RO', 'SetShellVarContext current', 'SetRegView 64',
         # Remove obsolete files using the previous version's ownership manifest.
         f'ReadRegStr $0 HKCU "Software\\{APP_ID}" "InstallDir"',
         'StrCmp $0 "" previous_removed',
@@ -45,6 +48,7 @@ def nsis_script(stage, output, version):
         f'WriteRegStr HKCU "{key}" "DisplayName" "RLC"',
         f'WriteRegStr HKCU "{key}" "DisplayVersion" "{version}"',
         f'WriteRegStr HKCU "{key}" "Publisher" "RLC contributors"',
+        f'WriteRegStr HKCU "{key}" "DisplayIcon" \'$\\"$INSTDIR\\rlc.ico$\\"\'',
         f'WriteRegStr HKCU "{key}" "UninstallString" \'$\\"$INSTDIR\\Uninstall.exe$\\"\'',
         f'WriteRegStr HKCU "{key}" "QuietUninstallString" \'$\\"$INSTDIR\\Uninstall.exe$\\" /S\'',
         f'WriteRegDWORD HKCU "{key}" "NoModify" 1', f'WriteRegDWORD HKCU "{key}" "NoRepair" 1',
@@ -57,7 +61,12 @@ def nsis_script(stage, output, version):
     ]
     for extension in EXTENSIONS:
         script += [f'WriteRegStr HKCU "Software\\Classes\\.{extension}\\OpenWithProgids" "RLC.Media" ""']
-    script += ['SectionEnd', 'Section "Uninstall"', 'SetShellVarContext current', 'SetRegView 64']
+    script += ['SectionEnd', 'Section /o "Desktop shortcut"', 'SetShellVarContext current', 'SetRegView 64',
+               'CreateShortcut "$DESKTOP\\RLC.lnk" "$INSTDIR\\rlc-launcher.exe" "" "$INSTDIR\\rlc.ico"',
+               f'WriteRegDWORD HKCU "Software\\{APP_ID}" "DesktopShortcut" 1', 'SectionEnd',
+               'Section "Uninstall"', 'SetShellVarContext current', 'SetRegView 64',
+               f'ReadRegDWORD $0 HKCU "Software\\{APP_ID}" "DesktopShortcut"',
+               'IntCmp $0 1 0 desktop_removed desktop_removed', 'Delete "$DESKTOP\\RLC.lnk"', 'desktop_removed:']
     for extension in EXTENSIONS:
         script += [f'DeleteRegValue HKCU "Software\\Classes\\.{extension}\\OpenWithProgids" "RLC.Media"']
     script += ['DeleteRegKey HKCU "Software\\Classes\\RLC.Media"', f'DeleteRegKey HKCU "Software\\{APP_ID}"',
@@ -117,6 +126,12 @@ def wix_document(stage, version):
     for extension in EXTENSIONS:
         child(integration, 'RegistryValue', Root='HKCU', Key=f'Software\\Classes\\.{extension}\\OpenWithProgids', Name='RLC.Media', Type='string', Value='')
     child(feature, 'ComponentRef', Id='Integration')
+    desktop = child(package, 'StandardDirectory', Id='DesktopFolder')
+    shortcut = child(desktop, 'Component', Id='DesktopIntegration', Guid=str(uuid.uuid5(NAMESPACE, 'desktop-integration')),
+                     Condition='INSTALLDESKTOPSHORTCUT = 1')
+    child(shortcut, 'Shortcut', Id='DesktopShortcut', Name='RLC', Target='[#Launcher]', WorkingDirectory='INSTALLFOLDER', Icon='RLCIcon')
+    child(shortcut, 'RegistryValue', Root='HKCU', Key=f'Software\\{APP_ID}', Name='DesktopShortcut', Type='integer', Value='1', KeyPath='yes')
+    child(feature, 'ComponentRef', Id='DesktopIntegration')
     return ET.tostring(root, encoding='unicode', xml_declaration=True)
 
 

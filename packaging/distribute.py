@@ -183,7 +183,7 @@ Architecture: amd64
 Maintainer: RLC contributors <raman118@users.noreply.github.com>
 Homepage: https://github.com/raman118/rlc
 Installed-Size: {size}
-Depends: libc6 (>= {glibc}), libstdc++6 (>= {gcc}), libgcc-s1, libasound2t64 | libasound2, libx11-6, libxcb1, libwayland-client0, libxkbcommon0, libegl1, libvulkan1, fonts-dejavu-core
+Depends: libc6 (>= {glibc}), libstdc++6 (>= {gcc}), libgcc-s1, libasound2t64 | libasound2, libx11-6, libxcb1, libwayland-client0, libxkbcommon0, libegl1, libvulkan1, fonts-dejavu-core, desktop-file-utils, hicolor-icon-theme
 Description: Rust desktop media player
  Local audio/video playback, seeking and text subtitles.
 ''')
@@ -220,9 +220,10 @@ exec "$rlc_private/rlc" "$@"
     launcher.chmod(0o755)
     share = stage / 'usr/share'
     copy(ROOT / 'packaging/rlc.desktop', share / 'applications' / f'{APP_ID}.desktop')
-    for size in ['scalable', '256x256']:
+    for size in ['scalable', *[f'{n}x{n}' for n in [16, 24, 32, 48, 64, 128, 256, 512]]]:
         suffix = 'svg' if size == 'scalable' else 'png'
-        copy(ROOT / f'packaging/assets/{APP_ID}.{suffix}', share / 'icons/hicolor' / size / 'apps' / f'{APP_ID}.{suffix}')
+        source = ROOT / f'packaging/assets/{APP_ID}.svg' if size == 'scalable' else ROOT / f'packaging/assets/icons/{size.split("x")[0]}.png'
+        copy(source, share / 'icons/hicolor' / size / 'apps' / f'{APP_ID}.{suffix}')
     copy(ROOT / f'packaging/assets/{APP_ID}.metainfo.xml', share / 'metainfo' / f'{APP_ID}.metainfo.xml')
     licenses(share / 'doc/rlc/third-party', args.native)
     copy(ROOT / 'LICENSE', share / 'licenses/rlc/LICENSE')
@@ -234,6 +235,9 @@ exec "$rlc_private/rlc" "$@"
     archive_tree(stage, output / f'{name}.tar.gz')
     deb(stage, output / f'{name}.deb', glibc, gcc)
     copy(share / "doc/rlc/native-dependencies.json", output / f"rlc-{version()}-linux-build.json")
+    if args.pacman:
+        from pacman import build
+        build(stage, output, glibc, gcc)
     if args.rpm:
         rpm_root = fresh(WORK / 'rpm')
         for directory in ['BUILD', 'BUILDROOT', 'RPMS', 'SOURCES', 'SPECS', 'SRPMS']:
@@ -432,6 +436,7 @@ def main():
         p.set_defaults(function=globals()[name])
     p = sub.choices['linux']
     p.add_argument('--rpm', action='store_true')
+    p.add_argument('--pacman', action='store_true')
     p.add_argument('--appimagetool', type=Path)
     p.add_argument('--runtime', type=Path)
     p = sub.choices['windows']

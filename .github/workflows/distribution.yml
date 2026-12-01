@@ -23,7 +23,7 @@ jobs:
       - name: Build tools and system audio/graphics dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang libclang-dev pkg-config libasound2-dev autoconf automake libtool nasm libfontconfig1-dev libfreetype-dev libfribidi-dev libharfbuzz-dev libunibreak-dev rpm patchelf squashfs-tools desktop-file-utils appstream ffmpeg xvfb pulseaudio pulseaudio-utils libasound2-plugins fonts-dejavu-core libvulkan1 mesa-vulkan-drivers libegl1
+          sudo apt-get install -y clang libclang-dev pkg-config libasound2-dev autoconf automake libtool nasm libfontconfig1-dev libfreetype-dev libfribidi-dev libharfbuzz-dev libunibreak-dev rpm patchelf squashfs-tools desktop-file-utils appstream ffmpeg xvfb pulseaudio pulseaudio-utils libasound2-plugins fonts-dejavu-core libvulkan1 mesa-vulkan-drivers libegl1 libarchive-tools zstd createrepo-c libglib2.0-bin
           rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
       - run: bash packaging/native/build.sh
       - name: Build and check against the LGPL native prefix
@@ -38,7 +38,14 @@ jobs:
           cargo build --locked --release -p rlc --bins
           python3 -m unittest discover -s packaging/tests -v
           python3 packaging/native/fetch-appimage.py
-          python3 packaging/distribute.py linux --binary target/release/rlc --rpm --appimagetool target/distribution/tools/appimagetool-x86_64.AppImage --runtime target/distribution/tools/runtime-x86_64
+          python3 packaging/distribute.py linux --binary target/release/rlc --rpm --pacman --appimagetool target/distribution/tools/appimagetool-x86_64.AppImage --runtime target/distribution/tools/runtime-x86_64
+          python3 packaging/linux/make-installer.py
+          python3 packaging/catalog.py target/distribution/artifacts --platform linux --output target/distribution/catalog-linux
+          python3 packaging/repositories.py apt
+          python3 packaging/repositories.py dnf
+          version=$(python3 packaging/distribute.py version)
+          tar -czf "target/distribution/artifacts/rlc-$version-linux-repositories.tar.gz" -C target/distribution/repositories .
+          tar -czf "target/distribution/artifacts/rlc-$version-aur-recipes.tar.gz" -C target/distribution/catalog-linux .
           python3 packaging/release_sources.py
           desktop-file-validate packaging/rlc.desktop
           appstreamcli validate --no-net packaging/assets/io.github.raman118.rlc.metainfo.xml
@@ -50,7 +57,9 @@ jobs:
           pactl set-default-sink rlc_test
           printf 'pcm.!default { type pulse }\nctl.!default { type pulse }\n' > target/distribution/alsa.conf
           export ALSA_CONFIG_PATH="$PWD/target/distribution/alsa.conf"
+          python3 packaging/distribute.py checksums target/distribution/artifacts
           xvfb-run -a python3 packaging/smoke_linux.py target/distribution/sample.mkv
+          xvfb-run -a python3 packaging/smoke_desktop.py target/distribution/sample.mkv
           sudo apt-get install -y ./target/distribution/artifacts/*.deb
           rlc --version
           xvfb-run -a rlc play target/distribution/sample.mkv --exit-at-eof
@@ -68,6 +77,7 @@ jobs:
           name: evidence-linux
           path: |
             target/distribution/smoke
+            target/distribution/desktop-smoke
             target/distribution/native/*config.log
   windows:
     runs-on: windows-2022
@@ -196,8 +206,27 @@ jobs:
             dnf remove -y rlc
             test ! -e /usr/bin/rlc
           '
+  pacman-install:
+    needs: linux
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          name: distribution-linux
+          path: packages
+      - name: Install and remove the prebuilt package on Arch
+        run: |
+          docker run --rm -v "$PWD/packages:/packages:ro" archlinux:base-devel bash -euc '
+            pacman -Syu --noconfirm
+            pacman -S --needed --noconfirm alsa-lib libx11 libxcb wayland libxkbcommon libglvnd vulkan-icd-loader ttf-dejavu
+            pacman -U --noconfirm /packages/*.pkg.tar.zst
+            rlc --version
+            pacman -R --noconfirm rlc-bin
+            test ! -e /usr/bin/rlc
+          '
   collect:
-    needs: [linux, rpm-install, windows, macos]
+    needs: [linux, rpm-install, pacman-install, windows, macos]
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683

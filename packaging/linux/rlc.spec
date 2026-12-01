@@ -20,6 +20,8 @@ Requires: libxkbcommon
 Requires: mesa-libEGL
 Requires: vulkan-loader
 Requires: dejavu-sans-fonts
+Requires: desktop-file-utils
+Requires: hicolor-icon-theme
 %global debug_package %{nil}
 %global __os_install_post %{nil}
 %description

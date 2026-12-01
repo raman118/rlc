@@ -74,6 +74,9 @@ class DistributionTests(unittest.TestCase):
         self.assertIn('Delete "$INSTDIR\\a $$ b.txt"', uninstall)
         self.assertIn('\\.mp4\\OpenWithProgids', script)
         self.assertNotIn('WriteRegStr HKCU "Software\\Classes\\.mp4"', script)
+        self.assertIn('Section /o "Desktop shortcut"', script)
+        self.assertIn('MUI_FINISHPAGE_RUN', script)
+        self.assertIn('MUI_ICON', script)
 
     def test_msi_all_file_references_are_owned_and_per_user(self):
         stage = self.base / 'payload'
@@ -84,6 +87,8 @@ class DistributionTests(unittest.TestCase):
         namespace = {'w': 'http://wixtoolset.org/schemas/v4/wxs'}
         self.assertEqual(root.find('w:Package', namespace).attrib['Scope'], 'perUser')
         self.assertEqual({p.attrib['Id'] for p in root.findall('.//w:File', namespace)} & {'Launcher'}, {'Launcher'})
+        desktop = root.find('.//w:Component[@Id="DesktopIntegration"]', namespace)
+        self.assertEqual(desktop.attrib['Condition'], 'INSTALLDESKTOPSHORTCUT = 1')
         for registry in root.findall('.//w:RegistryValue', namespace):
             self.assertEqual(registry.attrib['Root'], 'HKCU')
             if '\\Classes\\.' in registry.attrib['Key']:
@@ -107,6 +112,17 @@ class DistributionTests(unittest.TestCase):
     def test_glibc_floor_uses_numeric_version_order(self):
         with patch.object(dist.subprocess, 'check_output', return_value='GLIBC_2.9 GLIBC_2.42 GLIBC_2.3'):
             self.assertEqual(dist.glibc_requirement([Path('test')]), '2.42')
+
+    def test_linux_recipe_does_not_wait_for_other_platform_builds(self):
+        assets = self.base / 'linux-assets'
+        assets.mkdir()
+        (assets / f'rlc-{dist.version()}-linux-x86_64.tar.gz').write_bytes(b'linux fixture')
+        (assets / f'rlc-{dist.version()}-linux-build.json').write_text('{"minimum_glibc":"2.44","minimum_gcc":13}')
+        output = self.base / 'catalog'
+        catalog.generate(assets, output, ('linux',))
+        self.assertTrue((output / 'aur/rlc-bin/PKGBUILD').is_file())
+        self.assertFalse((output / 'homebrew').exists())
+        self.assertIn("options=('!strip' '!debug')", (output / 'aur/rlc-bin/PKGBUILD').read_text())
 
     def test_gcc_requirement_tracks_bundled_cpp_dependencies(self):
         with patch.object(dist.subprocess, 'check_output', return_value='GLIBCXX_3.4.30 GLIBCXX_3.4.34'):

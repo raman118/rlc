@@ -318,3 +318,8 @@ Platform shells start the same Rust player process. Original icons, file
 associations, AppStream metadata and installer ownership manifests stay outside
 the media pipeline. See [DISTRIBUTION.md](DISTRIBUTION.md) for native dependency
 policies, automated build workflows and the limits of platform verification.
+
+The desktop installer consumes the same staged Linux payload as DEB/RPM and
+Pacman packages. Its ownership manifest, rollback and scoped MIME cache update
+are outside the media pipeline. Repository generation stages APT/DNF/Pacman
+metadata without hosting it; the release workflow still requires authorization.
