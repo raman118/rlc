@@ -9,10 +9,10 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [~] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
 - [!] T4 Lower macOS deployment target below 15 (or evidence why not)
 - [~] T5 install.sh: network-aware, SHA256 hard-fail, per-user, --uninstall, keep offline mode
-- [ ] T6 install.ps1: same guarantees, Start menu, Open With, -Uninstall
-- [ ] T7 CI: run real one-liners per OS against a local fake release, launch, play, uninstall, assert clean
-- [ ] T8 Generate winget manifest, Homebrew cask/tap, AUR PKGBUILD with real hashes (don't submit)
-- [ ] T9 Linux release build in old-glibc container; test on Debian 12 + Fedora
+- [~] T6 install.ps1: same guarantees, Start menu, Open With, -Uninstall
+- [~] T7 CI: run real one-liners per OS against a local fake release, launch, play, uninstall, assert clean
+- [~] T8 Generate winget manifest, Homebrew cask/tap, AUR PKGBUILD with real hashes (don't submit)
+- [~] T9 Linux release build in old-glibc container; test on Debian 12 + Fedora
 - [ ] T10 CI assertion: bundled FFmpeg is LGPL only (fail on --enable-gpl/--enable-nonfree)
 - [ ] T11 Resolve the 57 missing notices; ship THIRD_PARTY_NOTICES + source offer in artifacts
 - [ ] T12 Tag-triggered release workflow: all platforms, SHA256SUMS, provenance attestation, DRAFT release only
@@ -101,3 +101,25 @@ T4 root cause (five lines):
 - Changes: existing versioned network installer and offline entry point retained; add validated HTTPS release-base URL with loopback-only HTTP for real fake-release CI (T7). SHA256 missing/ambiguous/mismatched remains fatal before prefix creation.
 - Assumptions: explicit --version avoids guessing an unpublished latest release; per-user ~/.local and ownership-preserving --uninstall already implemented.
 - Local verification: packaging installer tests and shell syntax checks; network transport and offline safety tested without publishing or building artifacts.
+
+### T6
+- Verification first: added native PowerShell parser and checksum/transport rejection tests before install.ps1. Tests require Windows CI; no PowerShell is installed on this Linux host.
+- Changes: versioned HTTPS download (loopback fake-release support), exact single SHA256 match before execution, offline -Archive/-Checksums, per-user -Prefix and -Uninstall. Uses existing NSIS installer for owned files, Start menu and Open With; no privilege escalation. Release script copied into Windows artifacts before checksums.
+- Local evidence: workflow/actionlint and whitespace checks pass; native parsing, Start menu, Open With and cleanup remain Windows CI/manual gates.
+
+### T7
+- Verification first: define real curl|sh and Invoke-WebRequest|scriptblock smoke against a loopback fake release containing CI-built artifacts; require --version, headless playback, uninstall, integration cleanup, user-data preservation and SHA256 tamper rejection.
+- Changes: shared local HTTP release harness invokes actual released installer scripts on Linux/Windows; existing installer safety tests remain. macOS deferred.
+- Local evidence: Python compilation, existing installer tests and workflow/actionlint checks pass. Real binary/NSIS one-liner proof requires CI artifacts; no release artifacts built locally. Logs and exit codes uploaded as installer-smoke evidence.
+- Assumptions: video-only five-frame fixture from T2 avoids audio-device dependence; NSIS owns Windows Start menu/Open With integration.
+- T6 PR: https://github.com/raman118/rlc/pull/31 (initial GitHub GraphQL error recovered on retry).
+
+### T8
+- Verification first: existing catalog checksum/refusal tests pass; added Windows-only recipe test requiring exact SHA256 of supplied bytes and no deferred macOS asset requirement.
+- Changes: collect Linux AUR and Windows winget recipes from actual CI-built assets without requiring deferred macOS DMGs. Existing Homebrew cask generator preserved for later macOS artifacts; never fabricate hashes.
+- Local evidence: targeted catalog/recipe tests pass. CI artifact registry-recipes.tar.gz contains generated manifests and actual hashes when active platform builds pass. No packages submitted; Homebrew runtime/artifact generation deferred.
+
+### T9
+- Verification first: assert Linux build job runs inside Ubuntu 22.04 and both Debian 12 and Fedora install/play/remove checks gate collection. Do not build release artifacts on the Arch host.
+- Changes: build/packaging runs only in Ubuntu 22.04 CI container, with pinned Rust; Debian 12 and Fedora jobs install actual packages, play a five-frame fixture headlessly and remove them. Both gate artifact collection.
+- Local evidence: matrix contract, workflow/actionlint and whitespace checks pass. Container build and runtime evidence pending CI; no host release build or host FFmpeg bundling.
