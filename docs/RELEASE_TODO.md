@@ -23,7 +23,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [~] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
 - [!] T18 Dependencies job green: upgrade stack pulling paste/ttf-parser, or propose dated ignore in PR body
 - [!] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
-- [ ] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
+- [~] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
 - [ ] T21 Wayland: native Wayland + XWayland, fractional scaling, mixed 144Hz+60Hz monitors, window move between displays
 - [ ] T22 Hybrid GPU: wgpu adapter selection Intel+NVIDIA (explicit pick, fallback, no crash if dGPU sleeps); VAAPI on Intel, check NVIDIA path
 - [ ] T23 Audio: cpal on native PipeWire and ALSA via pipewire-alsa; device switch and hotplug
@@ -216,3 +216,9 @@ T19 root cause (five lines):
 3. AzureSignTool/cosign executables and a credentialed protected runner must be provisioned before enabling these hooks.
 4. No secret was read, changed, created or replaced with a fabricated value/name; native OS signature verification remains unproven.
 5. Signing/account setup and macOS notarization remain manual/deferred release gates; unsigned preview artifacts are not claimed signed.
+
+### T20
+- Located existing website in ../rlc-website (raman118/rlc-website); no matching connected Sites existed. Used existing repository, no site created or deployed.
+- Verification first: live homepage canonical is https://rlc-website.pages.dev/ and generated homepage/docs/usage routes match; reported mismatch did not reproduce, so no guessed domain change.
+- Changes: three explicitly qualified preview commands (Linux network, Windows PowerShell, Linux offline), unpublished-asset/NO-GO wording and responsive wrapping; macOS deferred.
+- Local evidence: website build succeeds, existing Playwright suite has 30 passes and six pre-existing platform-specific skips. No tests removed or newly skipped. Website PR is independent because GitHub cannot stack branches across repositories; no deployment performed.
