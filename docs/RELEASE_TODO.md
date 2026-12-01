@@ -66,3 +66,15 @@ External state change: GitHub reports raman118 merged T0 PR #23 at 14:15:53 UTC 
 - Assumptions: this smoke covers video demux/decode and clean worker shutdown; audio/hotplug remains T23. Windows/macOS evidence pending; never marked done from Linux results.
 - Manual Windows smoke: download distribution-windows portable ZIP, run `rlc.exe play fixture.mkv --headless --exit-at-eof`, expect EOF and five frames.
 - T1 follow-up draft: https://github.com/raman118/rlc/pull/25.
+
+## Unattended stop checkpoint
+
+- Stop condition met: required CI infrastructure is unavailable in a way no checklist item can fix without changing the requested platform requirement. This is not a claim that the remaining checklist is complete.
+- T2 PR: https://github.com/raman118/rlc/pull/26 (draft; base rel/T1-ci-matrix). Local tests and Clippy pass; Windows/macOS evidence pending.
+- T2 infrastructure evidence: https://github.com/raman118/rlc/actions/runs/46667452400 passed. This is not platform runtime evidence.
+- Repeated runner rejection: https://github.com/raman118/rlc/actions/runs/46667452152/job/142713190233 reports unsupported macos-14-arm64-us-default.
+- Hosted-runner catalog checked at actions/runner-images commit b5fe94923bb682f9054a06b78ec6cc91340aaf8d: https://github.com/actions/runner-images/blob/b5fe94923bb682f9054a06b78ec6cc91340aaf8d/README.md lists macOS 15 and newer, no macOS 14. Substituting a newer runner would relax the explicit T1 requirement.
+- T3–T23 remain unattempted [ ]; no speculative blockers or completion claims. Existing CI runs may finish after this checkpoint.
+- Restored review stack after external merges: https://github.com/raman118/rlc/pull/27 (base main), then https://github.com/raman118/rlc/pull/25, then https://github.com/raman118/rlc/pull/26. All three are drafts. PRs #23 and #24 were externally merged and are historical evidence only.
+- Needs user: provide an available macOS 14 runner or explicitly revise the required CI baseline; review draft PRs; resume T3 onward and T2 OS evidence collection. Signing accounts, registry submissions and the release itself remain manual and unauthorized in this run.
+- No merge, tag, release, publication, registry submission, secret changes, advisory ignores, test skips or threshold relaxations were performed by this agent.
