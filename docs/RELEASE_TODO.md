@@ -20,7 +20,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [!] T14 Implement SEC-02 sandboxed demux/decode child process (after T13)
 - [!] T15 REL-05: reproduce ASS fuzz RSS failure with sanitized native libs, fix, rerun same 1024 MiB limit
 - [!] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
-- [ ] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
+- [~] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
 - [ ] T18 Dependencies job green: upgrade stack pulling paste/ttf-parser, or propose dated ignore in PR body
 - [ ] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
 - [ ] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
@@ -186,3 +186,8 @@ T16 root cause (five lines):
 3. Kernel-blocked filesystem reads cannot be preempted by the existing FFmpeg interrupt callback.
 4. Guaranteed stalled-filesystem recovery depends on production process cancellation/kill/reap from T14, which remains incomplete.
 5. Recovery/hotplug gate remains NO-GO until T14 isolation and real endpoint removal proof close; do not call these tests full stalled-FS recovery.
+
+### T17
+- Verification first: 50 fps raw H264 regression reproduced wrong [0,40000,...360000] PTS instead of [0,20000,...180000].
+- Changes: prefer actual frame duration, then coded frame rate; never invent 40 ms when timing is unavailable. Added generated corpus for nonzero start, VFR, missing PTS, six-channel maps and real 10-bit PQ/BT.2020 HEVC metadata; generator asserts fixture properties with ffprobe and hashes them.
+- Local evidence: PTS-less regression, seek/device regressions and corpus decode/frame-bound validation pass without display/audio devices. HDR fixture metadata verified; this is not physical HDR display or tone-mapping proof. Fixtures are regenerated under target/compatibility, no GPL encoder is bundled.
