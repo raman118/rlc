@@ -255,7 +255,7 @@ jobs:
           merge-multiple: true
       - name: Catalog recipes and unified checksums
         run: |
-          python3 packaging/catalog.py target/distribution/artifacts
+          python3 packaging/catalog.py target/distribution/artifacts --platform linux --platform windows
           tar -czf target/distribution/artifacts/registry-recipes.tar.gz -C target/distribution/catalog .
           python3 packaging/distribute.py checksums target/distribution/artifacts
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
