@@ -14,6 +14,8 @@ class ReleaseMatrixTests(unittest.TestCase):
         self.assertIsNone(workflow['on']['pull_request'])
         jobs = workflow['jobs']
         self.assertEqual(jobs['linux']['runs-on'], 'ubuntu-22.04')
+        python_steps = [step for step in jobs['linux']['steps'] if step.get('uses', '').startswith('actions/setup-python@')]
+        self.assertEqual([step['with']['python-version'] for step in python_steps], ['3.12'])
         self.assertEqual(jobs['windows']['runs-on'], 'windows-latest')
         runners = {entry['runner'] for entry in jobs['macos']['strategy']['matrix']['include']}
         self.assertEqual(runners, {'macos-14', 'macos-15-intel'})
