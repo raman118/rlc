@@ -1,0 +1,12 @@
+{
+  "exit_code": -9,
+  "timed_out": true,
+  "unreaped_after_kill": false,
+  "elapsed_s": 15.00195968899061,
+  "memory_limit_bytes": 1073741824,
+  "profile": "Linux namespaces; read-only selected media/runtime; no network namespace access",
+  "seccomp_allowlist": true,
+  "production_player_isolated": false,
+  "sec02_closed": false,
+  "log": ""
+}
