@@ -17,10 +17,10 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [!] T11 Resolve the 57 missing notices; ship THIRD_PARTY_NOTICES + source offer in artifacts
 - [~] T12 Tag-triggered release workflow: all platforms, SHA256SUMS, provenance attestation, DRAFT release only
 - [~] T13 Sandbox design doc (max 10 lines) for SEC-02
-- [ ] T14 Implement SEC-02 sandboxed demux/decode child process (after T13)
-- [ ] T15 REL-05: reproduce ASS fuzz RSS failure with sanitized native libs, fix, rerun same 1024 MiB limit
-- [ ] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
-- [ ] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
+- [!] T14 Implement SEC-02 sandboxed demux/decode child process (after T13)
+- [!] T15 REL-05: reproduce ASS fuzz RSS failure with sanitized native libs, fix, rerun same 1024 MiB limit
+- [!] T16 Tests: seek/EOF, device removal, stalled FS recovery + scheduled CI soak
+- [~] T17 Compatibility corpus (nonzero start, VFR, missing PTS, channel maps, HDR) + fix PTS-less 40ms fallback
 - [ ] T18 Dependencies job green: upgrade stack pulling paste/ttf-parser, or propose dated ignore in PR body
 - [ ] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
 - [ ] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
@@ -149,3 +149,46 @@ T11 root cause (five lines):
 ### T13
 - Verification first: require at most ten design lines covering OS enforcement, bounded IPC, ownership, resource budgets and adversarial verification.
 - Evidence: docs/SEC-02-DESIGN.md has exactly ten lines and retains SEC-02 NO-GO until full-path proof. User override allows committing the design without waiting for approval.
+
+### T14
+- Verification first: verify namespace launch is supported, run existing native audit_decode child against the T2 fixture with read-only media/runtime, no host home/network, 1024 MiB address-space cap, 10-second CPU and 15-second wall limit; require successful reap.
+- Changes: Linux fail-closed sandbox decode harness; no fallback without bwrap/prlimit, regular media descriptor only, bounded logs, explicit production_player_isolated=false and sec02_closed=false. This is a reviewable process-isolation experiment, not completion of SEC-02.
+- Local evidence: native audit_decode child decoded the real fixture and exited under isolation; adversarial probe could read selected media but could not read a host-private file or reach a host loopback listener. Results: target/sandbox/t14.json and denial.json.
+
+T14 root cause (five lines):
+1. The verified Linux harness isolates only the audit decode child, not the production Player pipeline.
+2. Production Player still owns native demux/codec parameters and subtitle/font parsing in-process.
+3. T13 requires bounded versioned frame/audio/control IPC and syscall allowlists; those are not implemented by the harness.
+4. No Windows restricted-token/Job Object implementation or proof exists; substituting process spawning would not meet the design.
+5. SEC-02 remains NO-GO; the partial isolation experiment is a draft requiring careful review and completion before adoption.
+
+### T15
+- Verification first: preserve the exact REL-05 OOM artifact as an ASS corpus seed, verify ASan symbols in both native libass and avcodec, and rerun the same -runs=3000 -max_len=4096 -timeout=5 -rss_limit_mb=1024 gate.
+- Changes: Linux native sanitizer CI campaign with weekly schedule and retained failure artifacts. C/C++ native prefix is built with address sanitizer before Rust fuzzing; no thresholds or corpus limits relaxed.
+- CI prerequisite fix: earlier native source fetch failed with HTTP 618 jwt:expired; retry once using uncached URL after no-cache headers, while retaining exact SHA256 validation. No advisory ignore or digest change.
+- No clean native-sanitized campaign or RSS root-cause fix is yet proven. Existing single-input passes do not exonerate cumulative retention.
+
+T15 root cause (five lines):
+1. Recorded ASS campaign exceeded the unchanged 1024 MiB RSS budget (1626 MiB observed).
+2. The saved input alone/repeated previously passed; a cumulative retention root cause is not established.
+3. Original native libraries were not instrumented; this PR adds native ASan build and exact failure seed.
+4. A passing instrumented campaign and a demonstrated fix remain absent pending CI; no memory limit was increased.
+5. Keep REL-05 NO-GO until the same campaign reproduces, the cause is fixed, and the 1024 MiB gate passes.
+
+### T16
+- Verification first: existing repeated seek/EOF regression retained; new persistent-device-error/shutdown test plus weekly bounded headless soak. Each test gets an independent fixture to avoid concurrent ffmpeg overwrite.
+- Reproduced bug: device-error regression failed because seek still accepted commands after persistent device failure. Minimum fix calls check_error before mutating generation or queues.
+- Added weekly 60-second headless EOF soak with bounded deadline and RSS evidence; existing full seek/EOF test retained.
+
+T16 root cause (five lines):
+1. Seek/device-error regressions and scheduled decode soak are implemented and locally verified.
+2. Actual device hotplug requires a real or controlled removable audio endpoint (T23).
+3. Kernel-blocked filesystem reads cannot be preempted by the existing FFmpeg interrupt callback.
+4. Guaranteed stalled-filesystem recovery depends on production process cancellation/kill/reap from T14, which remains incomplete.
+5. Recovery/hotplug gate remains NO-GO until T14 isolation and real endpoint removal proof close; do not call these tests full stalled-FS recovery.
+
+### T17
+- Verification first: 50 fps raw H264 regression reproduced wrong [0,40000,...360000] PTS instead of [0,20000,...180000].
+- Changes: prefer actual frame duration, then coded frame rate; never invent 40 ms when timing is unavailable. Added generated corpus for nonzero start, VFR, missing PTS, six-channel maps and real 10-bit PQ/BT.2020 HEVC metadata; generator asserts fixture properties with ffprobe and hashes them.
+- Local evidence: PTS-less regression, seek/device regressions and corpus decode/frame-bound validation pass without display/audio devices. HDR fixture metadata verified; this is not physical HDR display or tone-mapping proof. Fixtures are regenerated under target/compatibility, no GPL encoder is bundled.
+- T17 verification correction: PQ transfer is present on decoded HEVC frames, not the stream summary on this FFmpeg version. Corpus now verifies decoded-frame metadata; rerun corpus and regressions before accepting the earlier local-evidence line.
