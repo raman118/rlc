@@ -24,7 +24,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [!] T18 Dependencies job green: upgrade stack pulling paste/ttf-parser, or propose dated ignore in PR body
 - [!] T19 Signing hooks (SignPath/Azure, notarytool, cosign) as secret-gated workflow steps, no invented secrets
 - [~] T20 Website: fix canonical URL mismatch, add 3 install commands marked "preview"
-- [ ] T21 Wayland: native Wayland + XWayland, fractional scaling, mixed 144Hz+60Hz monitors, window move between displays
+- [~] T21 Wayland: native Wayland + XWayland, fractional scaling, mixed 144Hz+60Hz monitors, window move between displays
 - [ ] T22 Hybrid GPU: wgpu adapter selection Intel+NVIDIA (explicit pick, fallback, no crash if dGPU sleeps); VAAPI on Intel, check NVIDIA path
 - [ ] T23 Audio: cpal on native PipeWire and ALSA via pipewire-alsa; device switch and hotplug
 
@@ -222,3 +222,10 @@ T19 root cause (five lines):
 - Verification first: live homepage canonical is https://rlc-website.pages.dev/ and generated homepage/docs/usage routes match; reported mismatch did not reproduce, so no guessed domain change.
 - Changes: three explicitly qualified preview commands (Linux network, Windows PowerShell, Linux offline), unpublished-asset/NO-GO wording and responsive wrapping; macOS deferred.
 - Local evidence: website build succeeds, existing Playwright suite has 30 passes and six pre-existing platform-specific skips. No tests removed or newly skipped. Website PR is independent because GitHub cannot stack branches across repositories; no deployment performed.
+
+### T21
+- Verification first: require native Wayland and forced X11 client identity, actual moves to both 144 Hz/60 Hz monitors, fractional 1.25 scale on the window monitor, clean EOF and exact display restoration.
+- Local evidence: tools/desktop_matrix.py passed both real GUI backends on Intel Vulkan; docs/qa/t21-linux.json records monitor routing, window sizes, scale, clean exits and restoration. Original scales/positions restored; no desktop configuration file changed.
+- Real GUI regression discovered in T18: Egui 0.37 default fonts are opt-in, leaving controls blank. Enable default_fonts explicitly; update the existing exact font-package license exception to the same reviewed font grants at 0.37.0 (no policy threshold changed).
+- Limits: no physical sharpness/color measurement; local Linux evidence only. Windows/macOS claims are not made.
+- Website implementation PR: https://github.com/raman118/rlc-website/pull/3; T19 PR: https://github.com/raman118/rlc/pull/44.

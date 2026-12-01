@@ -1,0 +1,67 @@
+{
+  "monitors": [
+    {
+      "name": "eDP-1",
+      "width": 1920,
+      "height": 1080,
+      "refreshRate": 144.00301,
+      "scale": 1
+    },
+    {
+      "name": "HDMI-A-1",
+      "width": 1920,
+      "height": 1080,
+      "refreshRate": 60.0,
+      "scale": 1
+    }
+  ],
+  "checks": [
+    {
+      "backend": "wayland",
+      "xwayland": false,
+      "moves": [
+        {
+          "monitor": "eDP-1",
+          "size": [
+            960,
+            1054
+          ]
+        },
+        {
+          "monitor": "HDMI-A-1",
+          "size": [
+            960,
+            527
+          ]
+        }
+      ],
+      "fractional_scale": 1.25,
+      "exit_code": 0
+    },
+    {
+      "backend": "x11",
+      "xwayland": true,
+      "moves": [
+        {
+          "monitor": "eDP-1",
+          "size": [
+            960,
+            1054
+          ]
+        },
+        {
+          "monitor": "HDMI-A-1",
+          "size": [
+            960,
+            527
+          ]
+        }
+      ],
+      "fractional_scale": 1.25,
+      "exit_code": 0
+    }
+  ],
+  "restored": true,
+  "limits": "Automated local playback/window-routing proof; no physical display colorimeter or visual sharpness assessment.",
+  "binary_sha256": "99479e6af1f24a72c5b9763c6777899e38dc0d6f43d2116e052d7e6a626b6ac6"
+}
