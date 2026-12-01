@@ -19,7 +19,7 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
-      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libswscale-dev libclang-dev pkg-config libasound2-dev libpipewire-0.3-dev fonts-dejavu-core autoconf automake libtool nasm libfontconfig1-dev libfreetype-dev libfribidi-dev libharfbuzz-dev libunibreak-dev
+      - run: sudo apt-get update && sudo apt-get install -y ffmpeg libavcodec-dev libavformat-dev libavutil-dev libswresample-dev libswscale-dev libclang-dev pkg-config bubblewrap libasound2-dev libpipewire-0.3-dev fonts-dejavu-core autoconf automake libtool nasm libfontconfig1-dev libfreetype-dev libfribidi-dev libharfbuzz-dev libunibreak-dev
       - run: rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
       - run: tools/build-libass.sh
       - run: |
@@ -28,6 +28,11 @@ jobs:
           echo "LIBRARY_PATH=$PWD/target/native-libass/install/lib" >> "$GITHUB_ENV"
           echo "LD_LIBRARY_PATH=$PWD/target/native-libass/install/lib" >> "$GITHUB_ENV"
       - run: python3 tools/validate.py --stress 20
+      - name: Verify isolated native decode and syscall denial
+        run: |
+          cargo build --locked -p rlc-codec --example audit_decode
+          python3 tools/sandbox_decode.py target/test-media/headless/fixture.mkv --output target/validation/sandbox-decode.json
+          python3 tools/sandbox_probe.py --output target/validation/sandbox-denial.json
       - name: Scheduled headless playback soak
         if: github.event_name == 'schedule'
         run: |
