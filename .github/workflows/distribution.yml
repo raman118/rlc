@@ -143,6 +143,8 @@ jobs:
             target/distribution/*msi*.log
             target/distribution/native/*config.log
   macos:
+    # Deferred by user on 2026-12-01; retain configuration without claiming proof.
+    if: ${{ false }}
     strategy:
       fail-fast: false
       matrix:
@@ -230,6 +232,7 @@ jobs:
             test ! -e /usr/bin/rlc
           '
   collect:
+    if: ${{ !cancelled() && needs.linux.result == 'success' && needs.windows.result == 'success' && needs.rpm-install.result == 'success' && needs.pacman-install.result == 'success' }}
     needs: [linux, rpm-install, pacman-install, windows, macos]
     runs-on: ubuntu-24.04
     steps:

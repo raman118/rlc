@@ -4,10 +4,10 @@ Release status: **NO-GO** until all release gates close. Never merge, tag, relea
 
 Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pending; [!] blocked with a five-line root cause.
 
-- [!] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
+- [~] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
 - [~] T2 Headless playback smoke test on fixture, all OSes, clean shutdown
 - [ ] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
-- [ ] T4 Lower macOS deployment target below 15 (or evidence why not)
+- [!] T4 Lower macOS deployment target below 15 (or evidence why not)
 - [ ] T5 install.sh: network-aware, SHA256 hard-fail, per-user, --uninstall, keep offline mode
 - [ ] T6 install.ps1: same guarantees, Start menu, Open With, -Uninstall
 - [ ] T7 CI: run real one-liners per OS against a local fake release, launch, play, uninstall, assert clean
@@ -78,3 +78,14 @@ External state change: GitHub reports raman118 merged T0 PR #23 at 14:15:53 UTC 
 - Restored review stack after external merges: https://github.com/raman118/rlc/pull/27 (base main), then https://github.com/raman118/rlc/pull/25, then https://github.com/raman118/rlc/pull/26. All three are drafts. PRs #23 and #24 were externally merged and are historical evidence only.
 - Needs user: provide an available macOS 14 runner or explicitly revise the required CI baseline; review draft PRs; resume T3 onward and T2 OS evidence collection. Signing accounts, registry submissions and the release itself remain manual and unauthorized in this run.
 - No merge, tag, release, publication, registry submission, secret changes, advisory ignores, test skips or threshold relaxations were performed by this agent.
+
+## Resumed scope (2026-12-01)
+
+User explicitly deferred macOS and requested completion of all remaining independent work. Historical stop checkpoint above is superseded. macOS evidence stays deferred, never claimed as passing; NO-GO remains. macOS distribution job is retained but explicitly disabled by this authorization. Non-macOS collection requires every active packaging/install job to pass.
+
+T4 root cause (five lines):
+1. macOS work explicitly deferred by the user on resumption.
+2. Deployment target remains 15.0; no compatibility claim is made.
+3. macOS 14 hosted configuration was rejected in recorded CI.
+4. Linux cannot supply macOS deployment/runtime proof.
+5. Resume target reduction and runtime checks when macOS work is authorized again.
