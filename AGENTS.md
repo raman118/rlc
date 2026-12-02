@@ -63,3 +63,7 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 ---
 
 **These guidelines are working if:** fewer unnecessary changes in diffs, fewer rewrites due to overcomplication, and clarifying questions come before implementation rather than after mistakes.
+
+## RLC continuation
+
+Before new work, read `.engineering/STATE.md`, `.engineering/TASKS.md`, `docs/ARCHITECTURE.md`, and the relevant code. Use `tools/validate.py` and existing CI rather than creating a second verification harness. Keep production readiness claims tied to executed evidence. Do not push, publish or release without explicit authorization.

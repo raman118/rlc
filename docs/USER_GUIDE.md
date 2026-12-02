@@ -40,6 +40,10 @@ terminal input and supports pause, seek, volume and quit; fullscreen is a window
 control. It requires an interactive terminal. Its current implementation does not
 apply configuration settings to terminal playback, even though config is parsed.
 
+On Wayland compositors that use client-side decorations, the window controls and
+border remain, but the decoration does not draw title text. The window title is
+still sent to the compositor for its task switcher and window management.
+
 ## Subtitles and tracks
 
 For an external SRT or ASS/SSA file, use `play --sub FILE`, drop the subtitle file,

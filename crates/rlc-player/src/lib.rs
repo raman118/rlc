@@ -283,7 +283,12 @@ impl Player {
         }
         self.commands
             .try_send(Command::Seek(target, generation))
-            .map_err(|e| MediaError::Backend(e.to_string()))
+            .map_err(|e| {
+                // The timeline has already advanced. A disconnected demux worker
+                // cannot apply this seek, so fail playback persistently.
+                self.runtime.shared.stopped.store(true, Release);
+                MediaError::Backend(e.to_string())
+            })
     }
     /// Select an audio stream by metadata index and reset the current timeline.
     pub fn select_audio(&self, index: usize) -> Result<()> {
@@ -755,6 +760,45 @@ fn video_loop(
 #[cfg(test)]
 mod audit_tests {
     use super::*;
+    #[test]
+    fn disconnected_seek_stops_instead_of_playing_from_wrong_timeline() {
+        let runtime = Arc::new(Runtime {
+            shared: Arc::new(PlaybackShared::default()),
+            target_us: AtomicI64::new(0),
+            decoded_eof: AtomicU64::new(0),
+            video_eof: AtomicU64::new(0),
+            selected_audio: AtomicUsize::new(usize::MAX),
+        });
+        let (commands, receiver) = bounded(1);
+        drop(receiver);
+        let (_, errors) = bounded(1);
+        let (_, video) = bounded(1);
+        let now = Instant::now();
+        let player = Player {
+            runtime: runtime.clone(),
+            commands,
+            errors,
+            workers: Vec::new(),
+            output: RefCell::new(None),
+            video,
+            pending: RefCell::new(None),
+            anchor: Cell::new(rlc_core::MediaClock::at(now, 0, false)),
+            has_audio: false,
+            audio_tail: Cell::new(None),
+            dropped: Cell::new(0),
+            drift: Cell::new(0),
+            duration_us: None,
+            has_video: false,
+            streams: Vec::new(),
+            audio_observed: Cell::new((now, 0)),
+            end_observed: Cell::new(None),
+            last_clock: Cell::new(0),
+            displayed_generation: Cell::new(None),
+        };
+        assert!(player.seek(100).is_err());
+        assert!(runtime.shared.stopped.load(Acquire));
+        assert!(player.check_error().is_err());
+    }
     #[test]
     fn panic_stops_all_workers_and_reports_error() {
         let runtime = Runtime {
