@@ -20,4 +20,5 @@
 - `target/audit-tools/bin/cargo-deny check licenses sources`: pass; no MPL policy change.
 - `target/audit-tools/bin/cargo-audit audit --deny warnings --db target/advisory-db`: pass, 422 packages scanned.
 - `python3 tools/sandbox_probe.py --output target/validation/sandbox-denial-current.json` and `python3 tools/sandbox_decode.py target/test-media/headless/fixture.mkv --output target/validation/sandbox-decode-current.json`: pass locally.
+- `python3 tools/license_inventory.py --output target/licenses/autonomous-2026-12-03`: generated 407-package inventory; corresponding notice files remain missing for `dispatch@0.2.0` and `ffmpeg-sys-next@9.1.1` (existing release work).
 - Hosted CI, Wayland visual execution, Windows/macOS execution and production native parser isolation remain unverified.
