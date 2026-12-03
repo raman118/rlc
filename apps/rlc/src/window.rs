@@ -40,14 +40,18 @@ struct App {
     repaint_at: Option<Instant>,
 }
 pub fn run(
-    playlist: Playlist,
+    playlist: Result<Playlist>,
     exit_at_eof: bool,
     initial_subtitle: Option<PathBuf>,
     config: Config,
 ) -> Result<()> {
+    let (playlist, status) = match playlist {
+        Ok(playlist) => (playlist, String::new()),
+        Err(error) => (Playlist::empty(config.repeat), format!("{error:#}")),
+    };
     let event_loop = EventLoop::new()?;
     let mut app = App {
-        path: playlist.current().to_owned(),
+        path: PathBuf::new(),
         window: None,
         renderer: None,
         player: None,
@@ -56,7 +60,7 @@ pub fn run(
         last_log: Instant::now(),
         first_frame_logged: false,
         ui: None,
-        status: String::new(),
+        status,
         subtitle: None,
         exit_at_eof,
         subtitles: Subtitles::new(),
@@ -103,18 +107,6 @@ impl App {
         };
         let window = Arc::new(event_loop.create_window(attributes)?);
         let renderer = rlc_video::Renderer::new(window.clone())?;
-        let player = if self.playlist.is_empty() {
-            None
-        } else {
-            let player = rlc_player::Player::open(&self.path)?;
-            player.set_volume(self.config.volume);
-            player.set_paused(self.config.start_paused);
-            if !self.exit_at_eof {
-                self.recent.remember(&self.path);
-            }
-            window.set_title(&format!("RLC · {}", media_name(&self.path)));
-            Some(player)
-        };
         let interface = self
             .config
             .interface
@@ -124,9 +116,16 @@ impl App {
         window.request_redraw();
         self.window = Some(window);
         self.renderer = Some(renderer);
-        self.player = player;
-        if let Some(path) = self.initial_subtitle.take() {
-            self.action(Action::LoadSubtitle(path))?;
+        if !self.playlist.is_empty() {
+            let path = self.playlist.current().to_owned();
+            if let Err(error) = self.open_media(path) {
+                if self.exit_at_eof {
+                    return Err(error);
+                }
+                self.status = error.to_string();
+            } else if let Some(path) = self.initial_subtitle.take() {
+                self.action(Action::LoadSubtitle(path))?;
+            }
         }
         Ok(())
     }
@@ -226,7 +225,15 @@ impl App {
         if player.finished()
             && (self.playlist.status().0 + 1 < self.playlist.status().1 || self.playlist.repeat)
         {
-            self.action(Action::Next)?;
+            if let Err(error) = self.action(Action::Next) {
+                if self.exit_at_eof {
+                    return Err(error);
+                }
+                self.status = error.to_string();
+                if let Some(window) = &self.window {
+                    window.request_redraw();
+                }
+            }
             return Ok(());
         }
         if self.exit_at_eof && player.finished() {
@@ -315,27 +322,26 @@ impl App {
             renderer.clear();
         }
         self.path = path;
-        match rlc_player::Player::open(&self.path) {
-            Ok(player) => {
-                player.set_volume(self.config.volume);
-                player.set_paused(self.config.start_paused);
-                self.player = Some(player);
-                if !self.exit_at_eof {
-                    self.recent.remember(&self.path);
-                }
-                self.status.clear();
-                self.presented = 0;
-                self.first_frame_logged = false;
-                if let Some(window) = &self.window {
-                    window.set_title(&format!("RLC · {}", media_name(&self.path)));
-                }
-            }
+        let player = match rlc_player::Player::open(&self.path) {
+            Ok(player) => player,
             Err(error) => {
-                self.status = error.to_string();
                 if let Some(window) = &self.window {
                     window.set_title("RLC");
                 }
+                return Err(error.into());
             }
+        };
+        player.set_volume(self.config.volume);
+        player.set_paused(self.config.start_paused);
+        self.player = Some(player);
+        if !self.exit_at_eof {
+            self.recent.remember(&self.path);
+        }
+        self.status.clear();
+        self.presented = 0;
+        self.first_frame_logged = false;
+        if let Some(window) = &self.window {
+            window.set_title(&format!("RLC · {}", media_name(&self.path)));
         }
         Ok(())
     }
@@ -402,7 +408,7 @@ impl App {
         Ok(())
     }
     fn fail(&mut self, error: anyhow::Error, event_loop: &ActiveEventLoop) {
-        self.error = Some(error);
+        self.error.get_or_insert(error);
         event_loop.exit();
     }
 }

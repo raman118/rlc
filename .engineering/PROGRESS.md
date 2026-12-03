@@ -15,3 +15,14 @@
 - 2026-12-03, UI-008: Tightened the playback dock, added a seek preview and stable time fields, adjusted track menu placement, and fitted the playlist to its entries. The compact iteration now shows both entries of a two-item playlist.
 - 2026-12-03, UI-008: Reworked Settings with a segmented appearance selector and accessible switch rows. Refined reading-surface tint and shadow, checked the compact layout and preserved shortcut priority and focus restoration.
 - 2026-12-03, UI-008: Completed the Linux desktop review and 31-check validation. All twelve matched release runs presented 359 frames with zero reported drops. Recorded the launch captures and verification results, and prepared the local polish checkpoint.
+- 2026-12-04: Established the Linux v0.1.0 release queue and pre-publication
+  draft. Fixed recoverable open errors for media and playlists. Declared missing
+  Fontconfig and dynamic X11 dependencies and added Pacman's file integrity
+  manifest.
+- 2026-12-04: Verified the source checkpoint in the full local harness,
+  recorded original-media and generated fixture results, and captured eight
+  authentic release screenshots. Ran clean Arch package install, X11 and
+  Wayland playback and uninstall, and checked the candidate asset hashes.
+- 2026-12-04: Updated release and distribution documentation, including website
+  asset metadata. Preserved public release blockers and left publication
+  disabled.

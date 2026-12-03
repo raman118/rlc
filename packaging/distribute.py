@@ -184,7 +184,7 @@ Architecture: amd64
 Maintainer: RLC contributors <raman118@users.noreply.github.com>
 Homepage: https://github.com/raman118/rlc
 Installed-Size: {size}
-Depends: libc6 (>= {glibc}), libstdc++6 (>= {gcc}), libgcc-s1, libasound2t64 | libasound2, libx11-6, libxcb1, libwayland-client0, libxkbcommon0, libegl1, libvulkan1, fonts-dejavu-core, desktop-file-utils, hicolor-icon-theme, bubblewrap
+Depends: libc6 (>= {glibc}), libstdc++6 (>= {gcc}), libgcc-s1, libasound2t64 | libasound2, libx11-6, libx11-xcb1, libxcb1, libxcursor1, libxi6, libwayland-client0, libxkbcommon0, libxkbcommon-x11-0, libegl1, libvulkan1, fontconfig-config, fonts-dejavu-core, desktop-file-utils, hicolor-icon-theme, bubblewrap
 Description: Rust desktop media player
  Local audio/video playback, seeking and text subtitles.
 ''')

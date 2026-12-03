@@ -1,9 +1,8 @@
 # User guide
 
-RLC plays local media. Installable package status and removal instructions live
-in [DISTRIBUTION.md](DISTRIBUTION.md). Only Linux has playback execution evidence;
-packaging definitions do not certify Windows/macOS compatibility. The current
-player is not approved for production or hostile-media use.
+RLC plays [local media](MEDIA_FORMATS.md). See the [Linux installation
+guide](DISTRIBUTION.md#linux) and [release notes](../RELEASE_NOTES.md) for
+package availability and release status.
 
 ## Open and control media
 
@@ -70,7 +69,7 @@ timeline and audio output. The player does not implement video-track selection.
 
 M3U/M3U8 files contain UTF-8 local paths, one per entry. Relative entries resolve
 against the playlist directory; network URLs are rejected. Blank lines/comments
-are ignored. Limits are 1 MiB and 5,000 entries. Playback advances at EOF;
+are ignored. Limits are 1 MiB and 5,000 entries. Playback advances at the end of each item.
 Open the playlist from the top-right actions to choose an entry or use Previous
 and Next. The `repeat` configuration setting permits looping.
 
@@ -88,6 +87,7 @@ command loads the default path.
 | System | Default path |
 | --- | --- |
 | Linux | `$XDG_CONFIG_HOME/rlc/config.toml`, otherwise `~/.config/rlc/config.toml` |
+| Linux Flatpak | `~/.var/app/io.github.raman118.rlc/config/rlc/config.toml` |
 | Windows | `%APPDATA%/rlc/config.toml` |
 | macOS | `~/Library/Application Support/rlc/config.toml` |
 

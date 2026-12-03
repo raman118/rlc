@@ -1,38 +1,39 @@
 # Changelog
 
-Significant user-visible changes are collected here. No GitHub releases were
-published as of the 2026-12-01 infrastructure inspection. `0.1.0` is the current
-workspace development version; the entries below do not imply a released binary.
+## 0.1.0 (unreleased)
 
-## Unreleased
+### Playback
 
-### Added
+- Open local media from the graphical picker, by dropping a file, through the
+  desktop’s Open With action, or from the command line.
+- Play, pause, replay, seek, change volume or mute, adjust playback speed, and
+  select audio tracks. Add external SRT or ASS/SSA subtitles or select an
+  embedded text track.
+- Play local M3U/M3U8 playlists with automatic advance, Previous and Next, and an
+  optional repeat setting.
 
-- Rust workspace with local media probing, audio/video playback, audio-master
-  scheduling, seeking, pause/volume controls and graphical controls.
-- Local playlists, read-only configuration, embedded/external SRT and ASS text
-  subtitles, and optional Linux VAAPI decoding.
-- Desktop launch entry points and original application icons.
-- Distribution tooling for Linux AppImage/Flatpak/DEB/RPM/AUR, Windows portable
-  ZIP/EXE/MSI/WinGet and Intel/ARM macOS app bundles/DMGs/Homebrew recipes.
-- Per-user verified shell installation, native Pacman packages, repository
-  staging, an original play-orbit icon with reproducible exports, optional
-  Windows desktop shortcuts and a user-first installation README.
-- Contribution, conduct, security and governance policies; issue/PR templates,
-  dependency update configuration and locally validated infrastructure automation.
+### Desktop
 
-### Changed
+- Liquid Glass welcome screen, playback controls, playlist and settings with
+  keyboard navigation and a fullscreen mode.
+- Recently played files and saved appearance preferences, including reduced
+  motion, reduced transparency and high contrast.
+- Original desktop icon, application launcher entry and Linux file
+  associations.
 
-- Playback and native frame boundaries include generation checks, bounded queues,
-  interruption/deadline handling and validation described in the readiness audit.
+### Distribution
 
-### Known limitations
+- Linux x86-64 candidate tooling for Pacman, DEB, RPM, Flatpak, AppImage and
+  portable tarball packages, plus a per-user shell installer.
+- Native packages bundle FFmpeg and libass and provide license notices and
+  build metadata. Package formats have different levels of installation
+  evidence. See [distribution status](docs/DISTRIBUTION.md).
+- Public release remains blocked. See [release notes](RELEASE_NOTES.md) for
+  scope and [engineering state](.engineering/STATE.md) for gate status.
 
-- Production release remains NO-GO. Native parsing isolation, the failed aggregate
-  subtitle resource campaign, wider device/sync testing and strict dependency
-  maintenance warnings remain unresolved; see [the audit](docs/PRODUCTION_READINESS.md).
-- Only Linux has execution evidence. Windows/macOS runtime compatibility,
-  Flatpak execution, signing/notarization and complete redistribution compliance
-  remain unverified; see [distribution status](docs/DISTRIBUTION.md).
-- New GitHub settings and community channels require the documented activation
-  steps; adding these files does not enable them remotely.
+### Development
+
+- Added infrastructure for package signing and release workflows, Windows and
+  macOS package generation, contribution policies and dependency checks.
+- Added generation checks, bounded queues, interruption and deadline handling
+  at native media boundaries. See the [readiness audit](docs/PRODUCTION_READINESS.md).

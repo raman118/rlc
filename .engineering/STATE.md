@@ -1,9 +1,26 @@
 # Engineering state
 
-As of 2026-12-03, RLC is a development preview. The repository and executed checks are authoritative; [production readiness](../docs/PRODUCTION_READINESS.md) remains NO-GO.
+As of 2026-12-04, RLC 0.1.0 has an unpublished Arch Linux x86-64 candidate
+with passed clean Pacman installation/removal and graphical X11 and Wayland
+playback. [Production readiness](../docs/PRODUCTION_READINESS.md) remains
+**NO-GO**. The package, source archives and checksums are under
+`target/release-v0.1.0/candidate/`. The exact source checkpoint is `243f27c`.
 
-Current work follows the permitted development scope in [AGENTS.md](../AGENTS.md). Use `python3 scripts/engineering/tasks.py next` to choose eligible work from the persistent queue. The polished Liquid Glass surfaces have Linux X11 and Wayland runtime evidence. Flatpak playback also has local runtime evidence. No task in the current queue is eligible for automatic continuation. Linux screen-reader support and Windows/macOS runtime testing remain blocked by dependency and platform availability, respectively.
+The release queue is in [TASKS.md](TASKS.md). [VERIFICATION.md](VERIFICATION.md)
+records the executed checks, package hash and remaining coverage. There are no
+eligible tasks for automatic continuation. ENG-001, ENG-005 and REL-05 remain
+deferred pending separate review. The Linux x86-64 metadata worker passed
+package smoke, while playback and subtitle process isolation, hosted sandbox
+execution and the historical cumulative subtitle RSS finding remain open.
+Distributor obligations, physical A/V loopback, and the 24-hour soak also
+remain incomplete. Linux screen-reader support is blocked on the adapter
+dependency audit.
 
-ENG-001, ENG-005 and REL-05 are `DEFERRED` pending separate review. Preserve their implementations and verified evidence. Linux x86-64 `rlc info` uses the isolated worker and passed native and Flatpak package smoke tests. Playback and subtitle isolation, the Windows profile and hosted sandbox execution remain pending.
+Only the current Arch package completed clean desktop qualification. Previous
+Flatpak evidence and the current isolated portable installer evidence are
+recorded separately. Other distro packages and broader platform coverage
+remain pending. [Release notes](../RELEASE_NOTES.md) and
+[distribution](../docs/DISTRIBUTION.md) distinguish these scopes.
 
-Architecture: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md). Product scope: [README.md](../README.md), [ROADMAP.md](../ROADMAP.md). Verification: [VERIFICATION.md](VERIFICATION.md). Queue: [TASKS.md](TASKS.md).
+Architecture: [docs/ARCHITECTURE.md](../docs/ARCHITECTURE.md). Product scope:
+[README.md](../README.md), [ROADMAP.md](../ROADMAP.md).

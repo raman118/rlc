@@ -1,34 +1,24 @@
 # Distribution
 
-RLC remains LGPL-2.1-or-later and VLC-inspired, not a port. Distribution tooling
-builds downloadable packages; users do not need Rust or a C compiler. Nothing in
-this change uploads a package, creates a remote release, or submits a registry
-entry. The repository's production-readiness findings still apply.
+RLC is LGPL-2.1-or-later. Prebuilt packages require no Rust or C compiler.
+RLC 0.1.0 is an unpublished Linux candidate. See the [release
+notes](../RELEASE_NOTES.md) and the [verification record](../.engineering/VERIFICATION.md).
 
 ## Available formats and verification
 
-| Platform | Implemented output | Verification on 2026-12-01 |
+| Platform | Implemented output | Local verification |
 | --- | --- | --- |
-| Linux x86_64 | AppImage, DEB, RPM, tar.gz, Pacman .pkg.tar.zst | Built locally. Version/probe/playback and isolated dpkg/RPM/Pacman install/remove exercised; dependency/signature checks were bypassed in isolated package-manager tests. No host package changes. |
-| Linux x86_64 | Standalone shell installer | Eight real install/desktop-launch/playback/uninstall checks passed; ownership/checksum/rollback regressions tested separately. |
+| Arch Linux x86_64 | `rlc-bin-0.1.0-1-x86_64.pkg.tar.zst` | The candidate passed dependency-resolved Pacman install, file integrity, desktop launch, X11 fullscreen and seeks, X11 and nested Wayland playback, and removal in disposable Arch containers. |
+| Linux x86_64 | AppImage, DEB, RPM, portable tar.gz | Previous payload smoke tests exercised version, probe and playback. The current local DEB requires glibc 2.44 and is incompatible with the Ubuntu 22.04 image checked here. Clean installation and compatibility for these distribution targets are pending. |
+| Linux x86_64 | Standalone shell installer | Ten checks passed in an isolated per-user prefix, including installation, X11 desktop launch, media playback, missing-file and missing-playlist recovery, and removal. |
 | Linux x86_64 | APT/DNF/Pacman repository staging | APT update/download accepted the local index and exact DEB hash. DNF repodata checksums verified; repo-add created Pacman indexes. Public signing/hosting not configured. |
-| Linux x86_64 | Flatpak bundle and offline Cargo build manifest | Built, installed, probed and removed locally. A two-second audio/video fixture reached EOF with 48 presented frames and zero reported drops on X11 with NVIDIA Vulkan. |
+| Linux x86_64 | Flatpak bundle and offline Cargo build manifest | A previous bundle was built, installed, probed and removed locally. A two-second audio/video fixture reached EOF with 48 presented frames and zero reported drops on X11 under Xvfb with NVIDIA Vulkan. |
 | Arch Linux x86_64 | AUR rlc-bin PKGBUILD + .SRCINFO | Built with makepkg using the actual local binary archive, a private build directory and --nodeps. No AUR submission. |
 | Windows x64 | Portable ZIP, NSIS EXE, WiX MSI, WinGet | Generators/container structures tested; native build/install/launch/playback/uninstall remain unverified. |
 | macOS Intel and Apple Silicon | Separate native RLC.app ZIP/DMG, Homebrew cask | Native container/relocation definitions tested structurally; actual builds, Finder, signing and playback remain unverified. |
 
-Local Linux artifacts were built on glibc 2.44; they are **not portable to older
-glibc systems**. Every Linux package records its measured glibc and libstdc++
-requirements in `rlc-VERSION-linux-build.json`. CI builds on Ubuntu 24.04 to target
-an older baseline; that build has not run here. AppImage still needs compatible
-host C/C++ runtimes, ALSA, graphics drivers and fonts. Linux ARM builds are not
-implemented. macOS builds target macOS 15 or later. Windows CI targets Windows
-Server 2022/x64; a Windows 10/11 support claim requires actual device testing.
-
-Linux x86-64 `rlc info` requires Linux 5.9 or later for `close_range` and a
-working sandbox. DEB, RPM and Pacman declare Bubblewrap. AppImage, the tarball,
-the standalone installer and source builds need `/usr/bin/bwrap` supplied by the
-host. Flatpak uses the Flatpak portal on the session bus.
+macOS builds target macOS 15 or later. Windows CI targets Windows Server
+2022/x64. Native Windows and macOS execution remain unverified.
 
 ## Install and remove
 
@@ -40,6 +30,28 @@ Linux, `shasum -a 256 FILE` on macOS, `Get-FileHash FILE -Algorithm SHA256` in
 PowerShell). Checksums detect corruption; authenticated signatures are separate.
 
 ### Linux
+
+#### System requirements
+
+- A Linux x86-64 machine with an X11 or Wayland desktop session, a working
+  Vulkan or EGL/OpenGL graphics driver, and an ALSA-compatible audio output.
+- For native packages, compatible host glibc and libstdc++ versions. The
+  accompanying `rlc-VERSION-linux-build.json` records the package baseline.
+  The Arch candidate targets glibc 2.44. FFmpeg and libass are bundled. The
+  package manager supplies declared dependencies, including Fontconfig, fonts
+  and the X11 keyboard, cursor and input libraries.
+- For Flatpak, the Freedesktop 25.08 runtime and a working Flatpak desktop
+  session. For metadata inspection with `rlc info`, Linux 5.9 or later and a
+  working sandbox are required. Native builds use Bubblewrap and user
+  namespaces. Flatpak uses its session portal.
+
+#### Install and launch
+
+Use one method for the package supplied by the maintainer. Replace `VERSION`
+with its version number (`0.1.0` for this candidate). Verify downloaded files
+using the accompanying `SHA256SUMS`. To check one file from a manifest that
+lists several packages, run `sha256sum FILE` and compare the result with the
+entry for that exact filename.
 
 ```sh
 chmod +x rlc-VERSION-linux-x86_64.AppImage
@@ -56,8 +68,8 @@ sudo dnf remove rlc
 sudo pacman -U ./rlc-bin-VERSION-1-x86_64.pkg.tar.zst
 sudo pacman -R rlc-bin
 
-# Per-user installation, Python >= 3.9; no sudo or Rust needed.
-sh ./rlc-install.sh --archive ./rlc-VERSION-linux-x86_64.tar.gz --checksums ./SHA256SUMS
+# Per-user installation with Python 3.9 or later.
+sh ./rlc-VERSION-install.sh --archive ./rlc-VERSION-linux-x86_64.tar.gz --checksums ./SHA256SUMS
 ~/.local/bin/rlc-uninstall
 
 flatpak install --user ./rlc-VERSION-linux-x86_64.flatpak
@@ -72,12 +84,16 @@ work without a document portal; it has audio and GPU access and no network
 permission. Portal-based selection is future work. Flathub review/publication is
 separate from generating a single-file bundle.
 
-DEB/RPM/AUR install `rlc`, a desktop entry, original application icons, AppStream
-metadata and license notices. Choose RLC in your desktop's **Open With** menu.
-Packages do not forcibly change your default player. AppImage runs standalone;
-use an AppImage integration tool for launcher registration, or run it directly.
-Remove the AppImage file to uninstall it. The tar.gz contains `usr/`; it can be
-extracted into a private directory and run with `./usr/bin/rlc`.
+The native packages install `rlc`, its desktop entry, icons, AppStream
+metadata and license notices. Launch **RLC** from your applications menu or
+select **RLC** in your file manager’s **Open With** menu. The existing default
+player is preserved. From a terminal, open a file with
+`rlc gui "/path/to/video.mp4"` or `rlc play "/path/to/video.mp4"`.
+
+You can run AppImage directly and delete the file to remove it. To run the
+tarball without registering a desktop entry, extract it into a private
+directory and run `./usr/bin/rlc` from that directory. AppImage and tarball
+users need to supply Bubblewrap separately for `rlc info`.
 
 AUR recipes are generated from real hashes in `rlc-VERSION-aur-recipes.tar.gz`
 and the combined `registry-recipes.tar.gz`. Linux-only generation does not wait
@@ -135,11 +151,11 @@ the prebuilt app plus a CLI symlink. Once an approved tap hosts the generated
 artifacts are ad-hoc signed and are not notarized; they are not ready for ordinary
 Gatekeeper-protected distribution. Do not disable Gatekeeper to work around this.
 
-Uninstallation preserves configuration on all platforms. RLC currently reads,
-but does not write, configuration: Linux `$XDG_CONFIG_HOME/rlc/config.toml`
-(default `~/.config/rlc/config.toml`), Windows `%APPDATA%/rlc/config.toml`, macOS
-`~/Library/Application Support/rlc/config.toml`. Delete only your own RLC config
-if you explicitly want to reset it.
+Uninstallation preserves user configuration on all platforms. RLC reads
+`config.toml` and writes appearance preferences and recently played paths to
+`recent.toml` in the same directory. See the [configuration paths](USER_GUIDE.md#playlists-and-configuration).
+Remove these files separately only if you want to reset RLC’s user settings
+and history.
 
 ## Maintainer builds
 
@@ -371,10 +387,10 @@ DNF client testing is blocked; createrepo metadata hashes were checked independe
 
 Formatting, warning-denied Clippy, workspace tests with/without VAAPI, packaging
 regressions and workflow/link checks are recorded in the verification JSON. The
-icon export containers and all common Linux sizes are checked, but Windows/macOS
-shell rendering is not certified. Normal FUSE mounting, Flatpak/SDK execution,
-Windows/macOS native hosts, signing/notarization, clean-machine compatibility and
-remote workflow runs remain unverified. Docker daemon access is denied locally.
+icon export containers and all common Linux sizes are checked. Normal FUSE
+mounting, Windows/macOS native hosts, signing/notarization, clean-machine
+compatibility and candidate remote workflow runs remain unverified.
+Docker daemon access is denied locally.
 No registry entry, hosted package repository, tag or release has been published.
 Native notice/source review and engineering release gates remain open; source
 licensing stays LGPL-2.1-or-later and the production verdict remains NO-GO.
