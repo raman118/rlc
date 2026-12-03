@@ -3,3 +3,8 @@
 
 __pycache__/
 *.pyc
+
+# Local coding-agent instructions and roles
+/AGENTS.md
+/.agents/
+/.engineering/agents/

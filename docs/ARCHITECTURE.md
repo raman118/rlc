@@ -240,8 +240,7 @@ draws a bounded rounded mesh with adaptive tint, edge displacement and rim
 lighting over the video. This path uses the existing GPU pipeline and has no
 readback, full-window blur pass, or second upload of the decoded frame. Reduced
 transparency and high contrast bypass sampling. Idle welcome redraws are driven
-by input and animation deadlines. The permanent design standard lives in the
-[project skill](../.agents/skills/rlc-liquid-glass/SKILL.md).
+by input and animation deadlines.
 
 ## Phase 7 subtitles
 

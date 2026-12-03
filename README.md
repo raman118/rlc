@@ -1,65 +1,51 @@
-<p align="center">
-  <img src="packaging/assets/io.github.raman118.rlc.svg" width="128" height="128" alt="RLC play orbit logo">
-</p>
+<p align="center"><img src="packaging/assets/io.github.raman118.rlc.svg" width="96" height="96" alt=""></p>
 
-<h1 align="center">RLC</h1>
-<p align="center">Local media. A focused desktop player.</p>
+# RLC
 
-[![License: LGPL-2.1-or-later](https://img.shields.io/badge/license-LGPL--2.1--or--later-2962a8)](LICENSE)
-[![Status: development preview](https://img.shields.io/badge/status-development_preview-f0b429)](docs/PRODUCTION_READINESS.md)
-[![Rust CI](https://github.com/raman118/rlc/actions/workflows/ci.yml/badge.svg)](https://github.com/raman118/rlc/actions/workflows/ci.yml)
+RLC is an open-source desktop player for local video and music, written in Rust. Drop a film onto the window, choose an audio or subtitle track, and switch to fullscreen. The playback controls fade while you watch.
 
-RLC is an original Rust desktop player for local video and audio, inspired by
-VLC’s architecture.
+[Project website](https://rlc-website-d8s.pages.dev/) · [User guide](docs/USER_GUIDE.md) · [Supported media](docs/MEDIA_FORMATS.md)
 
-**RLC 0.1.0 is an unpublished Linux candidate.** The Arch Linux x86-64 package
-passed clean installation, desktop playback on X11 and Wayland, and removal.
-Public release remains blocked on native isolation, reliability, and distributor
-verification. See the [release notes](RELEASE_NOTES.md), [current verification
-record](.engineering/VERIFICATION.md), and [production readiness audit](docs/PRODUCTION_READINESS.md).
+| Platform | Availability |
+| --- | --- |
+| Linux x86-64 | Development preview. Build from source using the steps below. |
+| Windows | Launching soon |
+| macOS | Launching soon |
 
-## Install
+## Install on Linux
 
-Use the [Linux installation instructions](docs/DISTRIBUTION.md#linux) if you
-received a verified development candidate from a maintainer. Prebuilt packages
-require no Rust, Cargo or source checkout. The [GitHub Releases
-page](https://github.com/raman118/rlc/releases) is the intended home for approved
-downloads. Package formats and their current verification are listed in the
-[distribution guide](docs/DISTRIBUTION.md#available-formats-and-verification).
+Use an X11 or Wayland desktop with working graphics and audio. RLC 0.1.0 is an unpublished package candidate. You can install the player from a source checkout today.
 
-## Play something
+1. Install Git, Cargo and the native development libraries for your distribution. The [Linux setup guide](docs/DEVELOPMENT.md#linux-development-setup) lists the tested Rust version, Ubuntu dependencies and Arch equivalents.
+2. Clone the repository. If your distribution needs the bundled libass build, run the setup guide’s libass commands from inside this checkout, in the same shell.
 
-Launch **RLC**, click **Open file**, and choose a video or audio file. You can drop
-a local file onto the window, reopen recently played media or use your file
-manager’s **Open With → RLC** after desktop installation.
+   ```sh
+   git clone https://github.com/raman118/rlc.git
+   cd rlc
+   ```
 
-- Play, pause, replay, seek and adjust volume, mute or playback speed.
-- Choose available audio tracks and embedded text subtitles, or load SRT or
-  ASS/SSA subtitle files.
-- Use fullscreen, local M3U/M3U8 playlists and Previous/Next controls.
-- Adjust appearance, motion, transparency and contrast in Settings.
+3. Install the binaries into your Cargo bin directory and start the desktop player.
 
-Use **Ctrl+O** to open a file, **Space** to pause or resume, the arrow keys to
-seek or change volume, and **F** to toggle fullscreen. See the [user
-guide](docs/USER_GUIDE.md), [media formats](docs/MEDIA_FORMATS.md) and
-[troubleshooting](docs/TROUBLESHOOTING.md).
+   ```sh
+   cargo install --locked --path apps/rlc --bins
+   rlc gui
+   ```
 
-## Build or contribute
+   With Cargo’s default install location, you can also launch the player with `~/.cargo/bin/rlc gui`. If you built libass under the checkout, keep that directory and export the setup guide’s `LD_LIBRARY_PATH` when launching from a new shell. To remove this installation, run `cargo uninstall rlc`.
 
-Users of prebuilt candidates do not need Rust. Developers should follow the
-[setup and validation guide](docs/DEVELOPMENT.md) for native prerequisites, then:
+If a maintainer supplied an Arch package, AppImage or portable archive, follow the [package installation and checksum instructions](docs/DISTRIBUTION.md#linux).
 
-```sh
-cargo build --locked --release -p rlc --bins
-cargo run --locked --release -- gui
-```
+## Playback
 
-Start with [CONTRIBUTING.md](CONTRIBUTING.md), [documentation](docs/README.md),
-[architecture](docs/ARCHITECTURE.md), [API guide](docs/API.md) and [roadmap](ROADMAP.md).
-Report ordinary bugs/questions through [Issues](https://github.com/raman118/rlc/issues).
-Read [SECURITY.md](SECURITY.md) before sharing vulnerability details and follow the
-[code of conduct](CODE_OF_CONDUCT.md). Current private-reporting limitations and
-manual GitHub setup are documented; Discussions is not yet enabled.
+- Open a file with **Ctrl+O**. Use **Space** to pause or resume and **F** for fullscreen.
+- Switch audio tracks, select embedded text subtitles, or open an external SRT or ASS/SSA file.
+- Open a local M3U or M3U8 playlist and move between entries with the previous and next controls.
+- Adjust playback speed, contrast, motion and transparency from the player.
 
-Licensed under **LGPL-2.1-or-later**. See [LICENSE](LICENSE),
-[changelog](CHANGELOG.md), [governance](GOVERNANCE.md) and [maintainers](MAINTAINERS.md).
+For playback or setup problems, start with [troubleshooting](docs/TROUBLESHOOTING.md).
+
+## Development
+
+See the [developer guide](docs/DEVELOPMENT.md) for build dependencies and tests, and the [architecture overview](docs/ARCHITECTURE.md) for the playback pipeline. Contributions follow the [contributor guide](CONTRIBUTING.md). Report bugs through [GitHub Issues](https://github.com/raman118/rlc/issues) and security concerns through the [security policy](SECURITY.md).
+
+RLC is licensed under [LGPL-2.1-or-later](LICENSE).

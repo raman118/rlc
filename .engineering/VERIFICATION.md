@@ -175,3 +175,7 @@ SHA-256 is `8dbf0efca0d859fef26e8772fef9b2061c9a7dc392f11ba237a5eaad72be9be5`.
   other native format or new Flatpak bundle qualified in this release pass.
   [Per-user smoke](../target/release-v0.1.0/package-worktree/target/distribution/desktop-smoke/results.json),
   [Ubuntu compatibility](../target/release-v0.1.0/ubuntu22-compatibility.log).
+
+## Public README and Linux source installation
+
+Installed the locked apps/rlc package into target/readme-check using the documented local libass environment. Cargo installed both rlc and rlc-launcher. Git ignore checks matched AGENTS.md, the GUI skill and the engineering agent role instructions after removing them from the index. The project website URL returned HTTP 200.
