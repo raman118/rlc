@@ -29,7 +29,7 @@ args.output.parent.mkdir(parents=True, exist_ok=True)
 # mount/keyring/BPF operations and non-Unix sockets; retain decode/runtime I/O.
 allowed = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
            17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 32, 33, 35, 39,
-           42, 44, 45, 46, 47, 48, 51, 52, 53, 54, 55, 59, 60, 61, 63, 72,
+           48, 51, 52, 53, 54, 55, 59, 60, 61, 63, 72,
            74, 75, 77, 78, 79, 89, 97, 99, 102, 104, 107, 108, 110, 131,
            137, 138, 140, 141, 143, 145, 146, 147, 157, 158, 186, 202,
            203, 204, 217, 218, 228, 229, 230, 231, 232, 233, 247, 257, 262,
@@ -38,9 +38,7 @@ allowed = [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16,
 # struct sock_filter: load arch; kill wrong architecture; load syscall number.
 filters = [(0x20, 0, 0, 4), (0x15, 1, 0, 0xc000003e), (0x06, 0, 0, 0x80000000),
            (0x20, 0, 0, 0)]
-# socket(AF_UNIX) only. No inherited network descriptors are passed to the child.
-filters += [(0x15, 0, 4, 41), (0x20, 0, 0, 16), (0x15, 0, 1, 1),
-            (0x06, 0, 0, 0x7fff0000), (0x06, 0, 0, 0x00050001)]
+# No socket creation or outbound socket calls, including abstract AF_UNIX.
 for number in allowed:
     filters += [(0x15, 0, 1, number), (0x06, 0, 0, 0x7fff0000)]
 filters += [(0x06, 0, 0, 0x00050001)]
@@ -49,8 +47,12 @@ with args.media.open('rb') as media, tempfile.TemporaryFile() as log, tempfile.T
     policy.seek(0)
     if not __import__('stat').S_ISREG(os.fstat(media.fileno()).st_mode):
         parser.error('media must be a regular file')
+    # Keep the host network namespace: some CI kernels forbid configuring loopback
+    # in a new one. Seccomp denies socket creation and outbound socket calls;
+    # no host socket descriptors are supplied to the child.
     command = ['prlimit', '--as=1073741824', '--cpu=10', '--nofile=64', '--fsize=1048576', '--',
-               'bwrap', '--unshare-all', '--new-session', '--die-with-parent', '--clearenv',
+               'bwrap', '--unshare-user', '--unshare-pid', '--unshare-ipc', '--unshare-uts',
+               '--unshare-cgroup', '--new-session', '--die-with-parent', '--clearenv',
                '--cap-drop', 'ALL', '--chdir', '/', '--seccomp', str(policy.fileno()),
                '--ro-bind', '/usr', '/usr', '--symlink', 'usr/lib', '/lib', '--symlink', 'usr/lib64', '/lib64',
                '--proc', '/proc', '--dev', '/dev', '--tmpfs', '/tmp',
@@ -80,7 +82,7 @@ with args.media.open('rb') as media, tempfile.TemporaryFile() as log, tempfile.T
     log.seek(0)
     result = {'exit_code': process.returncode, 'timed_out': timed_out,
               'unreaped_after_kill': unreaped, 'elapsed_s': time.monotonic() - started, 'memory_limit_bytes': 1073741824,
-              'profile': 'Linux namespaces; read-only selected media/runtime; no network namespace access',
+              'profile': 'Linux user/pid/ipc/uts/cgroup namespaces; read-only selected media/runtime; socket creation/outbound calls denied by seccomp',
               'seccomp_allowlist': True, 'production_player_isolated': False, 'sec02_closed': False,
               'log': log.read(1048576).decode(errors='replace')}
     args.output.write_text(json.dumps(result, indent=2) + '\n')

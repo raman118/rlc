@@ -39,6 +39,15 @@ fn device_play_pause_seek_and_eof() {
     assert_eq!(player.position_us(), frozen);
     player.set_volume(0.25);
     player.seek(1_500_000).unwrap();
+    let generation_ordering = std::sync::atomic::Ordering::Acquire;
+    let generation = player.shared().generation.load(generation_ordering);
+    player.set_speed(2.0);
+    assert_eq!(player.position_us(), 1_500_000);
+    assert_eq!(
+        player.shared().generation.load(generation_ordering),
+        generation
+    );
+    let resumed = Instant::now();
     player.set_paused(false);
     let deadline = Instant::now() + Duration::from_secs(6);
     while !player.finished() && Instant::now() < deadline {
@@ -47,6 +56,9 @@ fn device_play_pause_seek_and_eof() {
     }
     player.check_error().unwrap();
     assert!(player.finished());
+    let elapsed = resumed.elapsed();
+    println!("2× playback of the last 1500 ms reached EOF in {elapsed:?}");
+    assert!(elapsed < Duration::from_millis(1400));
     assert!(player.position_us() > 2_500_000);
 }
 

@@ -9,6 +9,6 @@ repository.workspace = true
 bytemuck = "1"
 pollster = "0.4"
 wgpu = "30"
-winit = { version = "0.30", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-crossfont"] }
+winit = { version = "0.30", default-features = false, features = ["rwh_06", "x11", "wayland", "wayland-dlopen", "wayland-csd-adwaita-notitle"] }
 rlc-core.workspace = true
 tracing.workspace = true

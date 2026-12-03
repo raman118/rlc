@@ -81,7 +81,7 @@ impl FfmpegDemuxer {
     }
     /// Cancellation is polled by FFmpeg between I/O/probe operations. It cannot
     /// preempt a blocking kernel filesystem read or an arbitrary native codec.
-    pub fn open_with_interrupt<F>(path: &Path, mut cancelled: F) -> Result<Self>
+    pub fn open_with_interrupt<F>(path: &Path, cancelled: F) -> Result<Self>
     where
         F: FnMut() -> bool + Send + 'static,
     {
@@ -103,6 +103,14 @@ impl FfmpegDemuxer {
                 "media input must be a regular file".into(),
             ));
         }
+        Self::open_regular_file(file, cancelled)
+    }
+
+    /// Probe an owned read-only handle whose caller has verified it is a regular file.
+    pub fn open_regular_file<F>(file: std::fs::File, mut cancelled: F) -> Result<Self>
+    where
+        F: FnMut() -> bool + Send + 'static,
+    {
         ffmpeg::init().map_err(backend)?;
         let deadline = Arc::new(Deadline {
             origin: Instant::now(),

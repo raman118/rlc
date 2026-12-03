@@ -4,7 +4,7 @@ on:
   push:
     tags: ['v*']
   pull_request:
-    paths: ['packaging/flatpak/**', '.github/workflows/flatpak.yml']
+    paths: ['packaging/flatpak/**', '.github/workflows/flatpak.yml', 'apps/rlc/src/isolated_info.rs', 'apps/rlc/src/main.rs', 'crates/rlc-demux/**', 'Cargo.lock']
 permissions:
   contents: read
 jobs:
@@ -16,7 +16,7 @@ jobs:
       - name: SDK and offline source preparation
         run: |
           sudo apt-get update
-          sudo apt-get install -y flatpak flatpak-builder ffmpeg
+          sudo apt-get install -y flatpak flatpak-builder ffmpeg dbus-daemon
           rustup toolchain install 1.100.0 --profile minimal
           flatpak remote-add --user --if-not-exists flathub https://dl.flathub.org/repo/flathub.flatpakrepo
           flatpak install --user --noninteractive flathub org.freedesktop.Platform//25.08 org.freedesktop.Sdk//25.08 org.freedesktop.Sdk.Extension.rust-stable//25.08 org.freedesktop.Sdk.Extension.llvm20//25.08
@@ -30,7 +30,12 @@ jobs:
           flatpak install --user --noninteractive "target/distribution/artifacts/rlc-$version-linux-x86_64.flatpak"
           flatpak run io.github.raman118.rlc --version
           ffmpeg -v error -f lavfi -i testsrc2=size=320x180:rate=24 -f lavfi -i sine=frequency=440 -t 2 -c:v mpeg4 -c:a pcm_s16le target/distribution/sample.mkv
-          flatpak run io.github.raman118.rlc info "$PWD/target/distribution/sample.mkv"
+          dbus-run-session -- flatpak run io.github.raman118.rlc info "$PWD/target/distribution/sample.mkv" > target/distribution/flatpak-info.log
+          grep -q '^Container: matroska,webm$' target/distribution/flatpak-info.log
+          grep -q '^Stream #0: ' target/distribution/flatpak-info.log
+          printf 'ordinary invalid media fixture\n' > target/distribution/flatpak-invalid.wav
+          if dbus-run-session -- flatpak run io.github.raman118.rlc info "$PWD/target/distribution/flatpak-invalid.wav" > target/distribution/flatpak-invalid.log; then exit 1; fi
+          test ! -s target/distribution/flatpak-invalid.log
           flatpak uninstall --user --noninteractive io.github.raman118.rlc
           if flatpak info --user io.github.raman118.rlc; then exit 1; fi
           cp target/distribution/flatpak-input/io.github.raman118.rlc.json target/distribution/artifacts/flatpak-build-manifest.json

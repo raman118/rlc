@@ -12,7 +12,7 @@ entry. The repository's production-readiness findings still apply.
 | Linux x86_64 | AppImage, DEB, RPM, tar.gz, Pacman .pkg.tar.zst | Built locally. Version/probe/playback and isolated dpkg/RPM/Pacman install/remove exercised; dependency/signature checks were bypassed in isolated package-manager tests. No host package changes. |
 | Linux x86_64 | Standalone shell installer | Eight real install/desktop-launch/playback/uninstall checks passed; ownership/checksum/rollback regressions tested separately. |
 | Linux x86_64 | APT/DNF/Pacman repository staging | APT update/download accepted the local index and exact DEB hash. DNF repodata checksums verified; repo-add created Pacman indexes. Public signing/hosting not configured. |
-| Linux x86_64 | Flatpak bundle and offline Cargo build manifest | Manifest preparation tested; Flatpak/SDK unavailable locally. Native build/install/playback remains unverified. |
+| Linux x86_64 | Flatpak bundle and offline Cargo build manifest | Built, installed, probed and removed locally. A two-second audio/video fixture reached EOF with 48 presented frames and zero reported drops on X11 with NVIDIA Vulkan. |
 | Arch Linux x86_64 | AUR rlc-bin PKGBUILD + .SRCINFO | Built with makepkg using the actual local binary archive, a private build directory and --nodeps. No AUR submission. |
 | Windows x64 | Portable ZIP, NSIS EXE, WiX MSI, WinGet | Generators/container structures tested; native build/install/launch/playback/uninstall remain unverified. |
 | macOS Intel and Apple Silicon | Separate native RLC.app ZIP/DMG, Homebrew cask | Native container/relocation definitions tested structurally; actual builds, Finder, signing and playback remain unverified. |
@@ -24,6 +24,11 @@ an older baseline; that build has not run here. AppImage still needs compatible
 host C/C++ runtimes, ALSA, graphics drivers and fonts. Linux ARM builds are not
 implemented. macOS builds target macOS 15 or later. Windows CI targets Windows
 Server 2022/x64; a Windows 10/11 support claim requires actual device testing.
+
+Linux x86-64 `rlc info` requires Linux 5.9 or later for `close_range` and a
+working sandbox. DEB, RPM and Pacman declare Bubblewrap. AppImage, the tarball,
+the standalone installer and source builds need `/usr/bin/bwrap` supplied by the
+host. Flatpak uses the Flatpak portal on the session bus.
 
 ## Install and remove
 
@@ -348,8 +353,9 @@ Actual local checks include the shell installer, desktop syntax and MIME cache,
 GIO launch without a file, Open With a media path, probe/playback to EOF, and
 uninstall with unowned-file preservation. The reusable script is
 `python3 packaging/smoke_desktop.py target/test-media/av-smoke.mkv` (requires an
-X11 display and audio). `packaging/smoke_linux.py` separately exercises DEB/RPM
-extraction and AppImage extracted-runtime version/probe/playback.
+X11 display and audio). `packaging/smoke_linux.py` separately exercises extracted
+DEB, RPM, Pacman, tarball and AppImage payloads for version, isolated metadata
+inspection, invalid-input rejection and playback.
 
 The local native package-manager tests used private databases/roots: dpkg with
 --force-not-root/--force-depends, RPM with forced /usr relocation and skipped

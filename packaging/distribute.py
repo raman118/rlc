@@ -184,7 +184,7 @@ Architecture: amd64
 Maintainer: RLC contributors <raman118@users.noreply.github.com>
 Homepage: https://github.com/raman118/rlc
 Installed-Size: {size}
-Depends: libc6 (>= {glibc}), libstdc++6 (>= {gcc}), libgcc-s1, libasound2t64 | libasound2, libx11-6, libxcb1, libwayland-client0, libxkbcommon0, libegl1, libvulkan1, fonts-dejavu-core, desktop-file-utils, hicolor-icon-theme
+Depends: libc6 (>= {glibc}), libstdc++6 (>= {gcc}), libgcc-s1, libasound2t64 | libasound2, libx11-6, libxcb1, libwayland-client0, libxkbcommon0, libegl1, libvulkan1, fonts-dejavu-core, desktop-file-utils, hicolor-icon-theme, bubblewrap
 Description: Rust desktop media player
  Local audio/video playback, seeking and text subtitles.
 ''')
@@ -241,12 +241,13 @@ exec "$rlc_private/rlc" "$@"
         build(stage, output, glibc, gcc)
     if args.rpm:
         rpm_root = fresh(WORK / 'rpm')
-        for directory in ['BUILD', 'BUILDROOT', 'RPMS', 'SOURCES', 'SPECS', 'SRPMS']:
+        for directory in ['BUILD', 'BUILDROOT', 'RPMS', 'SOURCES', 'SPECS', 'SRPMS', 'tmp']:
             (rpm_root / directory).mkdir()
         copy(output / f'{name}.tar.gz', rpm_root / 'SOURCES/payload.tar.gz')
         spec = (ROOT / 'packaging/linux/rlc.spec').read_text().replace('@VERSION@', version()).replace('@GLIBC@', glibc).replace('@GCC@', str(gcc))
         (rpm_root / 'SPECS/rlc.spec').write_text(spec)
-        run(['rpmbuild', '-bb', '--define', f'_topdir {rpm_root}', rpm_root / 'SPECS/rlc.spec'])
+        run(['rpmbuild', '-bb', '--define', f'_topdir {rpm_root}',
+             '--define', f'_tmppath {rpm_root / "tmp"}', rpm_root / 'SPECS/rlc.spec'])
         for path in (rpm_root / 'RPMS').rglob('*.rpm'):
             copy(path, output / f'{name}.rpm')
     if args.appimagetool:

@@ -11,7 +11,7 @@ def build(stage, output, glibc, gcc):
     shutil.copytree(stage / 'usr', root / 'usr')
     size = sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
     depends = [f'glibc>={glibc}', f'gcc-libs>={gcc}', 'alsa-lib', 'libx11', 'libxcb',
-               'wayland', 'libxkbcommon', 'libglvnd', 'vulkan-icd-loader', 'ttf-dejavu', 'desktop-file-utils', 'hicolor-icon-theme']
+               'wayland', 'libxkbcommon', 'libglvnd', 'vulkan-icd-loader', 'ttf-dejavu', 'desktop-file-utils', 'hicolor-icon-theme', 'bubblewrap']
     metadata = [
         'pkgname = rlc-bin', f'pkgbase = rlc-bin', f'pkgver = {version()}-1',
         'pkgdesc = Rust desktop media player (prebuilt binary)',
