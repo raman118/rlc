@@ -12,8 +12,9 @@
 RLC is an original Rust desktop player for local video and audio, inspired by
 VLC’s architecture.
 
-**RLC 0.1.0 is an unpublished Linux development candidate.** Local Linux
-desktop and package tests have run. Public release remains blocked on mandatory
+**RLC 0.1.0 is an unpublished Linux candidate.** The Arch Linux x86-64 package
+passed clean installation, desktop playback on X11 and Wayland, and removal.
+Public release remains blocked on native isolation, reliability, and distributor
 verification. See the [release notes](RELEASE_NOTES.md), [current verification
 record](.engineering/VERIFICATION.md), and [production readiness audit](docs/PRODUCTION_READINESS.md).
 

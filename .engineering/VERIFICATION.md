@@ -83,3 +83,95 @@ The workspace build was missing a per-user desktop entry and themed icon registr
 ## 2026-12-04 pre-push verification
 
 - `python3 tools/validate.py --device --stress 20 --output target/validation/pre-push-all-changes` passed all 31 checks on Linux x86_64. This includes formatting, strict workspace Clippy, default and `vaapi,pipewire` tests, twenty queue/seek stress repetitions, and ignored audio-device playback tests. Machine-readable results and command logs are under the ignored `target/validation/pre-push-all-changes/` directory.
+
+## Linux v0.1.0 release candidate (2026-12-04)
+
+Candidate source commit `243f27c`, Linux x86-64. The runtime uses the existing
+pinned shared LGPL FFmpeg 9.0.2 and libass 0.17.5 builds. The candidate binary
+SHA-256 is `8dbf0efca0d859fef26e8772fef9b2061c9a7dc392f11ba237a5eaad72be9be5`.
+
+### Validation and playback
+
+- The existing `tools/validate.py --device --stress 20` passed 31 checks,
+  including formatting, both strict Clippy and workspace test variants, 20
+  seek/queue runs and the opt-in audio device suite. The locked release build,
+  all 25 packaging unit tests, all 17 tooling tests, cargo-deny license/source
+  policy and strict cargo-audit passed. The distributor inventory still lacks specific notices
+  for `dispatch@0.2.0` and `ffmpeg-sys-next@9.1.1`. Exact notices and source
+  compliance for bundled transitive system libraries remain under review.
+  [Harness results](../target/release-v0.1.0/validation-candidate/results.json).
+- X11 exercised the graphical picker, actual GTK drag and drop, keyboard and
+  pointer controls, embedded SRT, the queue, recent media, fullscreen and
+  compact resizing. Light appearance and Reduced Motion survived restart. The
+  missing-media and invalid-playlist startup fixes kept the window open with
+  the error and permitted recovery. The unattended CLI returned failure for
+  missing input and a missing next playlist entry. Native Wayland opened
+  external SRT and reached EOF for nine generated container/codec combinations.
+  A WebM → AVI → MP4 playlist advanced across all three files with zero drops
+  reported. [Playback matrix and raw paths](../target/final-release/playback/VERIFICATION.md).
+- A private PipeWire monitor measured audio track change from 440 Hz to 659 Hz,
+  mute at zero RMS, gain change from 203.494 to 2037.875 RMS, and 824 Hz at
+  1.25× speed. Synchronized digital capture of four audio/video markers gave
+  video onset 5.8, 5.8, 22.8 and 22.8 ms after audio at 60 Hz capture cadence,
+  with all 540 frames presented and zero reports of frame drops. Physical
+  audio/display loopback remains open.
+- Two read-only original media checks passed paused seek, fresh preview,
+  resume, EOF and file-handle cleanup. In a separate ~65-second X11 original
+  playback run with repeated seeks, 12 rapid pause/resume toggles and resize,
+  eight early frame drops were reported. Playback reached 72.245 seconds of
+  media position with 1,723 frames presented at last observation. CPU averaged
+  about 101.3% of one logical core. RSS rose from 244,424 to 250,412 KiB, then
+  held steady. Counts stayed at 92 descriptors and 16 threads in the sample
+  window, and the process exited and was reaped. Steady scheduling drift
+  peaked at 18.083 ms absolute. A 24-hour soak remains open.
+- Eight screenshots from the candidate binary were inspected at 960×540,
+  1200×800 and 370×330 using generated graphics and captions. The capture
+  pass registered 211 frames before pause and zero drops. Missing-playlist
+  error and same-window recovery were separately captured. Wayland picker,
+  drag and fullscreen input parity and Linux screen-reader interaction remain
+  unverified. [Screenshot manifest](../target/release-screenshots/captures/CAPTURES.md),
+  [Missing-playlist evidence](../target/release-screenshots/error-recovery/).
+
+### Arch installation and desktop runtime
+
+- Exact candidate: `rlc-bin-0.1.0-1-x86_64.pkg.tar.zst`, SHA-256
+  `92d3173f7bb132ae98c36fcf61f69cd6c961c0c83db67cd6b6409df2ae319853`.
+  All six candidate asset hashes matched. The package requires glibc 2.44.
+  [Candidate checksums](../target/release-v0.1.0/candidate/SHA256SUMS).
+- Two rootless Podman containers used Arch image
+  `sha256:5d5afbcdeaddc1d57f4ac5dcd65d71d9f4d68469aec2e5398ca9d1406548abc8`.
+  The minimal install resolved Fontconfig and the X11 libraries from Arch
+  repositories. The initial graphical attempt had failed on missing
+  `libxkbcommon-x11`. The corrected manifest declares the dynamic X11
+  libraries and Fontconfig. Tests used the image's package-manager security
+  configuration with only its documentation-pruning glob removed in a
+  disposable config so installed notices were checked. Pacman reported
+  80 files and zero altered files in both containers.
+  [Minimal install/remove](../target/release-v0.1.0/arch-minimal-candidate.log).
+- In the graphical container, the player ran as an unprivileged user from
+  `/usr/lib/rlc/rlc`, with the generated fixtures and package mounted read-only.
+  There was no source checkout, Rust or Cargo inside. The desktop entry,
+  window identity, icons, MIME registration and AppStream metadata were
+  checked. The desktop entry launched without a file and kept missing
+  media/playlist launches recoverable. Thunar opened the MP4, and Bubblewrap
+  metadata inspection reported H.264 and AAC. The PulseAudio monitor recorded
+  55,294 samples with a peak of 3,637/32,768. The timeline moved forward and
+  backward on the seek shortcuts, fullscreen state entered and cleared, and
+  the window resized to 800×480 before graceful exit. X11/Openbox delivered
+  432 presented frames to EOF. Nested Weston Wayland delivered 98 to EOF.
+  Both used llvmpipe Vulkan and reported zero EOF drops. Pacman uninstall
+  removed the binary, desktop registration, icons and docs and preserved the
+  test user's recents. No host package installations or default-player
+  changes were made.
+  [Desktop run](../target/release-v0.1.0/arch-desktop-candidate.log),
+  [Cleanup](../target/release-v0.1.0/arch-desktop-uninstall-candidate.log).
+- The exact standalone archive and shell installer passed ten existing
+  per-user installation, playback, launch, error and uninstall checks in a
+  private X11 prefix on the Arch host. The existing loopback HTTP installer
+  harness also passed installation, headless playback, uninstall and checksum
+  rejection checks for that archive. This
+  evidence has a narrower scope than the clean Arch package run. The local DEB
+  needs glibc 2.44, while the checked Ubuntu 22.04 image provides 2.35. No
+  other native format or new Flatpak bundle qualified in this release pass.
+  [Per-user smoke](../target/release-v0.1.0/package-worktree/target/distribution/desktop-smoke/results.json),
+  [Ubuntu compatibility](../target/release-v0.1.0/ubuntu22-compatibility.log).

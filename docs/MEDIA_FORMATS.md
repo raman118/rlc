@@ -12,8 +12,9 @@ codecs of its audio and video streams determine whether playback works.
 | Local playlists | UTF-8 M3U and M3U8 with local paths |
 
 The table describes containers the player accepts for probing. Playback also
-requires a decoder in the artifact’s FFmpeg build. Linux execution evidence
-includes H.264/AAC MP4 and MPEG-4 Part 2/PCM Matroska. Other codec and container
+requires a decoder in the artifact’s FFmpeg build. Linux playback checks cover
+H.264/AAC in MP4 and Matroska, VP9/Opus in WebM, MPEG-4 Part 2/MP3 in AVI,
+PCM WAV, FLAC, MP3, AAC/M4A and Vorbis/Ogg. Other codec and container
 combinations may work without having a dedicated playback check. See the
 [verification record](../.engineering/VERIFICATION.md) for the tested files
 and conditions.

@@ -8,8 +8,9 @@ notes](../RELEASE_NOTES.md) and the [verification record](../.engineering/VERIFI
 
 | Platform | Implemented output | Local verification |
 | --- | --- | --- |
-| Linux x86_64 | AppImage, DEB, RPM, tar.gz, Pacman .pkg.tar.zst | Built locally. Version/probe/playback and isolated dpkg/RPM/Pacman install/remove exercised; dependency/signature checks were bypassed in isolated package-manager tests. No host package changes. |
-| Linux x86_64 | Standalone shell installer | Eight real install/desktop-launch/playback/uninstall checks passed; ownership/checksum/rollback regressions tested separately. |
+| Arch Linux x86_64 | `rlc-bin-0.1.0-1-x86_64.pkg.tar.zst` | The candidate passed dependency-resolved Pacman install, file integrity, desktop launch, X11 fullscreen and seeks, X11 and nested Wayland playback, and removal in disposable Arch containers. |
+| Linux x86_64 | AppImage, DEB, RPM, portable tar.gz | Previous payload smoke tests exercised version, probe and playback. The current local DEB requires glibc 2.44 and is incompatible with the Ubuntu 22.04 image checked here. Clean installation and compatibility for these distribution targets are pending. |
+| Linux x86_64 | Standalone shell installer | Ten checks passed in an isolated per-user prefix, including installation, X11 desktop launch, media playback, missing-file and missing-playlist recovery, and removal. |
 | Linux x86_64 | APT/DNF/Pacman repository staging | APT update/download accepted the local index and exact DEB hash. DNF repodata checksums verified; repo-add created Pacman indexes. Public signing/hosting not configured. |
 | Linux x86_64 | Flatpak bundle and offline Cargo build manifest | A previous bundle was built, installed, probed and removed locally. A two-second audio/video fixture reached EOF with 48 presented frames and zero reported drops on X11 under Xvfb with NVIDIA Vulkan. |
 | Arch Linux x86_64 | AUR rlc-bin PKGBUILD + .SRCINFO | Built with makepkg using the actual local binary archive, a private build directory and --nodeps. No AUR submission. |
@@ -37,7 +38,8 @@ PowerShell). Checksums detect corruption; authenticated signatures are separate.
 - For native packages, compatible host glibc and libstdc++ versions. The
   accompanying `rlc-VERSION-linux-build.json` records the package baseline.
   The Arch candidate targets glibc 2.44. FFmpeg and libass are bundled. The
-  package manager supplies declared dependencies, including Fontconfig and fonts.
+  package manager supplies declared dependencies, including Fontconfig, fonts
+  and the X11 keyboard, cursor and input libraries.
 - For Flatpak, the Freedesktop 25.08 runtime and a working Flatpak desktop
   session. For metadata inspection with `rlc info`, Linux 5.9 or later and a
   working sandbox are required. Native builds use Bubblewrap and user

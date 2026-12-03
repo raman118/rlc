@@ -19,7 +19,10 @@ The target is an installable Linux x86-64 desktop application. The [installation
 guide](docs/DISTRIBUTION.md#linux) covers candidate packages, runtime requirements,
 desktop launch and removal. See [media formats](docs/MEDIA_FORMATS.md), the
 [user guide](docs/USER_GUIDE.md), and [troubleshooting](docs/TROUBLESHOOTING.md).
-Clean-install verification is focused on the native Arch package.
+The Arch Linux x86-64 package passed dependency-resolved installation and
+removal in disposable Arch containers. The installed player launched from its
+desktop entry and through Thunar, played audio and video, and passed seek and
+fullscreen checks on X11. Playback also reached EOF in nested Wayland.
 
 ## Known limitations
 
@@ -33,6 +36,8 @@ Clean-install verification is focused on the native Arch package.
 - Native playback and subtitle process isolation and subtitle memory
   verification remain open release gates. See the [readiness
   audit](docs/PRODUCTION_READINESS.md).
+- Distributor notices and corresponding-source review, the 24-hour soak and
+  physical A/V measurement remain open.
 - Windows, macOS and Linux ARM binaries are outside this Linux x86-64 draft.
 
 ## GitHub release description draft
@@ -93,7 +98,9 @@ generated media. The files are staged in
 | File | Dimensions | View |
 | --- | --- | --- |
 | `rlc-welcome.png` | 960 × 540 | Welcome with the file picker action |
+| `rlc-recent.png` | 960 × 540 | Welcome with recently played media |
 | `rlc-playback.png` | 960 × 540 | Playback controls over a video |
+| `rlc-playback-clean.png` | 960 × 540 | Playback after the controls hide |
 | `rlc-playlist.png` | 960 × 540 | Playlist panel |
 | `rlc-settings.png` | 960 × 540 | Appearance and accessibility settings |
 | `rlc-fullscreen.png` | 1200 × 800 | Fullscreen playback |
