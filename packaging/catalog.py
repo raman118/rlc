@@ -6,6 +6,7 @@ from pathlib import Path
 import sys
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from distribute import version, sha256, fresh, WORK
+from pacman import dependencies as pacman_dependencies
 
 
 def generate(artifacts, output, platforms=("linux", "windows", "macos")):
@@ -23,8 +24,7 @@ def generate(artifacts, output, platforms=("linux", "windows", "macos")):
         aur.mkdir(parents=True, exist_ok=True)
         linux = required['linux-x86_64.tar.gz']
         native = json.loads((artifacts / f'rlc-{ver}-linux-build.json').read_text())
-        glibc = native['minimum_glibc']
-        depends = [f'glibc>={glibc}', f'gcc-libs>={native.get("minimum_gcc", 13)}', 'alsa-lib', 'libx11', 'libxcb', 'wayland', 'libxkbcommon', 'libglvnd', 'vulkan-icd-loader', 'ttf-dejavu', 'desktop-file-utils', 'hicolor-icon-theme']
+        depends = pacman_dependencies(native['minimum_glibc'], native.get('minimum_gcc', 13))
         pkg = f'''# Generated from actual release checksums; review before AUR submission.
     pkgname=rlc-bin
     pkgver={ver}
