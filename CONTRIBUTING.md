@@ -3,7 +3,7 @@
 RLC welcomes fixes, documentation, tests and careful platform validation. It is
 an early Rust media player with a Linux execution baseline; Windows/macOS runtime
 support and production safety remain open work. Read the [code of conduct](CODE_OF_CONDUCT.md)
-and [roadmap](ROADMAP.md). Report vulnerabilities through [SECURITY.md](SECURITY.md),
+and [roadmap](docs/ROADMAP.md). Report vulnerabilities through [SECURITY.md](SECURITY.md),
 not a public issue or a reproducer attached to a pull request.
 
 ## Getting started
@@ -56,7 +56,7 @@ keep all RLC edits and generated files inside `rlc/`.
 
 ## Decisions and maintenance
 
-See [governance](GOVERNANCE.md), [maintainers](MAINTAINERS.md),
+See [governance](docs/GOVERNANCE.md), [maintainers](docs/MAINTAINERS.md),
 [project management](docs/PROJECT_MANAGEMENT.md) and [community channels](docs/COMMUNITY.md).
 Code ownership is a review routing aid, not a promise of immediate attention.
 Pushing, merging, publishing and changing live repository settings require the

@@ -17,7 +17,7 @@ VLC's architecture, **not a port**; no VLC implementation is copied or translate
 Windows/macOS installers are implemented but native execution remains unverified.
 There is **no published RLC release or package-registry listing yet**. Production
 release remains [NO-GO](docs/PRODUCTION_READINESS.md); the CI badge shows the live
-remote workflow, including the unresolved strict dependency-health failures.
+remote workflow. See the audit for local and hosted verification evidence.
 
 ## Install
 
@@ -35,7 +35,7 @@ substitute the version of the artifact you actually have.
 | AppImage, DEB/APT, RPM/DNF | Linux payload playback tested locally; host APT/DNF installation has not been verified here. |
 | Pacman binary package / AUR recipe | Native binary packaging and a real-hash recipe are generated locally; AUR listing awaits publication. |
 | Shell installer | Per-user installer and desktop integration; local install/launch/playback/uninstall tests are recorded in the distribution guide. |
-| Flatpak | Bundle workflow exists; build/install/playback unverified locally. No Flathub listing. |
+| Flatpak | A local bundle passed installation and X11 playback. No Flathub listing. |
 | Hosted APT/DNF/Pacman repositories | Repository metadata can be staged; signing and hosting await authorization. No repository URL is advertised. |
 
 Choose one installation method:
@@ -152,11 +152,11 @@ cargo run --locked --release -- gui
 ```
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), [documentation](docs/README.md),
-[architecture](docs/ARCHITECTURE.md), [API guide](docs/API.md) and [roadmap](ROADMAP.md).
+[architecture](docs/ARCHITECTURE.md), [API guide](docs/API.md) and [roadmap](docs/ROADMAP.md).
 Report ordinary bugs/questions through [Issues](https://github.com/raman118/rlc/issues).
 Read [SECURITY.md](SECURITY.md) before sharing vulnerability details and follow the
 [code of conduct](CODE_OF_CONDUCT.md). Current private-reporting limitations and
 manual GitHub setup are documented; Discussions is not yet enabled.
 
 Licensed under **LGPL-2.1-or-later**. See [LICENSE](LICENSE),
-[changelog](CHANGELOG.md), [governance](GOVERNANCE.md) and [maintainers](MAINTAINERS.md).
+[changelog](CHANGELOG.md), [governance](docs/GOVERNANCE.md) and [maintainers](docs/MAINTAINERS.md).

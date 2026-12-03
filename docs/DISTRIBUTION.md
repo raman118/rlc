@@ -267,7 +267,8 @@ Do not publish artifacts on the basis of inventory generation alone.
 
 ## Shell installer behavior
 
-`install.sh` runs the installer from a source checkout. Release builds also emit
+[`packaging/linux/install.sh`](../packaging/linux/install.sh) runs the installer
+from a source checkout. Release builds also emit
 standalone `rlc-install.sh` and `rlc-VERSION-install.sh`; users need only that
 script, the prebuilt Linux tar.gz and its SHA256SUMS. Python >= 3.9, a glibc Linux
 x86_64 desktop and suitable host runtimes/drivers are required. The installer

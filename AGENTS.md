@@ -66,13 +66,13 @@ Strong success criteria let you loop independently. Weak criteria ("make it work
 
 ## RLC continuation
 
-Before new work, read `.engineering/STATE.md`, `.engineering/TASKS.md`, `docs/ARCHITECTURE.md`, and the relevant code. Use `tools/validate.py` and existing CI rather than creating a second verification harness. Keep production readiness claims tied to executed evidence. Do not push, publish or release without explicit authorization.
+Before new work, read `docs/ARCHITECTURE.md` and the relevant code. If local engineering records are available, read `.engineering/STATE.md` and `.engineering/TASKS.md`. Otherwise, use `docs/ROADMAP.md` and `docs/PRODUCTION_READINESS.md`. Use `tools/validate.py` and existing CI rather than creating a second verification harness. Keep production readiness claims tied to executed evidence. Do not push, publish or release without explicit authorization.
 
-When the user says `resume`, including in a new session, recover the project context from `.engineering/STATE.md`, `.engineering/TASKS.md`, and the relevant engineering records, including handoff notes, blockers, decisions, and verification evidence. Run `python3 scripts/engineering/tasks.py next` to select the highest-priority eligible task.
+When the user says `resume`, including in a new session, recover the project context from `.engineering/STATE.md`, `.engineering/TASKS.md`, and the relevant engineering records, including handoff notes, blockers, decisions, and verification evidence when present. Run `python3 scripts/engineering/tasks.py next` when a local queue exists.
 
 Autonomously implement, test, review, and verify the task against its acceptance criteria. Record progress, verification results, and blockers in the relevant engineering records, then select the next highest-priority unblocked task. Continue until all actionable tasks are complete or execution limits are reached. Do not request routine human input. Preserve all existing engineering rules and permission boundaries, and continue with other unblocked work when a task requires human input or authorization.
 
-Current and future testing agents may recursively discover and open supported media in `/home/raman/system-design/` as an additional real-world test source. Treat the directory and its contents as read-only. Do not modify, delete, move, or upload them. Keep test output and any temporary files in the repository's ignored `target/` directory. Record measured results in `.engineering/VERIFICATION.md`.
+Use explicitly authorized local test media as a read-only source. Do not modify, delete, move, or upload them. Keep test output and any temporary files in the repository's ignored `target/` directory. Record measured results in `.engineering/VERIFICATION.md`.
 
 ### Development scope and blocker recovery
 

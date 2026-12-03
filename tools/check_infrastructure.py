@@ -137,7 +137,8 @@ def workflow_errors(workflow, path):
 def check(root, actionlint):
     errors = []
     required = ['README.md', 'CONTRIBUTING.md', 'CODE_OF_CONDUCT.md', 'SECURITY.md',
-                'CHANGELOG.md', 'GOVERNANCE.md', 'ROADMAP.md', 'MAINTAINERS.md', '.github/CODEOWNERS']
+                'CHANGELOG.md', 'docs/GOVERNANCE.md', 'docs/ROADMAP.md',
+                'docs/MAINTAINERS.md', 'docs/ARCHITECTURE.md', '.github/CODEOWNERS']
     for path in required:
         if not (root / path).is_file():
             errors.append(f'missing repository standard: {path}')
@@ -151,7 +152,7 @@ def check(root, actionlint):
     milestones = json.loads((root / '.github/milestones.json').read_text())
     if len({m['title'] for m in milestones}) != len(milestones) or any(not m.get('description') for m in milestones):
         errors.append('milestones must have unique titles and nonempty descriptions')
-    handles = set(re.findall(r'@[A-Za-z0-9-]+', (root / 'MAINTAINERS.md').read_text()))
+    handles = set(re.findall(r'@[A-Za-z0-9-]+', (root / 'docs/MAINTAINERS.md').read_text()))
     for line in (root / '.github/CODEOWNERS').read_text().splitlines():
         if not line.strip() or line.lstrip().startswith('#'):
             continue

@@ -9,7 +9,7 @@ Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pendin
 - [!] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
 - [!] T4 Lower macOS deployment target below 15 (or evidence why not)
 - [~] T5 install.sh: network-aware, SHA256 hard-fail, per-user, --uninstall, keep offline mode
-- [~] T6 install.ps1: same guarantees, Start menu, Open With, -Uninstall
+- [!] T6 Windows installer: native Start menu, Open With, uninstall and checksum verification remain open. The prototype PowerShell downloader is retired pending verified Windows support.
 - [~] T7 CI: run real one-liners per OS against a local fake release, launch, play, uninstall, assert clean
 - [~] T8 Generate winget manifest, Homebrew cask/tap, AUR PKGBUILD with real hashes (don't submit)
 - [~] T9 Linux release build in old-glibc container; test on Debian 12 + Fedora

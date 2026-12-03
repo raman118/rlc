@@ -16,7 +16,7 @@ chat as the only record. Decisions can be revisited when evidence changes.
 The maintainer resolves unresolved technical disagreements after considering
 review feedback. There is no formal voting threshold or veto right assigned to
 unappointed contributors. Explain a rejected proposal respectfully and preserve
-its reasoning. Conduct concerns follow [CODE_OF_CONDUCT.md](CODE_OF_CONDUCT.md),
+its reasoning. Conduct concerns follow [CODE_OF_CONDUCT.md](../CODE_OF_CONDUCT.md),
 not a technical majority vote. Disclose conflicts of interest and seek an
 uninvolved reviewer where available.
 

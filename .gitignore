@@ -1,4 +1,5 @@
 /target/
+/.engineering/
 *.swp
 
 __pycache__/

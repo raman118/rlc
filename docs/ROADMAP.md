@@ -2,9 +2,9 @@
 
 RLC aims to be a usable local desktop media player with a small maintainable
 pipeline. This roadmap is a planning order, not a delivery-date or platform-support
-promise. [Production readiness](docs/PRODUCTION_READINESS.md) is the detailed
-engineering backlog; [distribution](docs/DISTRIBUTION.md) owns package status.
-Historical implementation phases remain in [PHASE-PLAN.md](docs/PHASE-PLAN.md).
+promise. [Production readiness](PRODUCTION_READINESS.md) is the detailed
+engineering backlog; [distribution](DISTRIBUTION.md) owns package status.
+Historical implementation phases remain in [PHASE-PLAN.md](PHASE-PLAN.md).
 
 | Priority | Workstream | Acceptance evidence |
 | --- | --- | --- |
@@ -20,7 +20,7 @@ No current commitment covers streaming/network media, DVD/Blu-ray navigation,
 bitmap subtitles, HDR tone mapping or VLC feature parity. New proposals should
 explain user value and testability before increasing that scope.
 
-Milestone definitions live in `.github/milestones.json`; they are proposed until
-created on GitHub. The [planning guide](docs/PROJECT_MANAGEMENT.md) defines issue
+Milestone definitions live in [`.github/milestones.json`](../.github/milestones.json); they are proposed until
+created on GitHub. The [planning guide](PROJECT_MANAGEMENT.md) defines issue
 classification, acceptance criteria and newcomer task selection. Priorities and
 milestones change through ordinary reviewed decisions under governance.

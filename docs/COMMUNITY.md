@@ -11,8 +11,8 @@ separate policies, including their current private-contact limitations.
 There is no official chat server, mailing list, commercial support service,
 independent moderation team or guaranteed response time. Do not send unsolicited
 support requests to individual contributors or assume a similarly named channel
-is an official project channel. [MAINTAINERS.md](../MAINTAINERS.md) lists the
-current owner; [GOVERNANCE.md](../GOVERNANCE.md) explains decisions and appointments.
+is an official project channel. [MAINTAINERS.md](MAINTAINERS.md) lists the
+current owner; [GOVERNANCE.md](GOVERNANCE.md) explains decisions and appointments.
 
 ## Discussions activation plan
 

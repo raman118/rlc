@@ -2,6 +2,8 @@
 
 The existing `tools/validate.py` is the workspace verification harness. Run `python3 tools/validate.py --output target/validation/<name>` for the full local gate. CI, fuzz and packaging commands are documented in `docs/DEVELOPMENT.md` and their respective workflows; keep their implementations there.
 
+The queue is local and ignored by Git. Contributors can use the [roadmap](../../docs/ROADMAP.md) and [production readiness audit](../../docs/PRODUCTION_READINESS.md) from a fresh checkout.
+
 `python3 scripts/engineering/tasks.py next` reads the persistent Markdown queue and returns the first eligible task in the scope order in `AGENTS.md`. Within a scope it uses the task priority, then queue order. `READY` and `IN_PROGRESS` are eligible once every dependency is `DONE`. Security-scope tasks require separate review and stay outside automatic selection.
 
 ```sh
