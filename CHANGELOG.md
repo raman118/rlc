@@ -29,7 +29,7 @@
   build metadata. Package formats have different levels of installation
   evidence. See [distribution status](docs/DISTRIBUTION.md).
 - Public release remains blocked. See [release notes](RELEASE_NOTES.md) for
-  scope and [engineering state](.engineering/STATE.md) for gate status.
+  scope and [engineering state](docs/PRODUCTION_READINESS.md) for gate status.
 
 ### Development
 

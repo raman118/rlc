@@ -18,7 +18,7 @@ bad-faith disruption and attempts to evade moderation are also unacceptable.
 
 ## Reporting and enforcement
 
-The repository owner listed in [MAINTAINERS.md](MAINTAINERS.md) is currently the
+The repository owner listed in [MAINTAINERS.md](docs/MAINTAINERS.md) is currently the
 project moderation contact. RLC has no independent moderation team or published
 confidential project inbox yet. Do not post sensitive incident details publicly.
 Use GitHub's **Report content / Report abuse** controls to report platform abuse

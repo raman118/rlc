@@ -76,9 +76,8 @@ python3 -m unittest discover -s packaging/tests -v
 ```
 
 The separate dependency job uses pinned cargo-deny and cargo-audit versions from
-CI. The strict unmaintained-dependency policy currently fails; follow
-[the audit](PRODUCTION_READINESS.md) rather than treating it as an environmental
-error or disabling the gate. Nightly cargo-fuzz and Linux mutation/soak tooling
+CI. Local strict checks passed in the Linux verification follow-up. See
+[the audit](PRODUCTION_READINESS.md) for earlier failures and hosted status. Nightly cargo-fuzz and Linux mutation/soak tooling
 are documented in the audit and each tool's `--help`; do not treat a saved-input
 replay as a passing sustained fuzz campaign.
 

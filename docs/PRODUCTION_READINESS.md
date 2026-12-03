@@ -366,3 +366,29 @@ FFmpeg build avoids redistributing the development host's GPL-enabled FFmpeg.
 Cross-platform native execution, full distributor notices/corresponding sources,
 signing and registry publishing remain open; this does not change the audit's
 production-release verdict or establish verified Windows/macOS compatibility.
+
+## Linux verification follow-up (2026-12-04)
+
+The Linux workspace passed all 31 steps in
+`python3 tools/validate.py --device --stress 20`, including strict Clippy,
+default and optional-feature workspace tests, repeated seek/queue tests, and
+audio-device tests. Strict dependency and license/source policy checks passed.
+The distributor inventory still needs reviewed notices for `dispatch@0.2.0`
+and `ffmpeg-sys-next@9.1.1` and exact notices and source review for bundled
+transitive native libraries.
+
+Linux desktop checks covered file picker and drag-and-drop, keyboard navigation,
+fullscreen, a compact window, recent media, appearance preferences, the playback
+queue, and audio and subtitle selection. The compact Liquid Glass review
+exercised light and dark appearances and the reduced motion, reduced
+transparency, and high-contrast preferences. The Linux AT-SPI adapter
+experiment introduced dependency advisories under the strict audit. Linux
+screen-reader support remains open.
+
+Linux x86-64 `rlc info` passed package checks for native and Flatpak builds.
+The installed Flatpak played a generated two-second audio/video sample on X11
+with NVIDIA Vulkan, presenting all 48 frames without reported drops. Playback
+and subtitle process isolation, hosted sandbox verification, the historical
+subtitle memory finding, physical A/V measurement, and the 24-hour soak remain
+open. RLC remains a development preview. See the [contributor verification
+commands](DEVELOPMENT.md) and [distribution coverage](DISTRIBUTION.md).

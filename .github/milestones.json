@@ -1,7 +1,7 @@
 [
   {
     "title": "Release safety and reliability",
-    "description": "Proposed production gate: native parsing isolation, sustained subtitle resource investigation, dependency health, sync/device/soak evidence and distributor compliance. No due date or release promise; see ROADMAP.md and docs/PRODUCTION_READINESS.md."
+    "description": "Proposed production gate: native parsing isolation, sustained subtitle resource investigation, dependency health, sync/device/soak evidence and distributor compliance. No due date or release promise; see docs/ROADMAP.md and docs/PRODUCTION_READINESS.md."
   },
   {
     "title": "Cross-platform distribution validation",

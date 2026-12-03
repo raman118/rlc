@@ -2,7 +2,7 @@
 
 RLC is LGPL-2.1-or-later. Prebuilt packages require no Rust or C compiler.
 RLC 0.1.0 is an unpublished Linux candidate. See the [release
-notes](../RELEASE_NOTES.md) and the [verification record](../.engineering/VERIFICATION.md).
+notes](../RELEASE_NOTES.md) and the [verification record](PRODUCTION_READINESS.md#linux-verification-follow-up-2026-12-04).
 
 ## Available formats and verification
 
@@ -283,7 +283,8 @@ Do not publish artifacts on the basis of inventory generation alone.
 
 ## Shell installer behavior
 
-`install.sh` runs the installer from a source checkout. Release builds also emit
+[`packaging/linux/install.sh`](../packaging/linux/install.sh) runs the installer
+from a source checkout. Release builds also emit
 standalone `rlc-install.sh` and `rlc-VERSION-install.sh`; users need only that
 script, the prebuilt Linux tar.gz and its SHA256SUMS. Python >= 3.9, a glibc Linux
 x86_64 desktop and suitable host runtimes/drivers are required. The installer

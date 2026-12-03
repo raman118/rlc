@@ -16,7 +16,7 @@ VLC’s architecture.
 passed clean installation, desktop playback on X11 and Wayland, and removal.
 Public release remains blocked on native isolation, reliability, and distributor
 verification. See the [release notes](RELEASE_NOTES.md), [current verification
-record](.engineering/VERIFICATION.md), and [production readiness audit](docs/PRODUCTION_READINESS.md).
+record](docs/PRODUCTION_READINESS.md#linux-verification-follow-up-2026-12-04), and [production readiness audit](docs/PRODUCTION_READINESS.md).
 
 ## Install
 
@@ -55,11 +55,11 @@ cargo run --locked --release -- gui
 ```
 
 Start with [CONTRIBUTING.md](CONTRIBUTING.md), [documentation](docs/README.md),
-[architecture](docs/ARCHITECTURE.md), [API guide](docs/API.md) and [roadmap](ROADMAP.md).
+[architecture](docs/ARCHITECTURE.md), [API guide](docs/API.md) and [roadmap](docs/ROADMAP.md).
 Report ordinary bugs/questions through [Issues](https://github.com/raman118/rlc/issues).
 Read [SECURITY.md](SECURITY.md) before sharing vulnerability details and follow the
 [code of conduct](CODE_OF_CONDUCT.md). Current private-reporting limitations and
 manual GitHub setup are documented; Discussions is not yet enabled.
 
 Licensed under **LGPL-2.1-or-later**. See [LICENSE](LICENSE),
-[changelog](CHANGELOG.md), [governance](GOVERNANCE.md) and [maintainers](MAINTAINERS.md).
+[changelog](CHANGELOG.md), [governance](docs/GOVERNANCE.md) and [maintainers](docs/MAINTAINERS.md).

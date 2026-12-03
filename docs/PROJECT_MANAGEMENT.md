@@ -1,6 +1,6 @@
 # Project management and triage
 
-The [roadmap](../ROADMAP.md) states priorities. `.github/milestones.json` defines
+The [roadmap](ROADMAP.md) states priorities. `.github/milestones.json` defines
 three proposed milestones without invented due dates or issue numbers. They are
 not live until an authorized maintainer applies the metadata plan. Feature
 proposals become implementation work only after a maintainer accepts scope and
@@ -83,4 +83,4 @@ Review new reports and dependency PRs as availability permits, revisit blocked
 work before releases, and keep owners/acceptance criteria current. Do not run a
 stale bot that closes valid unresolved bugs merely for inactivity. Release
 milestones close only after their evidence is reviewed; remaining work should
-be explicitly rescheduled. [Governance](../GOVERNANCE.md) defines decision authority.
+be explicitly rescheduled. [Governance](GOVERNANCE.md) defines decision authority.

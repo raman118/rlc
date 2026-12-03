@@ -75,4 +75,4 @@ issue belongs in the private reporting process, including its current limitation
 
 For CI failures, check whether compilation, tests, dependency health, runtime
 requirements or CI infrastructure produced the failure. The [engineering
-record](../.engineering/VERIFICATION.md) tracks the checks and their results.
+record](PRODUCTION_READINESS.md#linux-verification-follow-up-2026-12-04) tracks the checks and their results.

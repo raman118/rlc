@@ -16,7 +16,7 @@ requires a decoder in the artifact’s FFmpeg build. Linux playback checks cover
 H.264/AAC in MP4 and Matroska, VP9/Opus in WebM, MPEG-4 Part 2/MP3 in AVI,
 PCM WAV, FLAC, MP3, AAC/M4A and Vorbis/Ogg. Other codec and container
 combinations may work without having a dedicated playback check. See the
-[verification record](../.engineering/VERIFICATION.md) for the tested files
+[verification record](PRODUCTION_READINESS.md#linux-verification-follow-up-2026-12-04) for the tested files
 and conditions.
 
 Network streams, adaptive streaming manifests, discs, bitmap subtitles and

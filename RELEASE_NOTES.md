@@ -1,8 +1,8 @@
 # RLC 0.1.0 release notes
 
 **Status: blocked for public release.** This is the first Linux release draft.
-The current [engineering state](.engineering/STATE.md) and [verification
-record](.engineering/VERIFICATION.md) track the remaining requirements.
+The current [engineering state](docs/PRODUCTION_READINESS.md) and [verification
+record](docs/PRODUCTION_READINESS.md#linux-verification-follow-up-2026-12-04) track the remaining requirements.
 
 ## Highlights
 

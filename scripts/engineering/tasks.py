@@ -89,7 +89,10 @@ def main(argv=None, queue=QUEUE):
         update.add_argument('--unresolved', required=True)
     args = parser.parse_args(argv)
     try:
-        text = queue.read_text(encoding='utf-8')
+        try:
+            text = queue.read_text(encoding='utf-8')
+        except FileNotFoundError:
+            parser.exit(1, 'No local engineering queue. See docs/ROADMAP.md and docs/PRODUCTION_READINESS.md.\n')
         tasks = read_queue(text)
         if args.command == 'next':
             task = next_task(tasks)
