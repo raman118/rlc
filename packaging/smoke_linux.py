@@ -38,28 +38,48 @@ def check(label, command, expected=0, tool=False):
     (out / 'results.json').write_text(json.dumps({'scope': 'extract/launch/remove; not a host package-manager installation', 'checks': results}, indent=2) + '\n')
     if result.returncode != expected:
         raise RuntimeError(f'{label}: {result.returncode}; see {log}')
+    return log
 
-for kind in ['deb', 'rpm']:
+invalid = out / 'invalid.wav'
+invalid.write_text('ordinary invalid media fixture\n')
+
+def check_probes(label, launcher):
+    valid = check(f'{label} isolated media probe', [*launcher, 'info', args.media.resolve()])
+    metadata = valid.read_bytes()
+    if b'Container: ' not in metadata or b'Stream #0: ' not in metadata:
+        raise RuntimeError(f'{label}: isolated probe returned incomplete metadata; see {valid}')
+    rejected = check(f'{label} isolated probe rejects invalid media', [*launcher, 'info', invalid], expected=1)
+    if b'Container: ' in rejected.read_bytes():
+        raise RuntimeError(f'{label}: rejected media returned metadata; see {rejected}')
+
+name = f'rlc-{version()}-linux-x86_64'
+for kind, filename in [
+    ('deb', f'{name}.deb'),
+    ('rpm', f'{name}.rpm'),
+    ('pacman', f'rlc-bin-{version()}-1-x86_64.pkg.tar.zst'),
+    ('tar', f'{name}.tar.gz'),
+]:
     payload = out / kind
     payload.mkdir()
-    file = artifacts / f'rlc-{version()}-linux-x86_64.{kind}'
+    file = artifacts / filename
     if kind == 'deb':
         check('DEB independent format validation', ['dpkg-deb', '--info', file], tool=True)
         check('DEB extract', ['dpkg-deb', '--extract', file, payload], tool=True)
     else:
-        check('RPM independent format validation', ['rpm', '--dbpath', out / 'rpmdb', '-qpi', file], tool=True)
-        check('RPM extract', ['bsdtar', '-xf', file, '-C', payload])
+        if kind == 'rpm':
+            check('RPM independent format validation', ['rpm', '--dbpath', out / 'rpmdb', '-qpi', file], tool=True)
+        check(f'{kind} extract', ['bsdtar', '-xf', file, '-C', payload])
     binary = payload / 'usr/bin/rlc'
     check(f'{kind} version without build prefix', [binary, '--version'])
-    check(f'{kind} media probe', [binary, 'info', args.media.resolve()])
+    check_probes(kind, [binary])
     check(f'{kind} window playback to EOF', [binary, 'play', args.media.resolve(), '--exit-at-eof'])
     # This removes exactly the isolated extraction, not user configuration.
     import shutil
     shutil.rmtree(payload)
     assert not payload.exists()
 
-image = artifacts / f'rlc-{version()}-linux-x86_64.AppImage'
+image = artifacts / f'{name}.AppImage'
 check('AppImage extracted runtime version', [image, '--appimage-extract-and-run', '--version'])
-check('AppImage media probe', [image, '--appimage-extract-and-run', 'info', args.media.resolve()])
+check_probes('AppImage', [image, '--appimage-extract-and-run'])
 check('AppImage window playback to EOF', [image, '--appimage-extract-and-run', 'play', args.media.resolve(), '--exit-at-eof'])
 print(json.dumps({'passed': len(results), 'results': str(out / 'results.json')}))

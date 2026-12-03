@@ -17,6 +17,11 @@ env:
 jobs:
   linux:
     runs-on: ubuntu-22.04
+    env:
+      # Container Git subprocesses must trust only this mounted checkout.
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: ${{ github.workspace }}
     container:
       image: ubuntu:22.04
       volumes:
@@ -37,7 +42,7 @@ jobs:
       - name: Build tools and system audio/graphics dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang libclang-dev pkg-config libasound2-dev autoconf automake libtool nasm libfontconfig1-dev libfreetype-dev libfribidi-dev libharfbuzz-dev libunibreak-dev rpm patchelf squashfs-tools desktop-file-utils appstream ffmpeg xvfb pulseaudio pulseaudio-utils libasound2-plugins fonts-dejavu-core libvulkan1 mesa-vulkan-drivers libegl1 libarchive-tools zstd createrepo-c libglib2.0-bin
+          sudo apt-get install -y clang libclang-dev pkg-config libasound2-dev autoconf automake libtool nasm libfontconfig1-dev libfreetype-dev libfribidi-dev libharfbuzz-dev libunibreak-dev rpm patchelf squashfs-tools desktop-file-utils appstream ffmpeg xvfb pulseaudio pulseaudio-utils libasound2-plugins fonts-dejavu-core libvulkan1 mesa-vulkan-drivers libegl1 libarchive-tools zstd createrepo-c libglib2.0-bin bubblewrap
           rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
       - run: bash packaging/native/build.sh
       - name: Build and check against the LGPL native prefix
@@ -77,6 +82,7 @@ jobs:
           xvfb-run -a python3 packaging/smoke_desktop.py target/distribution/sample.mkv
           sudo apt-get install -y ./target/distribution/artifacts/*.deb
           rlc --version
+          rlc info target/distribution/sample.mkv
           xvfb-run -a rlc play target/distribution/sample.mkv --exit-at-eof
           sudo apt-get remove -y rlc
           test ! -e /usr/bin/rlc

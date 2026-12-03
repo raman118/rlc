@@ -4,9 +4,9 @@ Release status: **NO-GO** until all release gates close. Never merge, tag, relea
 
 Statuses: [ ] todo; [x] done with evidence; [~] done locally, CI evidence pending; [!] blocked with a five-line root cause.
 
-- [~] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
-- [~] T2 Headless playback smoke test on fixture, all OSes, clean shutdown
-- [~] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
+- [!] T1 CI matrix: ubuntu(old baseline)/windows-latest/macos-14/macos Intel, locked build+tests (no branches filter on pull_request)
+- [!] T2 Headless playback smoke test on fixture, all OSes, clean shutdown
+- [!] T3 libass ABI test + >=0.17.5 floor on Windows/macOS
 - [!] T4 Lower macOS deployment target below 15 (or evidence why not)
 - [~] T5 install.sh: network-aware, SHA256 hard-fail, per-user, --uninstall, keep offline mode
 - [~] T6 install.ps1: same guarantees, Start menu, Open With, -Uninstall
@@ -291,3 +291,50 @@ T19 root cause (five lines):
 - Removed the prototype's unbounded wait after SIGKILL. Uninterruptible kernel I/O cannot be promised forcibly reapable; report unreaped_after_kill rather than hang the supervisor. This limitation is another reason SEC-02/T16 stay open until complete production integration.
 - Host FFmpeg 9 removed legacy -vsync, so select the advertised VFR option from ffmpeg -h full: -fps_mode on newer CLI, -vsync on 4.4. This is one compatibility implementation, not a fallback that masks failed fixture generation. Both retain the same VFR assertions.
 - Actual sleeping-child verification: deadline enforced at 15.002 seconds, child killed/reaped, exit -9, unreaped_after_kill=false. docs/qa/t14-timeout.json records the observed bound; uninterruptible kernel I/O remains explicitly unproven.
+
+## Resumption audit (2026-12-02, current session)
+
+- Read-only GitHub inspection found no open RLC PRs. PRs #23–#60 were merged externally, many into intermediate stack branches; this does not mean their changes reached main. No merge/tag/release action was issued here.
+- Current main is 4a41021; the complete existing tree is retained at 0eb6a44 on rel/T17-baseline-corpus-cli. Continue from that tree and restore its review path to main, preserving the earlier macOS deferral and NO-GO.
+- Latest inspected distribution run 46683458236 failed before artifact upload: Linux packaging's Git timestamp lookup rejected checkout ownership; Windows ffmpeg-sys-next generated conflicting packed/aligned __tile1024i_str bindings. Debian/Fedora/package collection therefore did not execute.
+- Rust run 46685703667 still rejects dwrote MPL-2.0 under the unchanged license policy. T11's remaining Rust notice queue is dispatch and ffmpeg-sys-next; native transitive obligations remain open. T14/T16 require full production IPC/isolation; T15 has passing instrumented campaigns but no established historical RSS cause. Signing remains unconfigured.
+
+### T9 resumed: exact-path container Git trust
+- Verification before implementation: the new workflow contract failed on absent Linux job Git configuration. An actual temporary checkout with simulated different ownership fails with exit 128, then succeeds with exact-path safe.directory configuration.
+- Minimum change: Linux job passes safe.directory only for github.workspace to all Git subprocesses, including packaging tests/source collection. No wildcard trust or global host configuration change.
+- Local validation: release matrix contract and infrastructure/actionlint pass. No real release artifacts built locally; hosted distribution evidence remains pending. T9 stays [~].
+
+- Restored review path: https://github.com/raman118/rlc/pull/61 (draft, existing work only, base main).
+
+### T1–T3 resumed audit: Windows binding prerequisite
+- Restored-stack PR #61 is draft; Linux checkout repair is https://github.com/raman118/rlc/pull/62 (draft, base rel/T17-baseline-corpus-cli).
+- Verification before any Windows implementation: retained CI failure 46683458236 shows E0587/E0080 in __tile1024i_str. A minimal bindgen 0.73.2 aligned-vector struct reproduces both errors with the Windows GNU target on Linux, without FFmpeg or Windows SDK headers. docs/qa/t1-binding-reproducer.json preserves the complete source, generated assertions and compiler diagnostics.
+- Preloading intrinsics is therefore insufficient. Four additional Clang ABI/extension flag variants retain the failure. No generated field/layout assertion was removed, no dependency source patched, and no speculative workaround committed.
+
+T1 resumed root cause (five lines):
+1. Windows distribution compilation fails in generated ffmpeg-sys-next bindings before workspace tests can run.
+2. CI evidence: https://github.com/raman118/rlc/actions/runs/46683458236/job/142770856955.
+3. Linux reproduces the generator defect independently; this is not native Windows execution evidence.
+4. The existing header-preload workaround and four compiler-flag experiments do not fix it; macOS remains explicitly deferred.
+5. T1 stays [!] pending a verified binding/toolchain correction and required OS CI evidence; no runner/platform substitution is claimed.
+
+T2 resumed root cause (five lines):
+1. The headless regression passes locally, but the requested all-OS gate is not met.
+2. The same Windows compilation failure prevents execution of the Windows headless test and artifact upload.
+3. No Windows portable artifact was produced by the inspected failing run.
+4. macOS remains deferred; Linux results cannot be substituted for either native OS.
+5. T2 stays [!] until native CI reaches EOF/shutdown assertions; existing tests remain enabled.
+
+T3 resumed root cause (five lines):
+1. Linux libass header/runtime/ABI tests pass, but native Windows evidence is absent.
+2. Windows compilation fails before the shared workspace test command can execute the libass probe.
+3. The libass >=0.17.5 floor and complete layout assertions remain unchanged.
+4. macOS remains deferred; Linux ABI agreement does not prove Windows/macOS layout.
+5. T3 stays [!] until native CI executes the existing checks successfully.
+
+- Three consecutive audited items T1/T2/T3 end [!], satisfying the user's stop rule. Stop after recording this checkpoint; remaining items are not represented as completed. NO-GO remains.
+- Local follow-up validation: 13 tooling tests pass; 25 packaging tests pass. Infrastructure/actionlint passed. Only synthetic unit fixtures were generated, no real release artifacts built locally.
+- Hosted follow-up: distribution 46759920126 and Rust 46759920000 are still running at this checkpoint; Infrastructure 46759919816 passed. Do not infer success from queued/in-progress steps.
+
+- Final hosted update: Rust run https://github.com/raman118/rlc/actions/runs/46759920000 passed the workspace validation harness, then failed isolated decode before denial probes. Downloaded validation-linux/sandbox-decode.json reports `bwrap: loopback: Failed RTM_NEWADDR: Operation not permitted`, exit 1. This is a new hosted sandbox prerequisite failure, not a successful isolation test; no fallback or policy change applied. The dependency job independently rejects dwrote MPL-2.0. Distribution 46759920126 remains in progress.
+- Audit evidence PR: https://github.com/raman118/rlc/pull/63 (draft, base rel/T9-resume-ci). Review order is #61, #62, #63; no merge performed.

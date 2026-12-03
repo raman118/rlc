@@ -31,6 +31,21 @@ struct Runtime {
     video_eof: AtomicU64,
     selected_audio: AtomicUsize,
 }
+#[derive(Clone, Copy)]
+struct AudioObservation {
+    observed: Instant,
+    source: i64,
+    position: i64,
+}
+impl AudioObservation {
+    fn at(position: i64) -> Self {
+        Self {
+            observed: Instant::now(),
+            source: position,
+            position,
+        }
+    }
+}
 impl Runtime {
     fn audio_done(&self) -> bool {
         self.decoded_eof.load(Acquire) == self.shared.generation.load(Acquire)
@@ -61,7 +76,7 @@ pub struct Player {
     pub duration_us: Option<i64>,
     pub has_video: bool,
     pub streams: Vec<rlc_core::StreamInfo>,
-    audio_observed: Cell<(Instant, i64)>,
+    audio_observed: Cell<AudioObservation>,
     end_observed: Cell<Option<Instant>>,
     last_clock: Cell<i64>,
     displayed_generation: Cell<Option<u64>>,
@@ -211,7 +226,7 @@ impl Player {
             dropped: Cell::new(0),
             drift: Cell::new(0),
             streams,
-            audio_observed: Cell::new((Instant::now(), 0)),
+            audio_observed: Cell::new(AudioObservation::at(0)),
             end_observed: Cell::new(None),
             last_clock: Cell::new(0),
             displayed_generation: Cell::new(None),
@@ -227,11 +242,15 @@ impl Player {
             return;
         }
         let position = self.position_us();
-        self.audio_observed.set((Instant::now(), position));
+        self.audio_observed.set(AudioObservation::at(position));
         self.audio_tail.set(Some((Instant::now(), position)));
         self.runtime.shared.position_us.store(position, Release);
-        self.anchor
-            .set(rlc_core::MediaClock::at(Instant::now(), position, paused));
+        self.anchor.set(rlc_core::MediaClock::with_speed(
+            Instant::now(),
+            position,
+            paused,
+            self.speed(),
+        ));
         self.runtime.shared.paused.store(paused, Release);
     }
     /// Set gain clamped to 0–2; non-finite values are ignored.
@@ -242,6 +261,36 @@ impl Player {
                 .volume_bits
                 .store(volume.clamp(0.0, 2.0).to_bits(), Release);
         }
+    }
+    /// Adjust playback speed from 0.5× to 2×, ignoring non-finite values.
+    /// This keeps the media timeline and seek generation. Audio pitch follows speed.
+    pub fn set_speed(&self, speed: f32) {
+        if !speed.is_finite() {
+            return;
+        }
+        let speed = speed.clamp(0.5, 2.0);
+        if speed == self.speed() {
+            return;
+        }
+        let position = self.position_us();
+        let now = Instant::now();
+        let paused = self.runtime.shared.paused.load(Acquire);
+        let observation = self.audio_observed.get();
+        self.audio_observed.set(AudioObservation {
+            observed: now,
+            source: observation.source,
+            position,
+        });
+        self.anchor.set(rlc_core::MediaClock::with_speed(
+            now, position, paused, speed,
+        ));
+        self.runtime
+            .shared
+            .speed_bits
+            .store(speed.to_bits(), Release);
+    }
+    pub fn speed(&self) -> f32 {
+        f32::from_bits(self.runtime.shared.speed_bits.load(Acquire))
     }
     /// Request a generation-changing seek in microseconds, clamped to duration.
     ///
@@ -263,13 +312,14 @@ impl Player {
             .store(if self.has_video { u64::MAX } else { generation }, Release);
         self.runtime.shared.generation.store(generation, Release);
         self.runtime.shared.position_us.store(target, Release);
-        self.anchor.set(rlc_core::MediaClock::at(
+        self.anchor.set(rlc_core::MediaClock::with_speed(
             Instant::now(),
             target,
             self.runtime.shared.paused.load(Acquire),
+            self.speed(),
         ));
         self.audio_tail.set(None);
-        self.audio_observed.set((Instant::now(), target));
+        self.audio_observed.set(AudioObservation::at(target));
         self.last_clock.set(target);
         self.end_observed.set(None);
         self.pending.borrow_mut().take();
@@ -283,7 +333,12 @@ impl Player {
         }
         self.commands
             .try_send(Command::Seek(target, generation))
-            .map_err(|e| MediaError::Backend(e.to_string()))
+            .map_err(|e| {
+                // The timeline has already advanced. A disconnected demux worker
+                // cannot apply this seek, so fail playback persistently.
+                self.runtime.shared.stopped.store(true, Release);
+                MediaError::Backend(e.to_string())
+            })
     }
     /// Select an audio stream by metadata index and reset the current timeline.
     pub fn select_audio(&self, index: usize) -> Result<()> {
@@ -314,23 +369,21 @@ impl Player {
         }
         let position = if self.has_audio {
             let position = self.runtime.shared.position_us.load(Acquire);
-            let (observed, previous) = self.audio_observed.get();
-            if position != previous {
-                self.audio_observed.set((Instant::now(), position));
+            let mut observation = self.audio_observed.get();
+            if position != observation.source {
+                observation = AudioObservation::at(position);
+                self.audio_observed.set(observation);
             }
-            let (observed, current) = if position != previous {
-                self.audio_observed.get()
-            } else {
-                (observed, previous)
-            };
             let drained = self.runtime.shared.queued_samples.load(Acquire) == 0;
             // Continue the presentation timeline during audio gaps / after a shorter
             // audio track. Returning audio observations re-anchor without clock reversal.
-            let elapsed = observed.elapsed().as_micros() as i64;
+            let elapsed = observation.observed.elapsed().as_micros();
             if !drained || self.runtime.audio_done() || (self.has_video && elapsed > 150_000) {
-                current.saturating_add(elapsed)
+                observation
+                    .position
+                    .saturating_add((elapsed as f64 * f64::from(self.speed())) as i64)
             } else {
-                current
+                observation.position
             }
         } else {
             self.anchor.get().position_us(Instant::now())
@@ -361,15 +414,13 @@ impl Player {
                 continue;
             }
             let drift = frame.pts_us.saturating_sub(self.position_us());
-            if !paused
-                && rlc_core::presentation(drift, !self.video.is_empty())
-                    == rlc_core::Presentation::Wait
-            {
+            let wall_drift = (drift as f64 / f64::from(self.speed())) as i64;
+            let decision = rlc_core::presentation(wall_drift, !self.video.is_empty());
+            if !paused && decision == rlc_core::Presentation::Wait {
                 return None;
             }
             self.drift.set(drift);
-            if rlc_core::presentation(drift, !self.video.is_empty()) == rlc_core::Presentation::Drop
-            {
+            if decision == rlc_core::Presentation::Drop {
                 self.dropped.set(self.dropped.get() + 1);
                 pending.take();
                 continue;
@@ -644,9 +695,9 @@ fn enqueue(
     runtime: &Runtime,
 ) {
     let start = *cursor_us;
-    for (index, &value) in samples.iter().enumerate() {
-        let position = start
-            .saturating_add((index / usize::from(channels)) as i64 * 1_000_000 / i64::from(rate));
+    let channels = usize::from(channels);
+    for (index, frame) in samples.chunks_exact(channels).enumerate() {
+        let position = start.saturating_add(index as i64 * 1_000_000 / i64::from(rate));
         if position < runtime.target_us.load(Acquire) {
             continue;
         }
@@ -656,23 +707,20 @@ fn enqueue(
             {
                 return;
             }
-            if producer.slots() > 0 {
-                runtime.shared.queued_samples.fetch_add(1, AcqRel);
-                producer
-                    .push(Sample {
-                        value,
-                        generation,
-                        position_us: position,
-                    })
-                    .expect("single producer reserved capacity");
+            if let Ok(chunk) = producer.write_chunk_uninit(channels) {
+                runtime.shared.queued_samples.fetch_add(channels, AcqRel);
+                chunk.fill_from_iter(frame.iter().map(|&value| Sample {
+                    value,
+                    generation,
+                    position_us: position,
+                }));
                 break;
             }
             thread::sleep(Duration::from_millis(1));
         }
     }
-    *cursor_us = start.saturating_add(
-        (samples.len() / usize::from(channels)) as i64 * 1_000_000 / i64::from(rate),
-    );
+    *cursor_us =
+        start.saturating_add((samples.len() / channels) as i64 * 1_000_000 / i64::from(rate));
 }
 
 fn video_loop(
@@ -755,6 +803,45 @@ fn video_loop(
 #[cfg(test)]
 mod audit_tests {
     use super::*;
+    #[test]
+    fn disconnected_seek_stops_instead_of_playing_from_wrong_timeline() {
+        let runtime = Arc::new(Runtime {
+            shared: Arc::new(PlaybackShared::default()),
+            target_us: AtomicI64::new(0),
+            decoded_eof: AtomicU64::new(0),
+            video_eof: AtomicU64::new(0),
+            selected_audio: AtomicUsize::new(usize::MAX),
+        });
+        let (commands, receiver) = bounded(1);
+        drop(receiver);
+        let (_, errors) = bounded(1);
+        let (_, video) = bounded(1);
+        let now = Instant::now();
+        let player = Player {
+            runtime: runtime.clone(),
+            commands,
+            errors,
+            workers: Vec::new(),
+            output: RefCell::new(None),
+            video,
+            pending: RefCell::new(None),
+            anchor: Cell::new(rlc_core::MediaClock::at(now, 0, false)),
+            has_audio: false,
+            audio_tail: Cell::new(None),
+            dropped: Cell::new(0),
+            drift: Cell::new(0),
+            duration_us: None,
+            has_video: false,
+            streams: Vec::new(),
+            audio_observed: Cell::new(AudioObservation::at(0)),
+            end_observed: Cell::new(None),
+            last_clock: Cell::new(0),
+            displayed_generation: Cell::new(None),
+        };
+        assert!(player.seek(100).is_err());
+        assert!(runtime.shared.stopped.load(Acquire));
+        assert!(player.check_error().is_err());
+    }
     #[test]
     fn panic_stops_all_workers_and_reports_error() {
         let runtime = Runtime {

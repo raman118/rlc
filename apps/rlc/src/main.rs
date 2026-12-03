@@ -1,18 +1,31 @@
 mod config;
+mod glass;
+mod icons;
+#[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+mod isolated_info;
 mod playlist;
 mod subtitles;
 mod ui;
 mod window;
 use anyhow::{bail, Context, Result};
+#[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
 use rlc_demux::{Demuxer, FfmpegDemuxer};
 use std::path::Path;
 
 fn main() -> Result<()> {
+    let mut args = std::env::args_os().skip(1);
+    let command = args.next();
+    #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+    if command
+        .as_deref()
+        .is_some_and(|arg| arg == isolated_info::WORKER)
+    {
+        anyhow::ensure!(args.next().is_none(), "unexpected probe worker argument");
+        return isolated_info::worker();
+    }
     tracing_subscriber::fmt()
         .with_env_filter(tracing_subscriber::EnvFilter::from_default_env())
         .init();
-    let mut args = std::env::args_os().skip(1);
-    let command = args.next();
     match command.as_deref().and_then(|s| s.to_str()) {
         None | Some("gui") => {
             let path = args.next().map(std::path::PathBuf::from);
@@ -88,27 +101,32 @@ fn main() -> Result<()> {
             if args.next().is_some() {
                 bail!("usage: rlc info <file>");
             }
-            let demux = FfmpegDemuxer::open(Path::new(&path))?;
-            let info = demux.info();
-            println!("Container: {}", info.container);
-            match info.duration_us {
-                Some(us) => println!("Duration: {:.3} s", us as f64 / 1_000_000.0),
-                None => println!("Duration: unknown"),
-            }
-            for stream in &info.streams {
-                println!(
-                    "Stream #{}: {:?}, codec={}, time_base={}/{}",
-                    stream.index,
-                    stream.kind,
-                    stream.codec,
-                    stream.time_base.numerator,
-                    stream.time_base.denominator
-                );
-            }
+            #[cfg(all(target_os = "linux", target_arch = "x86_64"))]
+            print_info(&isolated_info::probe(Path::new(&path))?);
+            #[cfg(not(all(target_os = "linux", target_arch = "x86_64")))]
+            print_info(FfmpegDemuxer::open(Path::new(&path))?.info());
         }
         Some(arg) => bail!("unknown argument: {arg}; see --help"),
     }
     Ok(())
+}
+
+fn print_info(info: &rlc_core::MediaInfo) {
+    println!("Container: {}", info.container);
+    match info.duration_us {
+        Some(us) => println!("Duration: {:.3} s", us as f64 / 1_000_000.0),
+        None => println!("Duration: unknown"),
+    }
+    for stream in &info.streams {
+        println!(
+            "Stream #{}: {:?}, codec={}, time_base={}/{}",
+            stream.index,
+            stream.kind,
+            stream.codec,
+            stream.time_base.numerator,
+            stream.time_base.denominator
+        );
+    }
 }
 
 struct TerminalGuard;

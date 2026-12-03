@@ -4,3 +4,10 @@ start_paused = false
 repeat = false
 window_width = 960
 window_height = 540
+
+# Optional. Leave commented out to use the preferences saved by the GUI.
+# [interface]
+# appearance = "system" # "system", "dark", or "light"
+# reduce_motion = false
+# reduce_transparency = false
+# high_contrast = false

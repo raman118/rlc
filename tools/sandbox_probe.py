@@ -28,6 +28,9 @@ else: raise RuntimeError('selected media was writable')
 try: socket.socket(socket.AF_INET, socket.SOCK_STREAM)
 except OSError as e: assert e.errno == errno.EPERM
 else: raise RuntimeError('Internet socket was allowed')
+try: socket.socket(socket.AF_UNIX, socket.SOCK_STREAM)
+except OSError as e: assert e.errno == errno.EPERM
+else: raise RuntimeError('host abstract Unix socket access was allowed')
 try: os.fork()
 except OSError as e: assert e.errno == errno.EPERM
 else: raise RuntimeError('new process was allowed')
