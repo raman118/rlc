@@ -38,6 +38,7 @@ check('installed media probe',[prefix/'bin/rlc','info',media])
 check('installed media playback to EOF',[prefix/'bin/rlc','play',media,'--exit-at-eof'])
 check('desktop launcher without file',[sys.executable,ROOT/'packaging/gui_smoke.py','--desktop-entry',entry,'--output',base/'empty-window.log'])
 check('desktop Open With media path',[sys.executable,ROOT/'packaging/gui_smoke.py','--desktop-entry',entry,'--media',media,'--output',base/'media-window.log'])
+check('desktop Open With missing file stays open',[sys.executable,ROOT/'packaging/gui_smoke.py','--desktop-entry',entry,'--media',base/'missing.mp4','--output',base/'missing-window.log'])
 cache=(prefix/'share/applications/mimeinfo.cache').read_text()
 assert 'video/mp4=' in cache and APP_ID+'.desktop' in cache
 sentinel=prefix/'keep.txt';sentinel.write_text('unowned data')
