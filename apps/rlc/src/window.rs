@@ -40,11 +40,15 @@ struct App {
     repaint_at: Option<Instant>,
 }
 pub fn run(
-    playlist: Playlist,
+    playlist: Result<Playlist>,
     exit_at_eof: bool,
     initial_subtitle: Option<PathBuf>,
     config: Config,
 ) -> Result<()> {
+    let (playlist, status) = match playlist {
+        Ok(playlist) => (playlist, String::new()),
+        Err(error) => (Playlist::empty(config.repeat), format!("{error:#}")),
+    };
     let event_loop = EventLoop::new()?;
     let mut app = App {
         path: PathBuf::new(),
@@ -56,7 +60,7 @@ pub fn run(
         last_log: Instant::now(),
         first_frame_logged: false,
         ui: None,
-        status: String::new(),
+        status,
         subtitle: None,
         exit_at_eof,
         subtitles: Subtitles::new(),

@@ -39,10 +39,10 @@ fn main() -> Result<()> {
                         e.eq_ignore_ascii_case("m3u") || e.eq_ignore_ascii_case("m3u8")
                     }) =>
                 {
-                    playlist::Playlist::load(&path, config.repeat)?
+                    playlist::Playlist::load(&path, config.repeat)
                 }
-                Some(path) => playlist::Playlist::single(path, config.repeat),
-                None => playlist::Playlist::empty(config.repeat),
+                Some(path) => Ok(playlist::Playlist::single(path, config.repeat)),
+                None => Ok(playlist::Playlist::empty(config.repeat)),
             };
             window::run(queue, false, None, config)?;
         }
@@ -93,7 +93,7 @@ fn main() -> Result<()> {
                 } else {
                     playlist::Playlist::single(path.into(), config.repeat)
                 };
-                window::run(queue, exit_at_eof, subtitle, config)?;
+                window::run(Ok(queue), exit_at_eof, subtitle, config)?;
             }
         }
         Some("info") => {
