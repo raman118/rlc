@@ -14,9 +14,13 @@ Requires: libstdc++ >= @GCC@
 Requires: libgcc
 Requires: alsa-lib
 Requires: libX11
+Requires: libX11-xcb
 Requires: libxcb
+Requires: libXcursor
+Requires: libXi
 Requires: wayland-libs
 Requires: libxkbcommon
+Requires: libxkbcommon-x11
 Requires: mesa-libEGL
 Requires: vulkan-loader
 Requires: fontconfig

@@ -8,8 +8,9 @@ from distribute import WORK, fresh, version
 
 def dependencies(glibc, gcc):
     return [f'glibc>={glibc}', f'gcc-libs>={gcc}', 'alsa-lib', 'libx11', 'libxcb',
-            'wayland', 'libxkbcommon', 'libglvnd', 'vulkan-icd-loader', 'fontconfig',
-            'ttf-dejavu', 'desktop-file-utils', 'hicolor-icon-theme', 'bubblewrap']
+            'libxcursor', 'libxi', 'libxkbcommon', 'libxkbcommon-x11', 'wayland',
+            'libglvnd', 'vulkan-icd-loader', 'fontconfig', 'ttf-dejavu',
+            'desktop-file-utils', 'hicolor-icon-theme', 'bubblewrap']
 
 
 def build(stage, output, glibc, gcc):

@@ -74,6 +74,7 @@ class DistributionTests(unittest.TestCase):
             text = tar.extractfile('control').read().decode()
             self.assertIn('libc6 (>= 2.42)', text)
             self.assertIn('fontconfig-config', text)
+            self.assertIn('libxkbcommon-x11-0', text)
             self.assertIn('Architecture: amd64', text)
         payload = self.base / 'payload.tar.gz'
         payload.write_bytes(subprocess.check_output(['ar', 'p', target, 'data.tar.gz']))
@@ -156,6 +157,7 @@ class DistributionTests(unittest.TestCase):
         self.assertIn("options=('!strip' '!debug')", pkgbuild)
         self.assertIn("'fontconfig'", pkgbuild)
         self.assertIn("'bubblewrap'", pkgbuild)
+        self.assertIn("'libxkbcommon-x11'", pkgbuild)
 
     def test_old_container_requirements_come_from_actual_symbols(self):
         with patch.object(dist.subprocess, 'check_output', return_value='GLIBC_2.17 GLIBC_2.35'):
