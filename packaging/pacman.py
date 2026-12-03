@@ -6,19 +6,23 @@ import time
 from distribute import WORK, fresh, version
 
 
+def dependencies(glibc, gcc):
+    return [f'glibc>={glibc}', f'gcc-libs>={gcc}', 'alsa-lib', 'libx11', 'libxcb',
+            'wayland', 'libxkbcommon', 'libglvnd', 'vulkan-icd-loader', 'fontconfig',
+            'ttf-dejavu', 'desktop-file-utils', 'hicolor-icon-theme', 'bubblewrap']
+
+
 def build(stage, output, glibc, gcc):
     root = fresh(WORK / 'pacman-root')
     shutil.copytree(stage / 'usr', root / 'usr')
     size = sum(p.stat().st_size for p in root.rglob('*') if p.is_file())
-    depends = [f'glibc>={glibc}', f'gcc-libs>={gcc}', 'alsa-lib', 'libx11', 'libxcb',
-               'wayland', 'libxkbcommon', 'libglvnd', 'vulkan-icd-loader', 'ttf-dejavu', 'desktop-file-utils', 'hicolor-icon-theme', 'bubblewrap']
     metadata = [
         'pkgname = rlc-bin', f'pkgbase = rlc-bin', f'pkgver = {version()}-1',
         'pkgdesc = Rust desktop media player (prebuilt binary)',
         'url = https://github.com/raman118/rlc', f'builddate = {int(time.time())}',
         'packager = RLC contributors', f'size = {size}', 'arch = x86_64',
         'license = LGPL-2.1-or-later', 'provides = rlc', 'conflict = rlc',
-        *['depend = ' + value for value in depends],
+        *['depend = ' + value for value in dependencies(glibc, gcc)],
     ]
     (root / '.PKGINFO').write_text('\n'.join(metadata) + '\n')
     artifact = output / f'rlc-bin-{version()}-1-x86_64.pkg.tar.zst'

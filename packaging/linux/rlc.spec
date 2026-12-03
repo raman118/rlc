@@ -19,6 +19,7 @@ Requires: wayland-libs
 Requires: libxkbcommon
 Requires: mesa-libEGL
 Requires: vulkan-loader
+Requires: fontconfig
 Requires: dejavu-sans-fonts
 Requires: desktop-file-utils
 Requires: hicolor-icon-theme
