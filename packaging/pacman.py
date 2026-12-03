@@ -1,4 +1,5 @@
 """Create a native Pacman binary package from the reviewed Linux payload."""
+import gzip
 from pathlib import Path
 import shutil
 import subprocess
@@ -26,7 +27,13 @@ def build(stage, output, glibc, gcc):
         *['depend = ' + value for value in dependencies(glibc, gcc)],
     ]
     (root / '.PKGINFO').write_text('\n'.join(metadata) + '\n')
+    manifest = subprocess.check_output([
+        'bsdtar', '--format', 'mtree',
+        '--options', '!all,use-set,type,uid,gid,mode,time,size,sha256,link',
+        '--uid', '0', '--gid', '0', '-cf', '-', '-C', str(root), '.PKGINFO', 'usr',
+    ])
+    (root / '.MTREE').write_bytes(gzip.compress(manifest, mtime=0))
     artifact = output / f'rlc-bin-{version()}-1-x86_64.pkg.tar.zst'
     subprocess.run(['bsdtar', '--zstd', '--uid', '0', '--gid', '0', '-cf', str(artifact.resolve()),
-                    '-C', str(root), '.PKGINFO', 'usr'], check=True)
+                    '-C', str(root), '.PKGINFO', '.MTREE', 'usr'], check=True)
     return artifact
