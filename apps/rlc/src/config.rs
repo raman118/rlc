@@ -1,9 +1,27 @@
 use anyhow::{bail, Context, Result};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 use std::{
     io::Read,
     path::{Path, PathBuf},
 };
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
+#[serde(rename_all = "snake_case")]
+pub enum Appearance {
+    #[default]
+    System,
+    Dark,
+    Light,
+}
+
+#[derive(Clone, Copy, Debug, Default, Deserialize, Serialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
+pub struct Interface {
+    pub appearance: Appearance,
+    pub reduce_motion: bool,
+    pub reduce_transparency: bool,
+    pub high_contrast: bool,
+}
+
 #[derive(Clone, Deserialize)]
 #[serde(default, deny_unknown_fields)]
 pub struct Config {
@@ -12,6 +30,7 @@ pub struct Config {
     pub repeat: bool,
     pub window_width: u32,
     pub window_height: u32,
+    pub interface: Option<Interface>,
 }
 impl Default for Config {
     fn default() -> Self {
@@ -21,6 +40,7 @@ impl Default for Config {
             repeat: false,
             window_width: 960,
             window_height: 540,
+            interface: None,
         }
     }
 }
@@ -85,6 +105,88 @@ fn default_path() -> Option<PathBuf> {
             .map(|p| p.join("rlc/config.toml"))
     }
 }
+#[derive(Default, Deserialize, Serialize)]
+#[serde(default)]
+pub struct Recent {
+    pub entries: Vec<PathBuf>,
+    pub interface: Option<Interface>,
+}
+impl Recent {
+    pub fn load() -> Self {
+        let loaded = (|| {
+            let path = default_path()?.with_file_name("recent.toml");
+            if !std::fs::metadata(&path).ok()?.is_file() {
+                return None;
+            }
+            let file = std::fs::File::open(path).ok()?;
+            let mut text = String::new();
+            file.take(32769).read_to_string(&mut text).ok()?;
+            if text.len() > 32768 {
+                return None;
+            }
+            let mut recent: Self = toml::from_str(&text).ok()?;
+            recent.entries.truncate(6);
+            Some(recent)
+        })();
+        loaded.unwrap_or_default()
+    }
+
+    pub fn remember(&mut self, path: &Path) {
+        let path = std::path::absolute(path).unwrap_or_else(|_| path.to_owned());
+        self.entries.retain(|entry| entry != &path);
+        self.entries.insert(0, path);
+        self.entries.truncate(6);
+        self.save();
+    }
+
+    pub fn clear(&mut self) {
+        self.entries.clear();
+        self.save();
+    }
+
+    pub fn remember_interface(&mut self, interface: Interface) {
+        self.interface = Some(interface);
+        self.save();
+    }
+
+    fn save(&self) {
+        let Some(path) = default_path().map(|path| path.with_file_name("recent.toml")) else {
+            return;
+        };
+        let recent = Self {
+            interface: self.interface,
+            entries: self
+                .entries
+                .iter()
+                .filter(|path| path.to_str().is_some())
+                .cloned()
+                .collect(),
+        };
+        let result = (|| -> Result<()> {
+            let directory = path.parent().context("recent-file directory")?;
+            std::fs::create_dir_all(directory)?;
+            let temporary = directory.join(format!(".recent-{}.tmp", std::process::id()));
+            let result = (|| {
+                use std::io::Write;
+                let mut file = std::fs::OpenOptions::new()
+                    .write(true)
+                    .create_new(true)
+                    .open(&temporary)?;
+                let result = file.write_all(toml::to_string(&recent)?.as_bytes());
+                drop(file);
+                result?;
+                std::fs::rename(&temporary, &path)?;
+                Ok(())
+            })();
+            let _ = std::fs::remove_file(temporary);
+            result
+        })();
+        if let Err(error) = result {
+            tracing::debug!(%error, "could not save recently played media");
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

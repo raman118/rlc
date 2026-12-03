@@ -2518,6 +2518,7 @@ dependencies = [
  "egui",
  "egui-wgpu",
  "egui-winit",
+ "libc",
  "rlc-core",
  "rlc-demux",
  "rlc-player",
