@@ -1,5 +1,6 @@
 name: Distribution artifacts
 on:
+  workflow_call:
   workflow_dispatch:
   push:
     tags: ['v*']
@@ -16,13 +17,22 @@ env:
 jobs:
   linux:
     runs-on: ubuntu-22.04
-    container: ubuntu:22.04
+    env:
+      # Container Git subprocesses must trust only this mounted checkout.
+      GIT_CONFIG_COUNT: '1'
+      GIT_CONFIG_KEY_0: safe.directory
+      GIT_CONFIG_VALUE_0: ${{ github.workspace }}
+    container:
+      image: ubuntu:22.04
+      volumes:
+        - /etc/ssl/certs/ca-certificates.crt:/host-ca-certificates.crt:ro
     timeout-minutes: 90
     steps:
       - name: Baseline container prerequisites and pinned Rust
         run: |
-          apt-get update
-          apt-get install -y sudo curl ca-certificates git xz-utils
+          sed -i 's|http://|https://|g' /etc/apt/sources.list
+          apt-get -o Acquire::https::CaInfo=/host-ca-certificates.crt -o APT::Update::Error-Mode=any update
+          apt-get -o Acquire::https::CaInfo=/host-ca-certificates.crt install -y build-essential sudo curl ca-certificates git xz-utils
           curl --proto '=https' --tlsv1.2 -fsSL https://sh.rustup.rs | sh -s -- -y --profile minimal --default-toolchain 1.100.0
           echo "$HOME/.cargo/bin" >> "$GITHUB_PATH"
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
@@ -32,14 +42,14 @@ jobs:
       - name: Build tools and system audio/graphics dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y clang libclang-dev pkg-config libasound2-dev autoconf automake libtool nasm libfontconfig1-dev libfreetype-dev libfribidi-dev libharfbuzz-dev libunibreak-dev rpm patchelf squashfs-tools desktop-file-utils appstream ffmpeg xvfb pulseaudio pulseaudio-utils libasound2-plugins fonts-dejavu-core libvulkan1 mesa-vulkan-drivers libegl1 libarchive-tools zstd createrepo-c libglib2.0-bin
+          sudo apt-get install -y clang libclang-dev pkg-config libasound2-dev autoconf automake libtool nasm libfontconfig1-dev libfreetype-dev libfribidi-dev libharfbuzz-dev libunibreak-dev rpm patchelf squashfs-tools desktop-file-utils appstream ffmpeg xvfb pulseaudio pulseaudio-utils libasound2-plugins fonts-dejavu-core libvulkan1 mesa-vulkan-drivers libegl1 libarchive-tools zstd createrepo-c libglib2.0-bin bubblewrap
           rustup toolchain install 1.100.0 --profile minimal --component rustfmt --component clippy
       - run: bash packaging/native/build.sh
       - name: Build and check against the LGPL native prefix
         run: |
           export PKG_CONFIG_PATH="$PWD/target/distribution/native/lib/pkgconfig"
           export LIBRARY_PATH="$PWD/target/distribution/native/lib"
-          export LD_LIBRARY_PATH="$LIBRARY_PATH"
+          export LD_LIBRARY_PATH="$LIBRARY_PATH${LD_LIBRARY_PATH:+:$LD_LIBRARY_PATH}"
           export RLC_ASS_INCLUDE="$PWD/target/distribution/native/include"
           cargo fmt --check
           cargo clippy --locked --workspace --all-targets -- -D warnings
@@ -72,6 +82,7 @@ jobs:
           xvfb-run -a python3 packaging/smoke_desktop.py target/distribution/sample.mkv
           sudo apt-get install -y ./target/distribution/artifacts/*.deb
           rlc --version
+          rlc info target/distribution/sample.mkv
           xvfb-run -a rlc play target/distribution/sample.mkv --exit-at-eof
           sudo apt-get remove -y rlc
           test ! -e /usr/bin/rlc
@@ -92,6 +103,10 @@ jobs:
             target/distribution/native/*config.log
   windows:
     runs-on: windows-latest
+    env:
+      RLC_WINDOWS_SIGN_PROVIDER: ${{ vars.RLC_WINDOWS_SIGN_PROVIDER }}
+      RLC_AZURE_VAULT_URL: ${{ vars.RLC_AZURE_VAULT_URL }}
+      RLC_AZURE_CERTIFICATE: ${{ vars.RLC_AZURE_CERTIFICATE }}
     timeout-minutes: 120
     defaults:
       run:
@@ -130,7 +145,8 @@ jobs:
           export LIBCLANG_PATH="$(cygpath -m /mingw64/bin)"
           export RLC_ASS_INCLUDE="$(cygpath -m "$PWD/target/distribution/native/include")"
           export PKG_CONFIG_ALLOW_CROSS=1
-          export BINDGEN_EXTRA_CLANG_ARGS="--target=x86_64-w64-windows-gnu -I$(cygpath -m /mingw64/include)"
+          # Load intrinsics before Windows SDK pack pragmas; retain all generated ABI tests.
+          export BINDGEN_EXTRA_CLANG_ARGS="-include immintrin.h --target=x86_64-w64-windows-gnu -I$(cygpath -m /mingw64/include)"
           cargo test --locked --workspace --target x86_64-pc-windows-gnu
           cargo build --locked --release --target x86_64-pc-windows-gnu -p rlc --bins
           python3 packaging/distribute.py windows --binary target/x86_64-pc-windows-gnu/release/rlc.exe --launcher target/x86_64-pc-windows-gnu/release/rlc-launcher.exe --dll-directory /mingw64/bin --objdump /mingw64/bin/objdump.exe --makensis /mingw64/bin/makensis.exe --wix /c/Users/runneradmin/.dotnet/tools/wix.exe
@@ -243,9 +259,10 @@ jobs:
           path: packages
       - name: Debian 12 package installation, playback and removal
         run: |
-          docker run --rm -v "$PWD/packages:/packages:ro" debian:12 bash -euc '
-            apt-get update
-            apt-get install -y /packages/*.deb ffmpeg
+          docker run --rm -v "$PWD/packages:/packages:ro" -v /etc/ssl/certs/ca-certificates.crt:/host-ca-certificates.crt:ro debian:12 bash -euc '
+            sed -i 's|http://|https://|g' /etc/apt/sources.list.d/debian.sources
+            apt-get -o Acquire::https::CaInfo=/host-ca-certificates.crt -o APT::Update::Error-Mode=any update
+            apt-get -o Acquire::https::CaInfo=/host-ca-certificates.crt install -y /packages/*.deb ffmpeg
             rlc --version
             ffmpeg -v error -f lavfi -i color=size=16x16:rate=10 -frames:v 5 -c:v ffv1 /tmp/fixture.mkv
             rlc play /tmp/fixture.mkv --headless --exit-at-eof

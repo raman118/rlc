@@ -225,6 +225,24 @@ and inspected the two-audio-track dropdown under X11. Also ran the Wayland
 check found elapsed time advancing beyond EOF; known-duration position is now
 clamped. Full desktop automation coverage (including file drag) is not claimed.
 
+## Liquid Glass presentation
+
+winit retains platform window decorations and delegates fullscreen to the
+window manager. egui owns the welcome screen, controls, dialogs, menus and
+playlist. The wgpu video pass still presents the aspect-fitted YUV image before
+compositing UI. Window input becomes player actions through the application
+boundary. Playback rates from 0.5× to 2× advance the existing media clock and
+consume whole interleaved PCM frames at the requested rate, with pitch shifting.
+
+Glass uses a 48×28 texture sampled from the checked YUV planes at up to 8 Hz
+while needed. The CPU blurs the coarse sample, and the existing egui/wgpu pass
+draws a bounded rounded mesh with adaptive tint, edge displacement and rim
+lighting over the video. This path uses the existing GPU pipeline and has no
+readback, full-window blur pass, or second upload of the decoded frame. Reduced
+transparency and high contrast bypass sampling. Idle welcome redraws are driven
+by input and animation deadlines. The permanent design standard lives in the
+[project skill](../.agents/skills/rlc-liquid-glass/SKILL.md).
+
 ## Phase 7 subtitles
 
 rlc-subs parses UTF-8 SRT (including BOM, CRLF, multiline/overlapping cues),
@@ -304,9 +322,11 @@ before GPU allocation. These override the historical Phase 3/4 queue sizes above
 Worker Rust panics produce persistent errors and stop the pipeline. Audio
 callbacks preserve new-generation samples during seek, clip finite output and
 silence non-finite PCM. Subtitle FFI validates sources, checks runtime libass
->=0.17.5 and has a C/Rust layout regression. Parser process isolation, hard
-native resource budgets and cross-platform runtime verification remain open;
-see PRODUCTION_READINESS.md for evidence and the NO-GO release decision.
+>=0.17.5 and has a C/Rust layout regression. Linux x86-64 `rlc info` uses the
+bounded metadata worker described in [SEC-02-DESIGN.md](SEC-02-DESIGN.md).
+Playback and subtitle isolation, hard native budgets for those paths and
+cross-platform runtime verification remain open. See PRODUCTION_READINESS.md
+for evidence and the NO-GO release decision.
 
 ## Distribution boundary
 

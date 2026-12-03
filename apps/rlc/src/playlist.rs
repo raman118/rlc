@@ -80,6 +80,14 @@ impl Playlist {
             .map(PathBuf::as_path)
             .unwrap_or(Path::new(""))
     }
+    pub fn entries(&self) -> &[PathBuf] {
+        &self.entries
+    }
+    pub fn select(&mut self, index: usize) -> Option<PathBuf> {
+        let entry = self.entries.get(index)?.clone();
+        self.index = index;
+        Some(entry)
+    }
     pub fn status(&self) -> (usize, usize) {
         (self.index, self.entries.len())
     }

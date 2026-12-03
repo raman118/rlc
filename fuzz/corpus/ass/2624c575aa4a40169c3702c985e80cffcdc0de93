@@ -1,0 +1,12 @@
+[Script Info]
+ScriptType: v4.00+
+Pl]yResX: 1280
+PlayResY:[Script Info]
+ScriptType: v4typ+
+PlayRe1,2,1,2,35,35,42,1
+
+[Events]
+Format:HuaTianKaiTi?, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,ASS styled cue
+R, MarginV, Effect, Text
+Dialogue: 0,0:00:01.00,0:00:02.00,Default,,0,0,0,,ASS styled cue

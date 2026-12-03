@@ -100,6 +100,7 @@ pub struct PlaybackShared {
     pub paused: std::sync::atomic::AtomicBool,
     pub stopped: std::sync::atomic::AtomicBool,
     pub volume_bits: std::sync::atomic::AtomicU32,
+    pub speed_bits: std::sync::atomic::AtomicU32,
     pub position_us: std::sync::atomic::AtomicI64,
     pub latency_us: std::sync::atomic::AtomicI64,
     pub underruns: std::sync::atomic::AtomicU64,
@@ -114,6 +115,7 @@ impl Default for PlaybackShared {
             paused: AtomicBool::new(false),
             stopped: AtomicBool::new(false),
             volume_bits: AtomicU32::new(1f32.to_bits()),
+            speed_bits: AtomicU32::new(1f32.to_bits()),
             position_us: AtomicI64::new(0),
             latency_us: AtomicI64::new(0),
             underruns: AtomicU64::new(0),
@@ -259,13 +261,19 @@ pub struct MediaClock {
     anchor: std::time::Instant,
     position: i64,
     paused: bool,
+    speed: f32,
 }
 impl MediaClock {
     pub fn at(anchor: std::time::Instant, position: i64, paused: bool) -> Self {
+        Self::with_speed(anchor, position, paused, 1.0)
+    }
+
+    pub fn with_speed(anchor: std::time::Instant, position: i64, paused: bool, speed: f32) -> Self {
         Self {
             anchor,
             position,
             paused,
+            speed,
         }
     }
     pub fn position_us(self, now: std::time::Instant) -> i64 {
@@ -276,7 +284,8 @@ impl MediaClock {
             .saturating_duration_since(self.anchor)
             .as_micros()
             .min(i64::MAX as u128) as i64;
-        self.position.saturating_add(elapsed)
+        self.position
+            .saturating_add((elapsed as f64 * f64::from(self.speed)) as i64)
     }
 }
 #[cfg(test)]
@@ -298,5 +307,17 @@ mod clock_tests {
             MediaClock::at(now, 2_000_000, false).position_us(now + Duration::from_millis(20)),
             2_020_000
         );
+    }
+
+    #[test]
+    fn clock_speed_scales_elapsed_time_without_moving_anchor() {
+        let now = Instant::now();
+        for (speed, position) in [(0.5, 500_010), (1.0, 1_000_010), (2.0, 2_000_010)] {
+            let clock = MediaClock::with_speed(now, 10, false, speed);
+            assert_eq!(clock.position_us(now), 10);
+            assert_eq!(clock.position_us(now + Duration::from_secs(1)), position);
+            let paused = MediaClock::with_speed(now, 10, true, speed);
+            assert_eq!(paused.position_us(now + Duration::from_secs(1)), 10);
+        }
     }
 }

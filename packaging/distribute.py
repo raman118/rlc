@@ -71,6 +71,7 @@ def licenses(destination, native):
     run(['python3', ROOT / 'tools/license_inventory.py', '--output', output, '--native-info', native / 'sources.json'])
     shutil.copytree(output, destination, dirs_exist_ok=True)
     copy(ROOT / 'LICENSE', destination / 'RLC-LICENSE.txt')
+    copy(ROOT / 'packaging/SOURCE_OFFER.txt', destination / 'SOURCE_OFFER.txt')
     for item in json.loads((native / 'sources.json').read_text()).values():
         archive = WORK / 'downloads' / item['url'].rsplit('/', 1)[1]
         # Exact direct native source archives accompany every package; transitive
@@ -152,7 +153,7 @@ def archive_tree(source, output):
 
 
 def glibc_requirement(paths):
-    versions = [(2, 39)]
+    versions = []
     for path in paths:
         text = subprocess.check_output(['readelf', '--version-info', str(path)], text=True)
         versions += [tuple(map(int, v.split('.'))) for v in re.findall(r'GLIBC_(\d+\.\d+)', text)]
@@ -160,15 +161,15 @@ def glibc_requirement(paths):
 
 
 def gcc_requirement(paths):
-    required = 13
+    required = 5
     # Highest GLIBCXX symbol versions introduced by each supported GCC major.
-    thresholds = {31: 13, 32: 13, 33: 14, 34: 15, 35: 16}
+    thresholds = {22: 6, 23: 7, 24: 7, 25: 8, 26: 9, 27: 9, 28: 9, 29: 11, 30: 12, 31: 13, 32: 13, 33: 14, 34: 15, 35: 16}
     for path in paths:
         text = subprocess.check_output(['readelf', '--version-info', str(path)], text=True)
         for revision in map(int, re.findall(r'GLIBCXX_3\.4\.(\d+)', text)):
             if revision > max(thresholds):
                 raise ValueError(f'unreviewed GLIBCXX symbol version: 3.4.{revision}')
-            required = max(required, thresholds.get(revision, 13))
+            required = max(required, thresholds.get(revision, 5))
     return required
 
 
@@ -183,7 +184,7 @@ Architecture: amd64
 Maintainer: RLC contributors <raman118@users.noreply.github.com>
 Homepage: https://github.com/raman118/rlc
 Installed-Size: {size}
-Depends: libc6 (>= {glibc}), libstdc++6 (>= {gcc}), libgcc-s1, libasound2t64 | libasound2, libx11-6, libxcb1, libwayland-client0, libxkbcommon0, libegl1, libvulkan1, fonts-dejavu-core, desktop-file-utils, hicolor-icon-theme
+Depends: libc6 (>= {glibc}), libstdc++6 (>= {gcc}), libgcc-s1, libasound2t64 | libasound2, libx11-6, libxcb1, libwayland-client0, libxkbcommon0, libegl1, libvulkan1, fonts-dejavu-core, desktop-file-utils, hicolor-icon-theme, bubblewrap
 Description: Rust desktop media player
  Local audio/video playback, seeking and text subtitles.
 ''')
@@ -240,12 +241,13 @@ exec "$rlc_private/rlc" "$@"
         build(stage, output, glibc, gcc)
     if args.rpm:
         rpm_root = fresh(WORK / 'rpm')
-        for directory in ['BUILD', 'BUILDROOT', 'RPMS', 'SOURCES', 'SPECS', 'SRPMS']:
+        for directory in ['BUILD', 'BUILDROOT', 'RPMS', 'SOURCES', 'SPECS', 'SRPMS', 'tmp']:
             (rpm_root / directory).mkdir()
         copy(output / f'{name}.tar.gz', rpm_root / 'SOURCES/payload.tar.gz')
         spec = (ROOT / 'packaging/linux/rlc.spec').read_text().replace('@VERSION@', version()).replace('@GLIBC@', glibc).replace('@GCC@', str(gcc))
         (rpm_root / 'SPECS/rlc.spec').write_text(spec)
-        run(['rpmbuild', '-bb', '--define', f'_topdir {rpm_root}', rpm_root / 'SPECS/rlc.spec'])
+        run(['rpmbuild', '-bb', '--define', f'_topdir {rpm_root}',
+             '--define', f'_tmppath {rpm_root / "tmp"}', rpm_root / 'SPECS/rlc.spec'])
         for path in (rpm_root / 'RPMS').rglob('*.rpm'):
             copy(path, output / f'{name}.rpm')
     if args.appimagetool:
@@ -316,6 +318,18 @@ def windows(args):
 
 
 def sign_windows(paths):
+    provider = os.environ.get('RLC_WINDOWS_SIGN_PROVIDER')
+    if provider:
+        if provider != 'azure-managed-identity':
+            raise ValueError('unsupported Windows signing provider; refusing silent unsigned fallback')
+        vault = os.environ.get('RLC_AZURE_VAULT_URL')
+        certificate = os.environ.get('RLC_AZURE_CERTIFICATE')
+        if not vault or not certificate:
+            raise ValueError('Azure signing requires a configured vault, certificate and runner managed identity')
+        for path in paths:
+            run(['AzureSignTool', 'sign', '-kvm', '-kvu', vault, '-kvc', certificate,
+                 '-fd', 'sha256', '-tr', 'https://timestamp.digicert.com', '-td', 'sha256', path])
+        return
     thumbprint = os.environ.get('RLC_WINDOWS_CERT_THUMBPRINT')
     if thumbprint:
         for path in paths:

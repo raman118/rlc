@@ -72,6 +72,20 @@ impl Decoder for FfmpegAudioDecoder {
 
 pub struct FfmpegVideoDecoder(ffmpeg::decoder::Video);
 impl FfmpegVideoDecoder {
+    /// Whether the codec context is actually producing VAAPI hardware frames.
+    pub fn is_hardware_accelerated(&self) -> bool {
+        self.0.format() == ffmpeg::format::Pixel::VAAPI
+    }
+    /// Nominal coded frame duration, when supplied by the decoder.
+    pub fn frame_duration_us(&self) -> Option<i64> {
+        let rate = self.0.frame_rate()?;
+        rlc_core::TimeBase {
+            numerator: rate.denominator(),
+            denominator: rate.numerator(),
+        }
+        .to_micros(1)
+        .filter(|duration| *duration > 0)
+    }
     pub fn new(parameters: ffmpeg::codec::Parameters) -> Result<Self> {
         #[cfg(all(feature = "vaapi", target_os = "linux"))]
         match vaapi::open(parameters.clone()) {

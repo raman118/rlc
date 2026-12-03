@@ -16,7 +16,7 @@ case "$(uname -s)" in
 esac
 cd "$rlc_root/target/distribution/native-build/ffmpeg"
 "$rlc_root/target/distribution/sources/ffmpeg-9.0.2/configure" \
-  --prefix="$rlc_prefix" --disable-static --enable-shared --enable-pic \
+  --prefix="$rlc_prefix" --cc="${CC:-cc}" --cxx="${CXX:-c++}" --disable-static --enable-shared --enable-pic \
   --disable-gpl --disable-nonfree --disable-version3 --disable-autodetect \
   --disable-doc --disable-programs --disable-network --disable-avdevice --disable-avfilter \
   --enable-avcodec --enable-avformat --enable-swresample --enable-swscale ${rlc_extra[@]+"${rlc_extra[@]}"}

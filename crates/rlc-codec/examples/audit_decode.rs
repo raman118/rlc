@@ -25,6 +25,8 @@ fn run() -> Result<()> {
     let mut ad = audio
         .map(|i| FfmpegAudioDecoder::new(demux.parameters(i)?))
         .transpose()?;
+    let mut video_frames = 0usize;
+    let mut hardware_video = false;
     for _ in 0..512 {
         let Some(p) = demux.read()? else { break };
         if p.payload.size() > 4 * 1024 * 1024 {
@@ -39,6 +41,8 @@ fn run() -> Result<()> {
                 let Some(frame) = decoder.receive()? else {
                     break;
                 };
+                video_frames += 1;
+                hardware_video |= decoder.is_hardware_accelerated();
                 rlc_codec::video_frame(&frame, 0, 0)?.validate(8192)?;
             }
         }
@@ -51,6 +55,7 @@ fn run() -> Result<()> {
             }
         }
     }
+    eprintln!("decoded_video_frames={video_frames} hardware_video={hardware_video}");
     Ok(())
 }
 fn main() {

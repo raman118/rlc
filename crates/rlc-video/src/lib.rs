@@ -28,36 +28,47 @@ impl Renderer {
     }
     async fn init(window: Arc<Window>) -> Result<Self> {
         let size = window.inner_size();
-        let descriptor = wgpu::InstanceDescriptor::from_env_or_default();
-        let instance = wgpu::Instance::new(&descriptor);
+        let descriptor = wgpu::InstanceDescriptor::new_without_display_handle_from_env();
+        let backends = descriptor.backends;
+        let instance = wgpu::Instance::new(descriptor);
         let surface = instance.create_surface(window).map_err(backend)?;
-        let adapter = if let Ok(name) = std::env::var("RLC_GPU_NAME") {
-            instance
-                .enumerate_adapters(descriptor.backends)
-                .into_iter()
-                .find(|a| {
-                    a.get_info()
-                        .name
-                        .to_lowercase()
-                        .contains(&name.to_lowercase())
-                        && a.is_surface_supported(&surface)
-                })
-                .ok_or_else(|| backend(format!("no compatible GPU matching {name}")))?
-        } else {
-            instance
-                .request_adapter(&wgpu::RequestAdapterOptions {
-                    compatible_surface: Some(&surface),
-                    ..Default::default()
-                })
-                .await
-                .map_err(backend)?
-        };
-        let info = adapter.get_info();
-        tracing::info!(gpu = %info.name, backend = ?info.backend, driver = %info.driver, device_type = ?info.device_type, "render adapter");
-        let (device, queue) = adapter
-            .request_device(&wgpu::DeviceDescriptor::default())
+        let preferred = std::env::var("RLC_GPU_NAME").ok();
+        let mut candidates: Vec<_> = instance
+            .enumerate_adapters(backends)
             .await
-            .map_err(backend)?;
+            .into_iter()
+            .filter(|adapter| adapter.is_surface_supported(&surface))
+            .collect();
+        candidates.sort_by_key(|adapter| {
+            let info = adapter.get_info();
+            adapter_priority(&info.name, info.device_type, preferred.as_deref())
+        });
+        let mut selected = None;
+        for adapter in candidates {
+            let info = adapter.get_info();
+            match adapter
+                .request_device(&wgpu::DeviceDescriptor::default())
+                .await
+            {
+                Ok((device, queue)) => {
+                    selected = Some((adapter, device, queue));
+                    break;
+                }
+                Err(error) => {
+                    tracing::warn!(gpu = %info.name, %error, "GPU unavailable; trying next compatible adapter")
+                }
+            }
+        }
+        let (adapter, device, queue) =
+            selected.ok_or_else(|| backend("no compatible GPU could create a device"))?;
+        let info = adapter.get_info();
+        if preferred
+            .as_ref()
+            .is_some_and(|name| !info.name.to_lowercase().contains(&name.to_lowercase()))
+        {
+            tracing::warn!(requested = ?preferred, selected = %info.name, "requested GPU unavailable; using fallback");
+        }
+        tracing::info!(gpu = %info.name, backend = ?info.backend, driver = %info.driver, device_type = ?info.device_type, "render adapter");
         let mut config = surface
             .get_default_config(&adapter, size.width.max(1), size.height.max(1))
             .ok_or_else(|| backend("surface has no supported format"))?;
@@ -111,8 +122,8 @@ impl Renderer {
         });
         let pipeline_layout = device.create_pipeline_layout(&wgpu::PipelineLayoutDescriptor {
             label: None,
-            bind_group_layouts: &[&layout],
-            push_constant_ranges: &[],
+            bind_group_layouts: &[Some(&layout)],
+            immediate_size: 0,
         });
         let shader = device.create_shader_module(wgpu::ShaderModuleDescriptor {
             label: Some("YUV conversion"),
@@ -140,7 +151,7 @@ impl Renderer {
             primitive: Default::default(),
             depth_stencil: None,
             multisample: Default::default(),
-            multiview: None,
+            multiview_mask: None,
             cache: None,
         });
         let uniform = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
@@ -314,19 +325,24 @@ impl Renderer {
     }
     pub fn present(&mut self) -> Result<()> {
         let output = match self.surface.get_current_texture() {
-            Ok(t) => t,
-            Err(wgpu::SurfaceError::Lost | wgpu::SurfaceError::Outdated) => {
+            wgpu::CurrentSurfaceTexture::Success(t)
+            | wgpu::CurrentSurfaceTexture::Suboptimal(t) => t,
+            wgpu::CurrentSurfaceTexture::Lost | wgpu::CurrentSurfaceTexture::Outdated => {
                 self.surface.configure(&self.device, &self.config);
                 return Ok(());
             }
-            Err(wgpu::SurfaceError::Timeout) => return Ok(()),
-            Err(e) => return Err(backend(e)),
+            wgpu::CurrentSurfaceTexture::Timeout | wgpu::CurrentSurfaceTexture::Occluded => {
+                return Ok(())
+            }
+            wgpu::CurrentSurfaceTexture::Validation => {
+                return Err(backend("surface validation failed"))
+            }
         };
         let view = output.texture.create_view(&Default::default());
         let mut encoder = self.device.create_command_encoder(&Default::default());
         self.render_video(&mut encoder, &view);
         self.queue.submit([encoder.finish()]);
-        output.present();
+        self.queue.present(output);
         Ok(())
     }
 }
@@ -374,5 +390,36 @@ mod tests {
         assert!((m[0] * (16.0 / 255.0 + m[12])).abs() < 0.00001);
         assert!((m[0] * (235.0 / 255.0 + m[12]) - 1.0).abs() < 0.00001);
         assert_eq!(plane_size(65, 49, 1), (33, 25));
+    }
+}
+
+fn adapter_priority(name: &str, kind: wgpu::DeviceType, preferred: Option<&str>) -> (bool, u8) {
+    let mismatch =
+        preferred.is_some_and(|preferred| !name.to_lowercase().contains(&preferred.to_lowercase()));
+    let rank = match kind {
+        wgpu::DeviceType::IntegratedGpu => 0,
+        wgpu::DeviceType::DiscreteGpu => 1,
+        wgpu::DeviceType::VirtualGpu => 2,
+        wgpu::DeviceType::Cpu => 3,
+        wgpu::DeviceType::Other => 4,
+    };
+    (mismatch, rank)
+}
+
+#[cfg(test)]
+mod adapter_tests {
+    use super::*;
+    #[test]
+    fn explicit_gpu_wins_and_missing_preference_falls_back_to_integrated() {
+        let mut adapters = [
+            ("NVIDIA", wgpu::DeviceType::DiscreteGpu),
+            ("Intel", wgpu::DeviceType::IntegratedGpu),
+        ];
+        adapters.sort_by_key(|(name, kind)| adapter_priority(name, *kind, Some("nvidia")));
+        assert_eq!(adapters[0].0, "NVIDIA");
+        adapters.sort_by_key(|(name, kind)| {
+            adapter_priority(name, *kind, Some("sleeping-unavailable-gpu"))
+        });
+        assert_eq!(adapters[0].0, "Intel");
     }
 }

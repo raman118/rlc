@@ -10,7 +10,10 @@ use std::{
 fn video_fixture() -> PathBuf {
     let dir = PathBuf::from(env!("CARGO_MANIFEST_DIR")).join("../../target/test-media");
     std::fs::create_dir_all(&dir).unwrap();
-    let path = dir.join("seek-stress.mkv");
+    let path = dir.join(format!(
+        "seek-stress-{}.mkv",
+        thread::current().name().unwrap_or("main")
+    ));
     assert!(Command::new("ffmpeg")
         .args([
             "-v",
@@ -64,6 +67,60 @@ fn repeated_seeks_interrupt_full_queues_and_allow_paused_preview() {
         player.check_error().unwrap();
         let _ = player.next_video_frame();
         assert!(Instant::now() < deadline, "EOF deadlock");
+        thread::sleep(Duration::from_millis(2));
+    }
+    assert_eq!(player.state(), PlayerState::Ended);
+}
+
+#[test]
+fn device_error_is_persistent_and_drop_reaps_workers() {
+    use std::sync::atomic::Ordering::Release;
+    let player = Player::open(&video_fixture()).unwrap();
+    player.shared().device_error.store(true, Release);
+    assert_eq!(player.state(), PlayerState::Error);
+    assert!(player.check_error().is_err());
+    assert!(player.seek(0).is_err());
+    let start = Instant::now();
+    drop(player);
+    assert!(
+        start.elapsed() < Duration::from_secs(2),
+        "worker shutdown stalled after device error"
+    );
+}
+
+#[test]
+fn changing_speed_preserves_the_timeline_and_paused_seek() {
+    let player = Player::open(&video_fixture()).unwrap();
+    player.set_paused(true);
+    player.seek(1_000_000).unwrap();
+    let generation = player.shared().generation.load(Acquire);
+    assert_eq!(player.speed(), 1.0);
+    player.set_speed(0.5);
+    assert_eq!(player.speed(), 0.5);
+    assert_eq!(player.position_us(), 1_000_000);
+    player.set_speed(f32::NAN);
+    assert_eq!(player.speed(), 0.5);
+
+    player.set_paused(false);
+    let clock_start = Instant::now();
+    thread::sleep(Duration::from_millis(60));
+    let elapsed = clock_start.elapsed().as_micros() as i64;
+    let position = player.position_us();
+    assert!((position - 1_000_000 - elapsed / 2).abs() < 20_000);
+    player.set_speed(2.0);
+    assert!(player.position_us() >= position);
+    assert_eq!(player.shared().generation.load(Acquire), generation);
+
+    player.set_paused(true);
+    player.seek(3_520_000).unwrap();
+    assert_eq!(player.position_us(), 3_520_000);
+    assert_eq!(player.speed(), 2.0);
+    player.set_paused(false);
+    let deadline = Instant::now() + Duration::from_secs(2);
+    while !player.finished() {
+        player.check_error().unwrap();
+        let _ = player.next_video_frame();
+        assert!(Instant::now() < deadline, "EOF stalled after rate change");
         thread::sleep(Duration::from_millis(2));
     }
     assert_eq!(player.state(), PlayerState::Ended);
