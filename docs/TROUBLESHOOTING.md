@@ -1,9 +1,20 @@
 # Troubleshooting
 
-Start with `rlc --version`, installation method, OS/architecture and the exact
-command. Check [known limitations](PRODUCTION_READINESS.md) before assuming an
-unsupported format/platform is a regression. See [community channels](COMMUNITY.md)
-for help and [SECURITY.md](../SECURITY.md) for vulnerability reports.
+Start with `rlc --version`, installation method, OS and architecture. See the
+[release limitations](../RELEASE_NOTES.md#known-limitations), [community
+channels](COMMUNITY.md) and [security reporting policy](../SECURITY.md).
+
+## Installing or opening RLC
+
+- If the package manager reports a missing dependency, compare the package’s
+  runtime requirements with those of your distribution. Check that you received
+  the package for your architecture and verify its checksum.
+- If RLC is missing from **Open With**, check whether your installation method
+  registers a desktop entry. An AppImage or extracted tarball can be launched
+  directly. See [installation methods](DISTRIBUTION.md#linux).
+- If a local AppImage reports a missing GLIBC or GLIBCXX version, check the
+  baseline in its Linux build metadata. Earlier local artifacts required glibc
+  2.44. Use a build for your distribution’s runtime.
 
 ## Build or loader errors
 
@@ -19,18 +30,15 @@ for help and [SECURITY.md](../SECURITY.md) for vulnerability reports.
   LD_LIBRARY_PATH/DYLD_LIBRARY_PATH from the CLI's environment. The reduced
   bundled FFmpeg build may share a SONAME with a system build that needs more
   symbols. Do not install the reduced prefix globally.
-- **AppImage reports GLIBC/GLIBCXX missing:** inspect the release's Linux build
-  metadata. Local artifacts built here require glibc 2.44; do not replace your
-  system C runtime to run them. Use an artifact built for your baseline once
-  verified, or build the project in a suitable development environment.
 
 ## Playback and controls
 
-`rlc info FILE` tests probing without opening a window/audio device. If that
-fails, confirm a readable regular local file and a supported self-contained
-container. Inputs use a format allowlist; manifests, secondary protocols and
-network playback are intentionally excluded. File extensions are not proof of
-container or codec support. Do not send suspected malicious media in public.
+If a file fails to open, confirm that it still exists, that your user can read
+it and that its [container and codec](MEDIA_FORMATS.md) are in scope.
+`rlc info FILE` tests probing without opening a window or audio device.
+If it reports a sandbox startup error on Linux, check that Bubblewrap and
+unprivileged user namespaces are available for a native package, or that the
+Flatpak session portal is available for the Flatpak bundle.
 
 For a window/GPU failure, check that a display session and compatible graphics
 backend are available. For audio failure, check the default device and your OS's
@@ -65,7 +73,6 @@ fixture generated with FFmpeg lavfi to redistributing personal media. Do not
 upload crash dumps or private clips by default. A suspected memory-safety/security
 issue belongs in the private reporting process, including its current limitations.
 
-For CI failures distinguish compile/test errors, failed strict dependency health,
-missing native/device requirements and hosted service issues. Strict maintenance
-warnings remain failing gates by policy; follow the audit rather than ignoring
-them. No response time or fix is guaranteed for unsupported platform reports.
+For CI failures, check whether compilation, tests, dependency health, runtime
+requirements or CI infrastructure produced the failure. The [engineering
+record](../.engineering/VERIFICATION.md) tracks the checks and their results.

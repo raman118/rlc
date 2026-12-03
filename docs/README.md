@@ -3,8 +3,9 @@
 | Reader/task | Start here |
 | --- | --- |
 | Install or remove RLC | [Distribution](DISTRIBUTION.md) |
-| Open media, use controls or configure playback | [User guide](USER_GUIDE.md) |
+| Open media, use controls or configure playback | [User guide](USER_GUIDE.md), [media formats](MEDIA_FORMATS.md) |
 | Diagnose a problem | [Troubleshooting](TROUBLESHOOTING.md) |
+| Review the Linux release draft | [Release notes](../RELEASE_NOTES.md), [changelog](../CHANGELOG.md) |
 | Build, test or review a change | [Developer guide](DEVELOPMENT.md), [coding standards](CODING_STANDARDS.md), [contributing](../CONTRIBUTING.md) |
 | Understand the pipeline | [Architecture](ARCHITECTURE.md), [VLC reference map](VLC-MAP.md), [API guide](API.md) |
 | Plan or triage work | [Roadmap](../ROADMAP.md), [project management](PROJECT_MANAGEMENT.md) |
